@@ -44,18 +44,7 @@ func NewHandlerWrapped(wrap func(http.Handler) http.Handler, site fs.FS, ping fu
 		log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
-		if err := ping(ctx); err != nil {
-			log.Error("health: database ping failed", "err", err)
-			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		io.WriteString(w, "ok")
-	})
+	mux.Handle("GET /health", healthHandler(ping, log))
 	for _, mount := range mounts {
 		mount(mux)
 	}
@@ -67,6 +56,21 @@ func NewHandlerWrapped(wrap func(http.Handler) http.Handler, site fs.FS, ping fu
 		root = wrap(mux)
 	}
 	return logRequests(log, securityHeaders(http.NewCrossOriginProtection().Handler(root)))
+}
+
+func healthHandler(ping func(context.Context) error, log *slog.Logger) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := ping(ctx); err != nil {
+			log.Error("health: database ping failed", "err", err)
+			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		io.WriteString(w, "ok")
+	})
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -270,4 +274,56 @@ func cacheSafe(rev string) string {
 		}
 		return '-'
 	}, rev)
+}
+
+// NewComingSoonHandler is the handler of PROXIMAMENTE mode: /health, the static
+// assets the notice needs and the notice itself for every other GET. No API is
+// mounted, and neither the service worker nor the manifest is served.
+func NewComingSoonHandler(wrap func(http.Handler) http.Handler, site fs.FS, ping func(context.Context) error, log *slog.Logger) http.Handler {
+	if log == nil {
+		log = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	mux := http.NewServeMux()
+	mux.Handle("GET /health", healthHandler(ping, log))
+	mux.Handle("GET /", comingSoonSite(site))
+	var root http.Handler = mux
+	if wrap != nil {
+		root = wrap(mux)
+	}
+	return logRequests(log, securityHeaders(http.NewCrossOriginProtection().Handler(root)))
+}
+
+func comingSoonSite(fsys fs.FS) http.Handler {
+	site := &staticSite{fs: fsys}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		clean := strings.Trim(path.Clean("/"+r.URL.Path), "/")
+		if clean == "sw.js" || clean == "site.webmanifest" { // would install the app
+			http.NotFound(w, r)
+			return
+		}
+		// Hashed bundles, fonts and icons only: pages are not assets here.
+		if ext := path.Ext(clean); ext != "" && ext != ".html" && !hasDotSegment(clean) {
+			if serveFile(w, r, site, clean, http.StatusOK) {
+				return
+			}
+		}
+		w = noStoreNoIndex{w}
+		for _, name := range []string{"proximamente.html", "proximamente/index.html"} {
+			if serveFile(w, r, site, name, http.StatusOK) {
+				return
+			}
+		}
+		http.NotFound(w, r)
+	})
+}
+
+// noStoreNoIndex stamps the notice just before its headers go out, after serveFile set its own.
+type noStoreNoIndex struct{ http.ResponseWriter }
+
+func (n noStoreNoIndex) Unwrap() http.ResponseWriter { return n.ResponseWriter }
+
+func (n noStoreNoIndex) WriteHeader(code int) {
+	n.Header().Set("Cache-Control", "no-store")
+	n.Header().Set("X-Robots-Tag", "noindex")
+	n.ResponseWriter.WriteHeader(code)
 }

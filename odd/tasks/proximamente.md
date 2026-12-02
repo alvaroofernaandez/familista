@@ -6,8 +6,8 @@ Preprod stays behind Cloudflare Access (verified: 302 to cloudflareaccess.com).
 
 ## Tasks
 
-- [ ] PX-1 `PROXIMAMENTE=true` config flag (internal/app/config.go), off by default.
-- [ ] PX-2 Coming-soon mode in the handler: `/health` keeps working; no API routes are
+- [x] PX-1 `PROXIMAMENTE=true` config flag (internal/app/config.go), off by default.
+- [x] PX-2 Coming-soon mode in the handler: `/health` keeps working; no API routes are
       mounted (every `/api/*` is 404, so no sign-in, sign-up or invite); hashed assets
       still serve; every other GET path renders the "Próximamente" page (200, no-store).
       Tests first (handler_test.go).

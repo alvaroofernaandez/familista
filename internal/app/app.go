@@ -158,8 +158,12 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
+	handler := NewHandlerWrapped(recorder.Middleware, web.Dist(), database.PingContext, log, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, friends.Routes, cartas.Routes, reservations.Routes)
+	if cfg.Proximamente { // nothing of the API is mounted, so nobody can sign in or join
+		handler = NewComingSoonHandler(recorder.Middleware, web.Dist(), database.PingContext, log)
+	}
 	srv := &http.Server{
-		Handler:           NewHandlerWrapped(recorder.Middleware, web.Dist(), database.PingContext, log, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, friends.Routes, cartas.Routes, reservations.Routes),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

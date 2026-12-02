@@ -378,3 +378,66 @@ func TestETagIsComputedOncePerFile(t *testing.T) {
 		t.Errorf("revalidation: status %d after %d reads, want 304 without re-hashing", rec.Code, reads)
 	}
 }
+
+func comingSoonFS() fstest.MapFS {
+	return fstest.MapFS{
+		"index.html":              {Data: []byte("<h1>home</h1>")},
+		"404.html":                {Data: []byte("<h1>no encontrado</h1>")},
+		"proximamente/index.html": {Data: []byte("<h1>Próximamente</h1>")},
+		"_astro/app.abc123.js":    {Data: []byte("console.log(1)")},
+		"favicon.svg":             {Data: []byte("<svg/>")},
+		"img/horizontal.svg":      {Data: []byte("<svg/>")},
+		"sw.js":                   {Data: []byte("self.x = '__REVISION__'")},
+		"site.webmanifest":        {Data: []byte("{}")},
+		"entrar/index.html":       {Data: []byte("<h1>entrar</h1>")},
+		"inicio.html":             {Data: []byte("<h1>inicio</h1>")},
+	}
+}
+
+func TestComingSoonServesTheNoticeEverywhereAndNoAPI(t *testing.T) {
+	mounted := false
+	h := app.NewComingSoonHandler(nil, comingSoonFS(), okPing, nil)
+	_ = mounted
+	for _, p := range []string{"/", "/entrar", "/inicio", "/i/xyz", "/nope", "/proximamente", "/api/auth/config", "/api/me", "/entrar/correo", "/index.html", "/404.html"} {
+		res, body := get(t, h, p)
+		if res.StatusCode != 200 || !strings.Contains(body, "Próximamente") {
+			t.Errorf("GET %s = %d %q, want 200 with the notice", p, res.StatusCode, body)
+		}
+		if got := res.Header.Get("Cache-Control"); got != "no-store" {
+			t.Errorf("GET %s Cache-Control = %q, want no-store", p, got)
+		}
+		if got := res.Header.Get("X-Robots-Tag"); got != "noindex" {
+			t.Errorf("GET %s X-Robots-Tag = %q, want noindex", p, got)
+		}
+	}
+}
+
+func TestComingSoonKeepsHealthAndAssets(t *testing.T) {
+	h := app.NewComingSoonHandler(nil, comingSoonFS(), okPing, nil)
+	if res, body := get(t, h, "/health"); res.StatusCode != 200 || body != "ok" {
+		t.Errorf("/health = %d %q", res.StatusCode, body)
+	}
+	for _, p := range []string{"/_astro/app.abc123.js", "/favicon.svg", "/img/horizontal.svg"} {
+		if res, body := get(t, h, p); res.StatusCode != 200 || strings.Contains(body, "Próximamente") {
+			t.Errorf("GET %s = %d %q, want the asset", p, res.StatusCode, body)
+		}
+	}
+}
+
+func TestComingSoonDoesNotServeServiceWorkerOrManifest(t *testing.T) {
+	h := app.NewComingSoonHandler(nil, comingSoonFS(), okPing, nil)
+	for _, p := range []string{"/sw.js", "/site.webmanifest"} {
+		if res, _ := get(t, h, p); res.StatusCode != 404 {
+			t.Errorf("GET %s = %d, want 404", p, res.StatusCode)
+		}
+	}
+}
+
+func TestComingSoonRejectsWrites(t *testing.T) {
+	h := app.NewComingSoonHandler(nil, comingSoonFS(), okPing, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/auth/email", strings.NewReader("{}")))
+	if rec.Code != 405 && rec.Code != 404 {
+		t.Errorf("POST /api/auth/email = %d, want 404 or 405", rec.Code)
+	}
+}
