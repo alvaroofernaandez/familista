@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"time"
+	_ "time/tzdata" // the distroless image has no zoneinfo
 
 	"github.com/alvaroofernaandez/familista/internal/cuentas"
 	"github.com/alvaroofernaandez/familista/internal/db"
@@ -17,6 +18,7 @@ import (
 	"github.com/alvaroofernaandez/familista/internal/familias"
 	"github.com/alvaroofernaandez/familista/internal/listas"
 	"github.com/alvaroofernaandez/familista/internal/mail"
+	"github.com/alvaroofernaandez/familista/internal/ocasiones"
 	"github.com/alvaroofernaandez/familista/internal/sugerencias"
 	"github.com/alvaroofernaandez/familista/web"
 )
@@ -33,6 +35,47 @@ func Run(ctx context.Context, args []string, getenv func(string) string, stdout 
 
 // suggestionsInbox is where the team reads the suggestions people send.
 const suggestionsInbox = "hola@alvarofernandez.dev"
+
+// startReminders runs the occasions scheduler: one tick at boot, then one per
+// interval (ticks are idempotent, see ocasiones.Tick). The returned function
+// stops it and waits, so it can run before the database closes.
+func startReminders(ctx context.Context, svc *ocasiones.Service, every time.Duration) (stop func()) {
+	ctx, cancel := context.WithCancel(ctx)
+	ticks := make(chan time.Time, 1)
+	ticks <- time.Now()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		svc.Run(ctx, ticks)
+	}()
+	go func() {
+		t := time.NewTicker(every)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-t.C:
+				select {
+				case ticks <- now:
+				default: // a tick is already pending
+				}
+			}
+		}
+	}()
+	return func() { cancel(); <-done }
+}
+
+// reminderHour is the local hour from which reminders go out.
+const reminderHour = 9
+
+// reminderLocation is the calendar the occasions live in.
+func reminderLocation() *time.Location {
+	if loc, err := time.LoadLocation("Europe/Madrid"); err == nil {
+		return loc
+	}
+	return time.UTC
+}
 
 func newLogger(cfg Config, w io.Writer) *slog.Logger {
 	if cfg.Dev {
@@ -77,6 +120,12 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		c, ok := accounts.Authenticate(w, r)
 		return listas.Viewer{CuentaID: c.ID}, ok
 	}, listas.Config{Log: log})
+
+	occasions := ocasiones.New(database, func(w http.ResponseWriter, r *http.Request) (ocasiones.Viewer, bool) {
+		c, ok := accounts.Authenticate(w, r)
+		return ocasiones.Viewer{CuentaID: c.ID}, ok
+	}, sender, ocasiones.Config{PublicURL: cfg.PublicURL, Location: reminderLocation(), SendHour: reminderHour, Log: log})
+	defer startReminders(ctx, occasions, time.Hour)()
 
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
