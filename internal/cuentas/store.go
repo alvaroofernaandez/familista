@@ -86,6 +86,30 @@ func (s store) accountByEmail(ctx context.Context, email string, now time.Time) 
 	return c, err
 }
 
+// accountForGoogle resolves a Google identity: by subject first, then by the
+// (verified) email, linking it; otherwise it creates the account.
+func (s store) accountForGoogle(ctx context.Context, sub, email, name string, now time.Time) (Cuenta, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Cuenta{}, err
+	}
+	defer tx.Rollback()
+	var c Cuenta
+	err = tx.QueryRowContext(ctx, `SELECT id, email, name FROM cuentas WHERE google_sub = ?`, sub).Scan(&c.ID, &c.Email, &c.Name)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = tx.QueryRowContext(ctx,
+			`INSERT INTO cuentas (email, name, google_sub, created_at) VALUES (?, ?, ?, ?)
+			 ON CONFLICT (email) DO UPDATE SET google_sub = excluded.google_sub,
+			   name = CASE WHEN cuentas.name = '' THEN excluded.name ELSE cuentas.name END
+			 RETURNING id, email, name`,
+			email, name, sub, now.Unix()).Scan(&c.ID, &c.Email, &c.Name)
+	}
+	if err != nil {
+		return Cuenta{}, err
+	}
+	return c, tx.Commit()
+}
+
 func (s store) createSession(ctx context.Context, cuentaID int64, tokenHash []byte, now time.Time) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM sesiones WHERE expires_at <= ?`, now.Unix()); err != nil {
 		return err

@@ -86,7 +86,7 @@ func fakeTurnstile(t *testing.T) string {
 	return srv.URL
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T, opts ...func(*cuentas.Config)) *env {
 	t.Helper()
 	d, err := db.Open(filepath.Join(t.TempDir(), "t.sqlite"))
 	if err != nil {
@@ -97,13 +97,17 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	e := &env{mail: &fakeMail{}, clock: &clock{now: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)}, db: d}
-	svc := cuentas.New(d, e.mail, cuentas.Config{
+	cfg := cuentas.Config{
 		PublicURL:          publicURL,
 		SecureCookies:      true,
 		TurnstileSecret:    "turnstile-secret",
 		TurnstileVerifyURL: fakeTurnstile(t),
 		Now:                e.clock.Now,
-	}, nil)
+	}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	svc := cuentas.New(d, e.mail, cfg, nil)
 	mux := http.NewServeMux()
 	svc.Routes(mux)
 	e.h = mux

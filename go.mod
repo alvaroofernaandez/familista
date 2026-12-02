@@ -2,7 +2,12 @@ module github.com/alvaroofernaandez/familista
 
 go 1.26.3
 
-require modernc.org/sqlite v1.64.0
+require (
+	github.com/coreos/go-oidc/v3 v3.21.0
+	github.com/go-jose/go-jose/v4 v4.1.9
+	golang.org/x/oauth2 v0.38.0
+	modernc.org/sqlite v1.64.0
+)
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect
