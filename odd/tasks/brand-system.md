@@ -11,15 +11,18 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 
 | ID | Decision | Status |
 |---|---|---|
-| D1 | UI typefaces (body + display) | Pending — visual specimens in Preview |
-| D2 | Dark theme in MVP | Pending |
+| D1 | UI typefaces: Schibsted Grotesk (body, UI) + Gluten (display, headings) | Decided 2026-12-02 |
+| D2 | Light + dark themes from v1, plus a Settings page where each person personalises the interface | Decided 2026-12-02 |
+| D6 | Personalisation axes, all token-driven via `data-*` attributes on `<html>`: theme (system/light/dark), accent (4 brand-safe options), text size (4 steps), density (comfortable/compact), reading font (Schibsted Grotesk / Atkinson Hyperlegible Next), handwritten headings on/off, reduced motion, high contrast | Decided 2026-12-02 |
+| D7 | Typefaces: Gluten (display), Schibsted Grotesk (UI, default), Atkinson Hyperlegible Next (easy-reading option). No monospace in the UI | Decided 2026-12-02 |
+| D8 | Nothing technical ever reaches the UI or an email: no ids, UUIDs, error codes, stack traces, HTTP statuses, raw URLs as labels, or jargon (token, null, undefined, server, database). Enforced by the glossary in T2 and a copy test in T5/T9 | Decided 2026-12-02 |
 | D3 | Email sending provider | Deferred to the app plan |
 | D4 | Emails live in the app repo (`emails/`), rendered server-side with `@react-email/render`; React is server-only | Default |
 | D5 | Tokens: one DTCG JSON source → `tokens.css` (CSS variables + Tailwind v4 `@theme`) | Default |
 
 ## Tasks
 
-- [ ] T1 Repo bootstrap: `git init`, `.gitignore`, `package.json` (pnpm), commit logo kit v1.
+- [x] T1 Repo bootstrap: `git init`, `.gitignore`, `package.json` (pnpm), commit logo kit v1.
 - [ ] T2 Foundations: purpose, values, personality, voice and tone, Spanish microcopy rules, glossary (carta, deseo, reservar, ocasión, familia), what the brand never says.
 - [ ] T3 Colour: 50–950 scales for Tinta, Corona, Lacre and a warm neutral; semantic colours (success, warning, danger, info); light theme (+ dark if D2); usage ratio; full contrast matrix.
 - [ ] T4 Typography: chosen UI faces (D1), self-hosted woff2 subsets (latin + latin-ext), type scale, line heights, tracking, rules.
