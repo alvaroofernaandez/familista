@@ -1,0 +1,29 @@
+Copyright (c) 2026 Álvaro Fernández. All rights reserved.
+
+This repository is published so that anyone can read and review how Familista
+works. Publishing it grants no licence.
+
+Without prior written permission from the copyright holder, you may not copy,
+modify, merge, publish, distribute, sublicense, sell, host, or offer as a
+service, in whole or in part, the source code, documentation, designs or other
+material in this repository, nor create derivative works from them.
+
+Viewing the repository on GitHub, and forking it within GitHub as its Terms of
+Service allow, does not grant any of the rights above.
+
+Brand. The name "Familista", its logos, symbols, wordmarks, icons,
+illustrations, stickers, wallpapers, colour system and the rest of the visual
+identity in brand/ and docs/ are reserved and may not be used to identify any
+other product or service.
+
+Third-party material keeps its own licence. The typefaces in brand/fonts/ and
+web/static/fonts/ are licensed under the SIL Open Font License 1.1; see the
+OFL-*.txt file next to each one.
+
+Contributions. Issues and security reports are welcome. Pull requests are only
+accepted after the contributor has agreed in writing to assign the rights in
+their contribution to the copyright holder.
+
+THE MATERIAL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM IT OR ITS USE.

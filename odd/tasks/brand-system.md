@@ -62,3 +62,9 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 
 - [x] T16 Port T2–T5 tooling to Go: token builder (`brand/tools/cmd/tokens`), contrast and build tests as `go test` with the same 48 pairs and thresholds (RED first by mutating a token), specimens renderer; move `src/styles/tokens.css` → `web/static/css/tokens.css` and `public/fonts/` → `web/static/fonts/`; delete `package.json`, `pnpm-lock.yaml`, `scripts/`, `tests/`, `src/`, `public/`.
 - T9 now uses Go templates (D12); its RED tests become `go test`.
+
+## Additions 2026-12-02 (licence)
+
+| ID | Decision | Status |
+|---|---|---|
+| D14 | Repo public for review, all rights reserved (no open-source licence); brand reserved; OFL fonts keep their licence; PRs only with written rights assignment. Supersedes the "private" part of D10. App is a public free SaaS | Decided 2026-12-02 |

@@ -61,7 +61,7 @@ Cada uno escribe su carta y el resto de la familia elige el regalo en secreto.
 
 ## 📄 Licencia
 
-Uso privado.
+Código a la vista para que cualquiera pueda revisarlo. Todos los derechos reservados: ver [LICENSE](LICENSE).
 
 <div align="center">
 
