@@ -1,0 +1,44 @@
+{
+  "title": "Auditoría de familista",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · auditoría", "title": "Familista más segura, rápida y sin sorpresas", "lede": "Cuatro auditorías encontraron fallos pequeños pero reales. Los arreglamos todos de una vez.", "note": "No hay nada crítico; son fallos que una familia notaría tarde o temprano."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Auditoría: leer todo el código buscando lo que falla", "lede": "Seguridad, errores, velocidad y experiencia de uso. Solo cuenta lo que se comprobó en el código."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Tres cosas que una familia notaría", "items": [
+      {"title": "Regalos bloqueados", "text": "Si alguien sale de la familia, sus reservas quedan atascadas para siempre.", "tone": "warn"},
+      {"title": "Amigo invisible roto", "text": "Quien se va sigue entrando en el sorteo, o la cadena se rompe al borrar un perfil.", "tone": "warn"},
+      {"title": "Errores invisibles", "text": "Fallos que no se ven, botones que pierden el icono, páginas que se vacían.", "tone": "warn"}
+    ]},
+    {"layout": "groups", "eyebrow": "Qué cubre", "title": "Cuatro frentes, 33 arreglos", "items": [
+      {"title": "Datos y lógica", "text": "Reservas, sorteo, correo.", "chips": ["B1-B6"]},
+      {"title": "Seguridad", "text": "Nada crítico.", "chips": ["S1-S6"], "tone": "good"},
+      {"title": "Velocidad", "text": "Caché y fuentes.", "chips": ["P1-P3"]},
+      {"title": "Pantallas", "text": "Errores, móvil, a11y.", "chips": ["F1-F18"]}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Lo que hoy pasa en diciembre", "items": [
+      {"tag": "1 dic", "title": "Luis reserva el regalo de Ana", "text": "Todo bien."},
+      {"tag": "5 dic", "title": "Luis sale de la familia", "text": "Hoy: el regalo queda reservado para siempre.", "tone": "warn"},
+      {"tag": "tras el arreglo", "title": "La reserva se libera sola", "text": "Otro familiar puede regalarlo.", "tone": "good"}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: qué cambia", "lede": "Backend en Go primero, pantallas en paralelo, todo con tests."},
+    {"layout": "table", "eyebrow": "Seguridad", "title": "Lo que se endurece", "columns": ["Arreglo", "Evita"], "rows": [
+      ["Turnstile antes de los límites", "Bloquear el acceso de otra persona"],
+      ["IP real tras Cloudflare", "Que todos compartan el mismo límite"],
+      ["Métricas solo de rutas reales", "Llenar la base de datos con basura"],
+      ["Tope de directos por cuenta", "Agotar el servidor"],
+      ["Límite por destinatario", "Usar invitaciones para spam"]
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Lo que no se hace, y por qué", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["No comprimir en Go", "Cloudflare ya sirve brotli (comprobado)", "Middleware gzip"],
+      ["Reiniciar el sorteo roto", "El admin decide repetirlo", "Rehacerlo en silencio"],
+      ["Invitar sigue abierto a miembros", "Es el uso normal de la familia", "Solo admins"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Seguridad del cambio", "title": "Cómo sabemos que no rompe nada", "items": [
+      {"title": "Test primero en cada bug", "text": "Falla antes, pasa después."},
+      {"title": "go vet y go test -race", "text": "En verde antes de cada commit."},
+      {"title": "astro check y tests web", "text": "En verde."},
+      {"title": "Sin push", "text": "Un commit por tarea; tú decides cuándo desplegar."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Backend y pantallas en paralelo", "lede": "Dos agentes, ficheros distintos; al final se unen y se pasan todos los checks."}
+  ]
+}
