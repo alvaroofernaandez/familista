@@ -108,6 +108,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/signout", s.handleSignOut)
 	mux.HandleFunc("POST /api/auth/signout-all", s.handleSignOutAll)
 	mux.HandleFunc("GET /api/me", s.handleMe)
+	mux.HandleFunc("DELETE /api/me", s.handleDeleteAccount)
+	mux.HandleFunc("GET /api/me/preferences", s.handlePreferences)
+	mux.HandleFunc("PUT /api/me/preferences", s.handleSavePreferences)
 	s.google.routes(mux)
 }
 

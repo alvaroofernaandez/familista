@@ -119,6 +119,7 @@ type req struct {
 	body         any
 	cookie       *http.Cookie
 	ip           string
+	header       map[string]string
 }
 
 func (e *env) do(t *testing.T, r req) *http.Response {
@@ -135,6 +136,9 @@ func (e *env) do(t *testing.T, r req) *http.Response {
 	hr.RemoteAddr = "192.0.2.1:5555"
 	if r.ip != "" {
 		hr.RemoteAddr = r.ip + ":5555"
+	}
+	for k, v := range r.header {
+		hr.Header.Set(k, v)
 	}
 	if r.cookie != nil {
 		hr.AddCookie(r.cookie)
