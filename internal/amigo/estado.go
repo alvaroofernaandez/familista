@@ -94,7 +94,8 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 	}
 	// Only the pairs of perfiles the viewer's account owns are ever read (A4).
 	rows, err = s.db.QueryContext(ctx,
-		`SELECT g.id, g.nombre, p.id, p.nombre, `+fotoURL+`
+		`SELECT g.id, g.nombre, p.id, p.nombre, `+fotoURL+`,
+		        EXISTS (SELECT 1 FROM cuentas c WHERE c.id = p.cuenta_id AND c.prueba = 1)
 		 FROM amigo_parejas x JOIN perfiles g ON g.id = x.da_perfil_id AND g.cuenta_id = ?
 		 JOIN perfiles p ON p.id = x.recibe_perfil_id WHERE x.ocasion_id = ? ORDER BY g.id`, a.cuenta, a.oid)
 	if err != nil {
@@ -103,7 +104,7 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var x resultado
-		if err := rows.Scan(&x.PerfilID, &x.Nombre, &x.Para.PerfilID, &x.Para.Nombre, &x.Para.Foto); err != nil {
+		if err := rows.Scan(&x.PerfilID, &x.Nombre, &x.Para.PerfilID, &x.Para.Nombre, &x.Para.Foto, &x.Para.Prueba); err != nil {
 			return st, err
 		}
 		st.Resultados = append(st.Resultados, x)

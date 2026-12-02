@@ -599,4 +599,12 @@ func TestStateFlagsTestMembersAndTheyTakePartInTheDraw(t *testing.T) {
 	if d := e.do(t, ana.cuenta, "POST", p(oid, "/sorteo"), map[string]any{}); d.status != 200 {
 		t.Fatalf("draw = %d %s", d.status, d.raw)
 	}
+	// Ana can only be paired with a test member, and the result says so.
+	res := e.do(t, ana.cuenta, "GET", p(oid, ""), nil).list("resultados")
+	if len(res) != 1 {
+		t.Fatalf("resultados = %v", res)
+	}
+	if para, _ := res[0]["para"].(map[string]any); para["prueba"] != true {
+		t.Errorf("para = %v, want prueba true", para)
+	}
 }
