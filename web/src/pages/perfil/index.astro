@@ -105,15 +105,17 @@ const colors: [value: string, label: string][] = [
         </button>
         <span class="field__error" id="cumple-error" hidden>Esa fecha no existe. Revisa el día y el mes.</span>
       </div>
-      <div class="field-row">
-        <div class="field">
-          <label class="field__label" for="talla-ropa">Talla de ropa</label>
-          <input class="input" id="talla-ropa" maxlength="20" autocomplete="off" placeholder="M" />
-        </div>
-        <div class="field">
-          <label class="field__label" for="talla-calzado">Talla de calzado</label>
-          <input class="input" id="talla-calzado" maxlength="20" autocomplete="off" placeholder="41" />
-        </div>
+      <div class="field">
+        <label class="field__label" for="talla-ropa">Talla de la parte de arriba</label>
+        <div class="select-wrap"><select class="select" id="talla-ropa"></select></div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="talla-pantalon">Talla de pantalón</label>
+        <div class="select-wrap"><select class="select" id="talla-pantalon"></select></div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="talla-calzado">Talla de calzado</label>
+        <div class="select-wrap"><select class="select" id="talla-calzado"></select></div>
       </div>
       <div class="field">
         <label class="field__label" for="encanta">Me encanta</label>
@@ -159,6 +161,7 @@ const colors: [value: string, label: string][] = [
   import { showToast } from '../../scripts/toast';
   import { pickBirthday } from '../../scripts/birthday';
   import { validBirthday } from '../../lib/calendar';
+  import { sizeOptions, type SizeKind } from '../../lib/tallas';
 
   type Cumple = { dia: number; mes: number; anio: number | null };
   type Profile = {
@@ -169,6 +172,7 @@ const colors: [value: string, label: string][] = [
     frase: string;
     cumple: Cumple | null;
     tallaRopa: string;
+    tallaPantalon: string;
     tallaCalzado: string;
     meEncanta: string[];
     noRegalar: string[];
@@ -228,7 +232,8 @@ const colors: [value: string, label: string][] = [
     const facts = $('#view-facts');
     facts.replaceChildren();
     if (p.cumple) fact(facts, 'Cumpleaños', birthdayText(p.cumple));
-    if (p.tallaRopa) fact(facts, 'Talla de ropa', p.tallaRopa);
+    if (p.tallaRopa) fact(facts, 'Parte de arriba', p.tallaRopa);
+    if (p.tallaPantalon) fact(facts, 'Pantalón', p.tallaPantalon);
     if (p.tallaCalzado) fact(facts, 'Calzado', p.tallaCalzado);
     $('#view-facts-card').hidden = facts.children.length === 0;
     tags($('#view-loves'), p.meEncanta);
@@ -259,13 +264,58 @@ const colors: [value: string, label: string][] = [
     input('frase').value = p.frase;
     birthday = p.cumple;
     showBirthday();
-    input('talla-ropa').value = p.tallaRopa;
-    input('talla-calzado').value = p.tallaCalzado;
+    fillSize('talla-ropa', 'ropa', p.tallaRopa);
+    fillSize('talla-pantalon', 'pantalon', p.tallaPantalon);
+    fillSize('talla-calzado', 'calzado', p.tallaCalzado);
     $<HTMLTextAreaElement>('#encanta').value = joinItems(p.meEncanta);
     $<HTMLTextAreaElement>('#evitar').value = joinItems(p.noRegalar);
     for (const i of colorInputs()) i.checked = i.value === p.color;
     paintAvatar();
+    saved = fields();
     show('#form');
+  }
+
+  /** Fills a size select from its list, plus the stored value when it is old free text. */
+  function fillSize(id: string, kind: SizeKind, stored: string) {
+    const select = $<HTMLSelectElement>(`#${id}`);
+    select.replaceChildren(...sizeOptions(kind, stored).map((o) => new Option(o.label, o.value)));
+    select.value = stored;
+  }
+
+  // Unsaved changes (P3). The photo is not part of it: it saves the moment it is picked.
+  const fields = () => JSON.stringify([
+    input('nombre').value, input('frase').value, birthday, input('talla-ropa').value,
+    input('talla-pantalon').value, input('talla-calzado').value,
+    $<HTMLTextAreaElement>('#encanta').value, $<HTMLTextAreaElement>('#evitar').value, chosenColor(),
+  ]);
+  let saved = '';
+  const dirty = () => !$('#form').hidden && fields() !== saved;
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty()) e.preventDefault();
+  });
+
+  /** Tells the top bar to repaint the own avatar (P2). */
+  function announce() {
+    if (own) document.dispatchEvent(new CustomEvent('familista:perfil', { detail: { nombre: profile.nombre, foto: profile.foto, color: profile.color } }));
+  }
+
+  /** Saves the photo on its own route and repaints, so it sticks without "Guardar perfil". */
+  async function savePhoto(id: number | null, done: string) {
+    for (const b of ['#photo-pick', '#photo-remove']) $<HTMLButtonElement>(b).disabled = true;
+    try {
+      const r = await api<{ foto: string }>('PUT', `/api/perfiles/${profile.perfilId}/foto`, { fotoId: id });
+      if (!r.ok) {
+        showAlert(alert, message(r.code));
+        return;
+      }
+      foto = profile.foto = r.data.foto;
+      fotoRef = fotoId(foto);
+      paintAvatar();
+      announce();
+      showToast(done, { kind: 'success' });
+    } finally {
+      for (const b of ['#photo-pick', '#photo-remove']) $<HTMLButtonElement>(b).disabled = false;
+    }
   }
 
   // Birthday, chosen in the calendar sheet (scripts/birthday.ts).
@@ -297,10 +347,7 @@ const colors: [value: string, label: string][] = [
       if (!blob) return;
       const up = await uploadPhoto(blob);
       if (!up.ok) return showAlert(alert, message(up.code));
-      foto = up.data.url;
-      fotoRef = up.data.id;
-      paintAvatar();
-      showToast('Foto lista. Guarda el perfil para quedártela.');
+      await savePhoto(up.data.id, 'Foto guardada.');
     } catch (e) {
       showAlert(alert, message(e instanceof Error && e.message === 'too_large' ? 'too_large' : 'unreadable_photo'));
     }
@@ -331,6 +378,7 @@ const colors: [value: string, label: string][] = [
         frase: input('frase').value,
         cumple,
         tallaRopa: input('talla-ropa').value,
+        tallaPantalon: input('talla-pantalon').value,
         tallaCalzado: input('talla-calzado').value,
         meEncanta: splitItems($<HTMLTextAreaElement>('#encanta').value),
         noRegalar: splitItems($<HTMLTextAreaElement>('#evitar').value),
@@ -340,6 +388,7 @@ const colors: [value: string, label: string][] = [
       profile = r.data;
       setTitles();
       renderForm();
+      announce();
       showToast('Perfil guardado.', { kind: 'success' });
     } finally {
       done();
@@ -378,10 +427,8 @@ const colors: [value: string, label: string][] = [
     t.value = '';
     if (file) pickPhoto(file);
   });
-  $('#photo-remove').addEventListener('click', () => {
-    foto = '';
-    fotoRef = null;
-    paintAvatar();
+  $('#photo-remove').addEventListener('click', async () => {
+    await savePhoto(null, 'Foto quitada.');
     $('#photo-pick').focus();
   });
   input('nombre').addEventListener('input', paintAvatar);

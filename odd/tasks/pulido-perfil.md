@@ -29,8 +29,8 @@ animates into the next one.
 
 ## Tasks
 
-- [ ] P-1 Photo saves on pick (P1), top bar repaints (P2), unsaved-changes guard (P3). RED first: Go test for `PUT /api/perfiles/{p}/foto` (claims, replaces and drops the old photo, refuses someone else's photo).
-- [ ] P-2 Sizes as custom selects (P4): migration `talla_pantalon`, server validation of the lists, legacy value kept. Tests for the lists and the legacy value.
+- [x] P-1 Photo saves on pick (P1), top bar repaints (P2), unsaved-changes guard (P3). RED first: Go test for `PUT /api/perfiles/{p}/foto` (claims, replaces and drops the old photo, refuses someone else's photo).
+- [x] P-2 Sizes as custom selects (P4): migration `talla_pantalon`, server validation of the lists, legacy value kept. Tests for the lists and the legacy value.
 - [x] P-3 Family cards and drawn cover (P5, P6) on `inicio`.
 - [ ] P-4 Skeletons per page (P7) and View Transitions (P8).
 - [ ] P-5 Verify: screenshots 375 and 1440, light and dark, reduced motion; `make test`, `make build`.

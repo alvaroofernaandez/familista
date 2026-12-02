@@ -51,7 +51,7 @@ func TestPerfilStartsEmpty(t *testing.T) {
 	if r.num("perfilId") != d.anaPerf || r.str("nombre") != "Ana" || r.body["editable"] != true {
 		t.Fatalf("header = %s", r.raw)
 	}
-	for _, k := range []string{"foto", "frase", "tallaRopa", "tallaCalzado", "color"} {
+	for _, k := range []string{"foto", "frase", "tallaRopa", "tallaPantalon", "tallaCalzado", "color"} {
 		if r.str(k) != "" {
 			t.Errorf("%s = %q, want empty", k, r.str(k))
 		}
@@ -73,14 +73,14 @@ func TestPerfilRoundTrip(t *testing.T) {
 	in := map[string]any{
 		"fotoId": foto, "frase": "Café y libros", "color": "acebo",
 		"cumple":    map[string]any{"dia": 29, "mes": 2, "anio": 1992},
-		"tallaRopa": "M", "tallaCalzado": "39",
+		"tallaRopa": "M", "tallaPantalon": "EU 38", "tallaCalzado": "EU 39",
 		"meEncanta": []string{"Té", "  Puzzles ", ""}, "noRegalar": []string{"Calcetines"},
 	}
 	r := e.mustStatus(t, e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), in), http.StatusOK)
 	// A member reads the same.
 	g := e.mustStatus(t, e.do(t, d.bea, "GET", perfilPath(d.anaPerf), nil), http.StatusOK)
 	for _, got := range []resp{r, g} {
-		if got.str("frase") != "Café y libros" || got.str("color") != "acebo" || got.str("tallaRopa") != "M" || got.str("tallaCalzado") != "39" {
+		if got.str("frase") != "Café y libros" || got.str("color") != "acebo" || got.str("tallaRopa") != "M" || got.str("tallaPantalon") != "EU 38" || got.str("tallaCalzado") != "EU 39" {
 			t.Errorf("scalars = %s", got.raw)
 		}
 		if !strings.HasPrefix(got.str("foto"), "/api/fotos/"+strconv.FormatInt(foto, 10)+"?v=") {
@@ -165,9 +165,11 @@ func TestPerfilValidation(t *testing.T) {
 		{"frase 120", map[string]any{"frase": strings.Repeat("é", 120)}, http.StatusOK},
 		{"frase 121", map[string]any{"frase": strings.Repeat("é", 121)}, http.StatusBadRequest},
 		{"frase control", map[string]any{"frase": "a\x00b"}, http.StatusBadRequest},
-		{"talla 20", map[string]any{"tallaRopa": strings.Repeat("x", 20)}, http.StatusOK},
+		{"talla ropa free text", map[string]any{"tallaRopa": "mediana"}, http.StatusBadRequest},
 		{"talla ropa 21", map[string]any{"tallaRopa": strings.Repeat("x", 21)}, http.StatusBadRequest},
-		{"talla calzado 21", map[string]any{"tallaCalzado": strings.Repeat("x", 21)}, http.StatusBadRequest},
+		{"talla pantalon free text", map[string]any{"tallaPantalon": "42"}, http.StatusBadRequest},
+		{"talla calzado free text", map[string]any{"tallaCalzado": "39"}, http.StatusBadRequest},
+		{"talla calzado out of range", map[string]any{"tallaCalzado": "EU 51"}, http.StatusBadRequest},
 		{"10 items of 60", map[string]any{"meEncanta": items(10, 60)}, http.StatusOK},
 		{"11 items", map[string]any{"meEncanta": items(11, 3)}, http.StatusBadRequest},
 		{"item of 61", map[string]any{"noRegalar": items(1, 61)}, http.StatusBadRequest},
@@ -420,5 +422,55 @@ func TestFamilyListCarriesTheFirstMembersForTheAvatarStack(t *testing.T) {
 	}
 	if second := personas[1].(map[string]any); second["nombre"] != "Bea" || second["foto"] != "" {
 		t.Errorf("second person = %v", second)
+	}
+}
+
+func TestTallasComeFromTheLists(t *testing.T) {
+	e := newEnv(t)
+	d := newDuo(t, e)
+	for _, c := range []struct{ field, value string }{
+		{"tallaRopa", "XS"}, {"tallaRopa", "XXXL"}, {"tallaRopa", "2 años"}, {"tallaRopa", "16 años"},
+		{"tallaPantalon", "2 años"}, {"tallaPantalon", "EU 32"}, {"tallaPantalon", "EU 56"},
+		{"tallaCalzado", "EU 16"}, {"tallaCalzado", "EU 36,5"}, {"tallaCalzado", "EU 50"}, {"tallaCalzado", ""},
+	} {
+		r := e.mustStatus(t, e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{c.field: c.value}), http.StatusOK)
+		if r.str(c.field) != c.value {
+			t.Errorf("%s = %q, want %q", c.field, r.str(c.field), c.value)
+		}
+	}
+	for _, c := range []struct{ field, value string }{
+		{"tallaRopa", "EU 38"}, {"tallaRopa", "1 años"}, {"tallaRopa", "17 años"}, {"tallaRopa", "xl"},
+		{"tallaPantalon", "M"}, {"tallaPantalon", "EU 31"}, {"tallaPantalon", "EU 57"},
+		{"tallaCalzado", "EU 15"}, {"tallaCalzado", "EU 36,6"}, {"tallaCalzado", "EU 50,5"}, {"tallaCalzado", "EU 36.5"},
+	} {
+		if got := e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{c.field: c.value}).status; got != http.StatusBadRequest {
+			t.Errorf("%s %q: status = %d, want 400", c.field, c.value, got)
+		}
+	}
+}
+
+func TestLegacyTallaIsKeptButNotAccepted(t *testing.T) {
+	e := newEnv(t)
+	d := newDuo(t, e)
+	if _, err := e.db.Exec(`UPDATE perfiles SET talla_ropa = 'M/L', talla_calzado = '41 ancho' WHERE id = ?`, d.anaPerf); err != nil {
+		t.Fatal(err)
+	}
+	// Saving again with the stored free text keeps it.
+	r := e.mustStatus(t, e.do(t, d.ana, "PUT", perfilPath(d.anaPerf),
+		map[string]any{"tallaRopa": "M/L", "tallaCalzado": "41 ancho", "frase": "hola"}), http.StatusOK)
+	if r.str("tallaRopa") != "M/L" || r.str("tallaCalzado") != "41 ancho" {
+		t.Fatalf("legacy tallas = %s", r.raw)
+	}
+	// Another free text is not accepted, and a list value replaces the legacy one.
+	if got := e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{"tallaRopa": "L/XL", "tallaCalzado": "41 ancho"}).status; got != http.StatusBadRequest {
+		t.Errorf("new free text: status = %d, want 400", got)
+	}
+	r = e.mustStatus(t, e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{"tallaRopa": "L", "tallaCalzado": "EU 41"}), http.StatusOK)
+	if r.str("tallaRopa") != "L" || r.str("tallaCalzado") != "EU 41" {
+		t.Fatalf("replaced = %s", r.raw)
+	}
+	// Once replaced, the old free text is gone for good.
+	if got := e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{"tallaRopa": "M/L"}).status; got != http.StatusBadRequest {
+		t.Errorf("old legacy after replacing: status = %d, want 400", got)
 	}
 }

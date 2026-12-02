@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -26,6 +27,41 @@ const (
 // colors are the avatar colours: the brand ramps of web/static/css/tokens.css.
 // The UI reads var(--<name>-500) and friends; "" means none chosen.
 var colors = []string{"tinta", "corona", "lacre", "acebo", "ciruela", "arena"}
+
+// The size lists of the profile form (P4); web/src/lib/tallas.ts holds the same
+// ones. "" is "Prefiero no decirlo". A value outside the list is accepted only
+// when it is what the perfil already has, so older free text survives a save.
+var (
+	tallasRopa     = append(kidSizes(), "XS", "S", "M", "L", "XL", "XXL", "XXXL")
+	tallasPantalon = append(kidSizes(), euSizes(32, 56, false)...)
+	tallasCalzado  = euSizes(16, 50, true)
+)
+
+// kidSizes is "2 años" to "16 años".
+func kidSizes() []string {
+	out := []string{}
+	for n := 2; n <= 16; n++ {
+		out = append(out, strconv.Itoa(n)+" años")
+	}
+	return out
+}
+
+// euSizes is "EU from" to "EU to", with the half sizes between when half is set.
+func euSizes(from, to int, half bool) []string {
+	out := []string{}
+	for n := from; n <= to; n++ {
+		out = append(out, "EU "+strconv.Itoa(n))
+		if half && n < to {
+			out = append(out, "EU "+strconv.Itoa(n)+",5")
+		}
+	}
+	return out
+}
+
+// allowedTalla reports whether v is empty, in list or the value already stored.
+func allowedTalla(v string, list []string, stored string) bool {
+	return v == "" || v == stored || slices.Contains(list, v)
+}
 
 var (
 	errBadProfile = errors.New("familias: invalid profile")
@@ -104,17 +140,18 @@ type birthday struct {
 }
 
 type profileView struct {
-	PerfilID     int64     `json:"perfilId"`
-	Nombre       string    `json:"nombre"`
-	Editable     bool      `json:"editable"`
-	Foto         string    `json:"foto"`
-	Frase        string    `json:"frase"`
-	Cumple       *birthday `json:"cumple"`
-	TallaRopa    string    `json:"tallaRopa"`
-	TallaCalzado string    `json:"tallaCalzado"`
-	MeEncanta    []string  `json:"meEncanta"`
-	NoRegalar    []string  `json:"noRegalar"`
-	Color        string    `json:"color"`
+	PerfilID      int64     `json:"perfilId"`
+	Nombre        string    `json:"nombre"`
+	Editable      bool      `json:"editable"`
+	Foto          string    `json:"foto"`
+	Frase         string    `json:"frase"`
+	Cumple        *birthday `json:"cumple"`
+	TallaRopa     string    `json:"tallaRopa"`
+	TallaPantalon string    `json:"tallaPantalon"`
+	TallaCalzado  string    `json:"tallaCalzado"`
+	MeEncanta     []string  `json:"meEncanta"`
+	NoRegalar     []string  `json:"noRegalar"`
+	Color         string    `json:"color"`
 }
 
 func loadProfile(ctx context.Context, q querier, perfilID int64, a access) (profileView, error) {
@@ -122,9 +159,9 @@ func loadProfile(ctx context.Context, q querier, perfilID int64, a access) (prof
 	var dia, mes, anio sql.NullInt64
 	var encanta, noRegalar string
 	err := q.QueryRowContext(ctx,
-		`SELECT `+fotoURL("foto_id")+`, frase, cumple_dia, cumple_mes, cumple_anio, talla_ropa, talla_calzado, me_encanta, no_regalar, color
+		`SELECT `+fotoURL("foto_id")+`, frase, cumple_dia, cumple_mes, cumple_anio, talla_ropa, talla_pantalon, talla_calzado, me_encanta, no_regalar, color
 		 FROM perfiles WHERE id = ?`, perfilID).
-		Scan(&pv.Foto, &pv.Frase, &dia, &mes, &anio, &pv.TallaRopa, &pv.TallaCalzado, &encanta, &noRegalar, &pv.Color)
+		Scan(&pv.Foto, &pv.Frase, &dia, &mes, &anio, &pv.TallaRopa, &pv.TallaPantalon, &pv.TallaCalzado, &encanta, &noRegalar, &pv.Color)
 	if err != nil {
 		return pv, err
 	}
@@ -164,14 +201,15 @@ func (s *Service) handleGetProfile(w http.ResponseWriter, r *http.Request, v Vie
 
 // profileInput is the body of PUT .../perfil: it replaces the whole profile.
 type profileInput struct {
-	FotoID       *int64    `json:"fotoId"`
-	Frase        string    `json:"frase"`
-	Cumple       *birthday `json:"cumple"`
-	TallaRopa    string    `json:"tallaRopa"`
-	TallaCalzado string    `json:"tallaCalzado"`
-	MeEncanta    []string  `json:"meEncanta"`
-	NoRegalar    []string  `json:"noRegalar"`
-	Color        string    `json:"color"`
+	FotoID        *int64    `json:"fotoId"`
+	Frase         string    `json:"frase"`
+	Cumple        *birthday `json:"cumple"`
+	TallaRopa     string    `json:"tallaRopa"`
+	TallaPantalon string    `json:"tallaPantalon"`
+	TallaCalzado  string    `json:"tallaCalzado"`
+	MeEncanta     []string  `json:"meEncanta"`
+	NoRegalar     []string  `json:"noRegalar"`
+	Color         string    `json:"color"`
 }
 
 func (s *Service) handlePutProfile(w http.ResponseWriter, r *http.Request, v Viewer) {
@@ -197,12 +235,14 @@ func (s *Service) handlePutProfile(w http.ResponseWriter, r *http.Request, v Vie
 		if !a.Editable {
 			return errNotEditable
 		}
-		clean, err := s.cleanProfile(in)
-		if err != nil {
+		var old sql.NullInt64
+		var stored [3]string
+		if err := tx.QueryRowContext(ctx, `SELECT foto_id, talla_ropa, talla_pantalon, talla_calzado FROM perfiles WHERE id = ?`, id).
+			Scan(&old, &stored[0], &stored[1], &stored[2]); err != nil {
 			return err
 		}
-		var old sql.NullInt64
-		if err := tx.QueryRowContext(ctx, `SELECT foto_id FROM perfiles WHERE id = ?`, id).Scan(&old); err != nil {
+		clean, err := s.cleanProfile(in, stored)
+		if err != nil {
 			return err
 		}
 		if in.FotoID != nil && (!old.Valid || old.Int64 != *in.FotoID) {
@@ -221,8 +261,8 @@ func (s *Service) handlePutProfile(w http.ResponseWriter, r *http.Request, v Vie
 		noRegalar, _ := json.Marshal(clean.NoRegalar)
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE perfiles SET foto_id = ?, frase = ?, cumple_dia = ?, cumple_mes = ?, cumple_anio = ?,
-			   talla_ropa = ?, talla_calzado = ?, me_encanta = ?, no_regalar = ?, color = ? WHERE id = ?`,
-			in.FotoID, clean.Frase, dia, mes, anio, clean.TallaRopa, clean.TallaCalzado, string(encanta), string(noRegalar), clean.Color, id); err != nil {
+			   talla_ropa = ?, talla_pantalon = ?, talla_calzado = ?, me_encanta = ?, no_regalar = ?, color = ? WHERE id = ?`,
+			in.FotoID, clean.Frase, dia, mes, anio, clean.TallaRopa, clean.TallaPantalon, clean.TallaCalzado, string(encanta), string(noRegalar), clean.Color, id); err != nil {
 			return err
 		}
 		if err := dropFoto(ctx, tx, old); err != nil {
@@ -291,17 +331,25 @@ func (s *Service) handlePutProfilePhoto(w http.ResponseWriter, r *http.Request, 
 
 var errNotEditable = errors.New("familias: profile of someone else")
 
-// cleanProfile trims and validates the text fields of in.
-func (s *Service) cleanProfile(in profileInput) (profileInput, error) {
+// cleanProfile trims and validates the text fields of in. stored holds the
+// sizes the perfil has now (ropa, pantalon, calzado): see allowedTalla.
+func (s *Service) cleanProfile(in profileInput, stored [3]string) (profileInput, error) {
 	var ok bool
 	if in.Frase, ok = cleanText(in.Frase, maxFrase); !ok {
 		return in, errBadProfile
 	}
-	if in.TallaRopa, ok = cleanText(in.TallaRopa, maxTalla); !ok {
-		return in, errBadProfile
-	}
-	if in.TallaCalzado, ok = cleanText(in.TallaCalzado, maxTalla); !ok {
-		return in, errBadProfile
+	for _, t := range []struct {
+		v      *string
+		list   []string
+		stored string
+	}{
+		{&in.TallaRopa, tallasRopa, stored[0]},
+		{&in.TallaPantalon, tallasPantalon, stored[1]},
+		{&in.TallaCalzado, tallasCalzado, stored[2]},
+	} {
+		if *t.v, ok = cleanText(*t.v, maxTalla); !ok || !allowedTalla(*t.v, t.list, t.stored) {
+			return in, errBadProfile
+		}
 	}
 	var err error
 	if in.MeEncanta, err = cleanItems(in.MeEncanta); err != nil {

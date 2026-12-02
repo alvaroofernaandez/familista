@@ -96,20 +96,35 @@ const items = [
 <script>
   import { api } from '../scripts/api';
   import { avatar, type Perfil } from '../scripts/familias';
+  import { loadOccasions } from '../scripts/cartas';
+  import { cartaHref } from '../lib/cartas-ocasion';
   import '../scripts/select';
 
-  // Familia stays on /inicio, the list of the person's families; Mi carta -> their own letter.
+  // Familia stays on /inicio, the list of the person's families; Mi carta -> their carta in the next occasion.
   const setHref = (key: string, href: string) =>
     document.querySelectorAll<HTMLAnchorElement>(`[data-nav="${key}"]`).forEach((a) => (a.href = href));
 
-  api<{ perfiles: Perfil[] }>('GET', '/api/perfiles').then((r) => {
-    const own = r.ok ? r.data.perfiles.find((p) => p.propio) : undefined;
+  let own: Perfil | undefined;
+  const paintMe = () => {
     if (!own) return;
-    setHref('carta', `/carta?perfil=${own.id}`);
-    // Own avatar in the top bar: the way into "Mi perfil".
     const me = document.querySelector<HTMLAnchorElement>('#me')!;
     me.replaceChildren(avatar(own.nombre, own.id, false, 'sm', own));
     me.hidden = false;
+  };
+  // The profile page announces a new photo, name or colour: repaint without a reload.
+  document.addEventListener('familista:perfil', (e) => {
+    if (own) own = { ...own, ...(e as CustomEvent<Partial<Perfil>>).detail };
+    paintMe();
+  });
+
+  api<{ perfiles: Perfil[] }>('GET', '/api/perfiles').then((r) => {
+    own = r.ok ? r.data.perfiles.find((p) => p.propio) : undefined;
+    if (!own) return;
+    const ownId = own.id;
+    // Mi carta: the carta in the next occasion the person takes part in; the family list when none.
+    loadOccasions().then((all) => setHref('carta', cartaHref(all, ownId)));
+    // Own avatar in the top bar: the way into "Mi perfil".
+    paintMe();
   });
 
   document.addEventListener('click', async (e) => {
