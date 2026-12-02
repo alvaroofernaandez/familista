@@ -6,6 +6,8 @@
 
 Cada uno escribe su carta y el resto de la familia elige el regalo en secreto.
 
+🌐 [familista.alvarofernandez.dev](https://familista.alvarofernandez.dev) · **Próximamente**
+
 </div>
 
 ---
@@ -56,6 +58,24 @@ Cada uno escribe su carta y el resto de la familia elige el regalo en secreto.
 ## 🤫 La sorpresa está a salvo
 
 <img src="docs/readme/sorpresa.png" alt="La misma carta dos veces: la tuya, sin marcas, y la de la familia, con dos deseos sellados como reservados" width="100%">
+
+---
+
+## 🎁 Y además
+
+- **Deseos con detalle**: enlace con vista previa, nota, precio, "me hace ilusión" y orden a tu gusto.
+- **Una carta por ocasión**, y puedes copiar deseos de una a otra.
+- **Invitar es fácil**: por correo o con un enlace para compartir.
+- **Entrar sin contraseña**: con un enlace al correo o con Google.
+- **Amigo invisible en vivo**: sala con presupuesto y fecha votados, sorteo animado y cada cual ve solo su resultado.
+- **Ocasiones con tema**: Navidad, cumpleaños, boda, bebé y amigo invisible, cada una con su fondo.
+- **Avisos por correo**: 14 y 3 días antes de cada ocasión, cuando alguien se une a la familia y, a quien reserva, la confirmación de su reserva.
+- **Perfil con foto, tallas y gustos**, para que acertar sea fácil.
+- **Portada para cada familia**.
+- **Tu estilo**: tema claro u oscuro, color, letra y menos movimiento si lo prefieres.
+- **Sugerencias**: cuéntanos qué te falta y sigue su estado.
+- **Se instala en el móvil** como una app y avisa cuando no hay conexión.
+- **Tus datos, tuyos**: cierra sesión en todos los dispositivos o borra tu cuenta cuando quieras.
 
 ---
 
