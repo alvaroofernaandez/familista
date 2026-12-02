@@ -62,4 +62,4 @@ ansible-playbook projects.yml -e "projects_only=familista:$ENV"
 
 step "6/6 health on the VPS loopback"
 # ad-hoc Ansible reuses ansible.cfg's user, key and become (plain ssh has no key)
-ansible vps -b -m shell -a "curl -s -o /dev/null -w 'app %{http_code}\n' http://127.0.0.1:$PORT/; jq -c '.envs.$ENV | {tag,deployed_at,last_action}' /var/lib/projects/familista.json"
+ansible vps -b -m shell -a "printf 'health '; curl -s -w ' %{http_code}\n' http://127.0.0.1:$PORT/health; jq -c '.envs.$ENV | {tag,deployed_at,last_action}' /var/lib/projects/familista.json"

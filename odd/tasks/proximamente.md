@@ -13,7 +13,7 @@ Preprod stays behind Cloudflare Access (verified: 302 to cloudflareaccess.com).
       Tests first (handler_test.go).
 - [x] PX-3 Astro page `web/src/pages/proximamente.astro` with the brand look, no links
       into the app, no service worker registration.
-- [ ] PX-4 Deploy skill health check accepts the coming-soon page on prod.
+- [x] PX-4 Deploy skill health check accepts the coming-soon page on prod.
 - [ ] PX-5 sumi-panel (via panel session): prod `env: PROXIMAMENTE: 'true'`; compose.yml
       passes `PROXIMAMENTE` and `PRUEBAS` (PRUEBAS is set in project.yml but not listed
       in compose `environment:`, so it may never reach the container).
