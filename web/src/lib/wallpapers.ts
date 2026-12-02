@@ -1,6 +1,10 @@
 // Wallpaper per screen: the position from brand/wallpapers/README.md and the
 // safe-zone offset (--top) the reference frames use (brand/components/index.src.html).
-export type Wallpaper = 'acceso' | 'inicio' | 'carta' | 'invitacion' | 'ajustes' | 'vacio';
+export type Wallpaper = 'acceso' | 'inicio' | 'carta' | 'invitacion' | 'ajustes' | 'vacio'
+  | 'familia'
+  | 'perfil'
+  | 'sugerencias'
+  | 'ocasiones';
 
 const table: Record<Wallpaper, { pos: string; top: string }> = {
   acceso: { pos: 'center center', top: '22%' },
@@ -9,6 +13,10 @@ const table: Record<Wallpaper, { pos: string; top: string }> = {
   invitacion: { pos: 'center bottom', top: '20%' },
   ajustes: { pos: 'right bottom', top: 'var(--space-4)' },
   vacio: { pos: 'center bottom', top: '22%' },
+  familia: { pos: 'center bottom', top: '14%' },
+  perfil: { pos: 'center top', top: '16%' },
+  sugerencias: { pos: 'center top', top: '15%' },
+  ocasiones: { pos: 'center top', top: '15%' },
 };
 
 /** Inline style for an element with class "wallpaper". */
