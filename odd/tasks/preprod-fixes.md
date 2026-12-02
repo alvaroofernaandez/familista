@@ -20,32 +20,32 @@ Each task is one commit; the plan and its deck are the first commit.
 
 ## Tasks
 
-- [ ] F1 Photos: when the browser cannot decode the file, fall back to an
+- [x] F1 Photos: when the browser cannot decode the file, fall back to an
   `<img>` decode; when WebP is not honoured, encode JPEG and keep walking the
   quality ladder; sniff the real type on the server for every type the client
   can send. Pure logic first (node:test, Go sniff test), RED before code.
-- [ ] F2 Email logo: `mail.Message` gets inline parts; the SMTP sender wraps
+- [x] F2 Email logo: `mail.Message` gets inline parts; the SMTP sender wraps
   HTML in `multipart/related` with the logo PNG (resized small) under
   `cid:familista-logo`; templates use the cid; the dev log sender is untouched;
   the `/email/logo.png` route and `AssetsBaseURL` go away. Go tests first.
-- [ ] F3 Mobile scroll: clip the decorative wallpaper layer so it never widens
+- [x] F3 Mobile scroll: clip the decorative wallpaper layer so it never widens
   or lengthens the page. Verify `scrollWidth == clientWidth` at 375 and 390 px
   on inicio, familia, carta, perfil, entrar, ocasion.
-- [ ] F4 Loader: one `Loading.astro` component (skeleton shimmer, `role=status`,
+- [x] F4 Loader: one `Loading.astro` component (skeleton shimmer, `role=status`,
   reduced-motion safe) added to the brand components page and used on every
   screen that showed plain loading text (inicio, familia, personas, invitar,
   ocasion, carta, deseo, perfil, unirse).
-- [ ] F6 Form card header: reuse the sugerencias "¿Qué te gustaría?" header (soft
+- [x] F6 Form card header: reuse the sugerencias "¿Qué te gustaría?" header (soft
   yellow round badge with an animated hand-drawn icon, centred title and lede)
   on /familia/invitar and every sibling single-purpose form card that fits;
   reduced motion respected; checked at 375 and 1440 px.
-- [ ] F7 Admin resumen labels: optional Spanish `etiqueta` on runtime values,
+- [x] F7 Admin resumen labels: optional Spanish `etiqueta` on runtime values,
   db.tablas and rendimiento.rutas (schema stays 1); golden test first, then
   docs/admin-api.md and the sample JSON.
-- [ ] F8 /familia/personas: remove the header "Invitar" button; add the same
+- [x] F8 /familia/personas: remove the header "Invitar" button; add the same
   full-width secondary "Invitar" button in the list above "Añadir a alguien
   sin cuenta", same admin-only rule and link; header checked at 375 and 1440 px.
-- [ ] F5 Verify: headless browser run, `go vet ./...`, `go test -race -count=1`
+- [x] F5 Verify: headless browser run, `go vet ./...`, `go test -race -count=1`
   (all but /brand/), `make test`, `make build`.
 
 ## Not verifiable here
