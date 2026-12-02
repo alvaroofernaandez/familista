@@ -1,15 +1,95 @@
 ---
-import Base from '../layouts/Base.astro';
+import Public from '../layouts/Public.astro';
+
+const icon = (name: string) => `/icons/sprite.svg#i-${name}`;
+const steps = [
+  {
+    icon: 'carta',
+    title: 'Escribe tu carta',
+    text: 'Apunta lo que te hace ilusión: un libro, unas zapatillas, un enlace a la tienda. Tu familia la verá cuando tú quieras.',
+  },
+  {
+    icon: 'familia',
+    title: 'Invita a tu familia',
+    text: 'Crea una familia y comparte el enlace de invitación. Cada persona tiene su propia carta, y quien no tenga cuenta puede tenerla igualmente.',
+  },
+  {
+    icon: 'reservar',
+    title: 'Reservad sin pisaros',
+    text: 'Cada regalo se reserva una sola vez, así que nadie compra lo mismo. Quien tiene la carta no ve quién ha reservado qué.',
+  },
+];
 ---
 
-<Base title="Familista">
-  <main class="page">
-    <div class="stack">
-      <h1>Familista</h1>
-      <p>Listas de deseos en familia, con reservas en secreto.</p>
-      <div class="card">
-        <p>Muy pronto.</p>
+<Public
+  title="Familista · Listas de deseos en familia"
+  description="Cada persona escribe su carta de deseos y la familia reserva los regalos en secreto. Quien tiene la carta nunca ve quién ha reservado qué."
+>
+  <section class="section hero" aria-labelledby="hero-title">
+    <div class="hero__inner">
+      <div class="card hero__card">
+        <h1 class="hero__title" id="hero-title">La sorpresa se queda en casa</h1>
+        <p class="hero__lead">
+          Familista son cartas de deseos en familia. Escribes la tuya, los demás reservan en secreto lo que quieren
+          regalarte y tú no ves quién ha reservado qué.
+        </p>
+        <div class="hero__actions">
+          <a class="btn" href="/entrar">Crea tu carta</a>
+          <a class="btn btn--ghost" href="#como-funciona">Cómo funciona</a>
+        </div>
       </div>
     </div>
-  </main>
-</Base>
+  </section>
+
+  <section class="section" id="como-funciona" aria-labelledby="como-title">
+    <div class="section__inner">
+      <h2 class="section__title" id="como-title">Cómo funciona</h2>
+      <ol class="steps">
+        {steps.map((s) => (
+          <li>
+            <div class="card stack stack--tight">
+              <span class="step__num" aria-hidden="true"></span>
+              <h3 class="card__title step__title">
+                <svg class="icon" aria-hidden="true"><use href={icon(s.icon)} /></svg>
+                {s.title}
+              </h3>
+              <p>{s.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="secreto-title">
+    <div class="section__inner">
+      <div class="card card--accent stack">
+        <h2 class="secret__title" id="secreto-title">Pensado para que no se estropee la sorpresa</h2>
+        <ul class="secret__list">
+          <li>
+            <svg class="icon" aria-hidden="true"><use href={icon('ojo')} /></svg>
+            <span>En tu carta no aparece nada de reservas: ni quién, ni cuántas.</span>
+          </li>
+          <li>
+            <svg class="icon" aria-hidden="true"><use href={icon('exito')} /></svg>
+            <span>El resto de la familia sí ve qué está ya reservado, sin nombres, para no repetir regalo.</span>
+          </li>
+          <li>
+            <svg class="icon" aria-hidden="true"><use href={icon('persona')} /></svg>
+            <span>Sin anuncios ni rastreo. Es un proyecto personal y gratuito.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section final" aria-labelledby="final-title">
+    <div class="section__inner">
+      <div class="stack">
+        <h2 id="final-title">¿Empezamos tu carta?</h2>
+        <p class="text-muted">Entras con tu correo, sin contraseñas que recordar.</p>
+        <a class="btn" href="/entrar">Entrar en Familista</a>
+      </div>
+    </div>
+  </section>
+</Public>

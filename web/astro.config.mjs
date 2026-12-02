@@ -24,7 +24,7 @@ export default defineConfig({
   integrations: [keepEmbedPlaceholder],
   vite: {
     server: {
-      proxy: { '/api': go, '/i': go, '/health': go },
+      proxy: { '/api': go, '^/i/': go, '/health': go },
     },
   },
 });
