@@ -18,6 +18,8 @@ const keepEmbedPlaceholder = {
 
 export default defineConfig({
   output: 'static',
+  // No landing for now: the root goes straight to sign-in.
+  redirects: { '/': '/entrar' },
   publicDir: 'static',
   outDir: 'dist',
   server: { port: 4321 },
