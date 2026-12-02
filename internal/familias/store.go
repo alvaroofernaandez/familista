@@ -205,3 +205,57 @@ func revokeInvites(ctx context.Context, q querier, familiaID int64, now time.Tim
 	_, err := q.ExecContext(ctx, `UPDATE invitaciones SET revoked_at = ? WHERE familia_id = ? AND revoked_at IS NULL`, now.Unix(), familiaID)
 	return err
 }
+
+// ForgetAccount takes a cuenta about to be deleted out of every family, inside
+// the deleting transaction: the oldest remaining account becomes admin if none
+// is left, and a family with no accounts left is deleted.
+func ForgetAccount(ctx context.Context, tx *sql.Tx, cuentaID int64) error {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT DISTINCT m.familia_id FROM miembros m JOIN perfiles p ON p.id = m.perfil_id WHERE p.cuenta_id = ?`, cuentaID)
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := removeAccount(ctx, tx, id, cuentaID); err != nil {
+			return err
+		}
+		accounts, err := countAccounts(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if accounts == 0 {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM familias WHERE id = ?`, id); err != nil {
+				return err
+			}
+			continue
+		}
+		admins, err := countAdmins(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if admins > 0 {
+			continue
+		}
+		// Admins are own perfiles only; the oldest by join time (then id) wins.
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE miembros SET rol = 'admin' WHERE familia_id = ? AND perfil_id = (
+			   SELECT m.perfil_id FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
+			   WHERE m.familia_id = ? AND p.propio = 1 ORDER BY m.joined_at, m.perfil_id LIMIT 1)`, id, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}

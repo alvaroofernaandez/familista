@@ -2,7 +2,9 @@ package cuentas_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -165,5 +167,25 @@ func TestDeleteAccountNeedsSessionConfirmationAndSameOrigin(t *testing.T) {
 	}
 	if status, _ := e.me(t, c); status != 200 {
 		t.Fatalf("a refused deletion killed the session: %d", status)
+	}
+}
+
+func TestDeleteAccountRunsBeforeDeleteInTheSameTransaction(t *testing.T) {
+	var called int
+	e := newEnv(t, func(c *cuentas.Config) {
+		c.BeforeDelete = func(ctx context.Context, tx *sql.Tx, cuentaID int64) error {
+			called++
+			return errors.New("boom")
+		}
+	})
+	c := e.signIn(t, "lucia@ejemplo.es")
+	if res := e.deleteAccount(t, c, "borrar", nil); res.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("delete with failing hook: %d", res.StatusCode)
+	}
+	if called != 1 {
+		t.Fatalf("BeforeDelete called %d times, want 1", called)
+	}
+	if n := e.count(t, `SELECT COUNT(*) FROM cuentas WHERE email = ?`, "lucia@ejemplo.es"); n != 1 {
+		t.Fatalf("cuenta deleted despite failing hook: %d rows", n)
 	}
 }

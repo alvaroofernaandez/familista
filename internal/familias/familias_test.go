@@ -623,3 +623,58 @@ func TestPerfiles(t *testing.T) {
 		t.Fatalf("after edits = %s", l.raw)
 	}
 }
+
+// forget runs ForgetAccount and deletes the cuenta, as account deletion does.
+func (e *env) forget(t *testing.T, cuenta int64) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := e.db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if err := familias.ForgetAccount(ctx, tx, cuenta); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM cuentas WHERE id = ?`, cuenta); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDeletedAdminHandsOverToOldestMember(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	cai := e.cuenta(t, "cai@x.es", "Cai")
+	id := e.createFamily(t, ana, "Ruiz")
+	code := e.invite(t, ana, id)
+	e.clock.Advance(time.Hour)
+	e.mustStatus(t, e.join(t, bea, code), http.StatusOK)
+	e.clock.Advance(time.Hour)
+	e.mustStatus(t, e.join(t, cai, code), http.StatusOK)
+
+	e.forget(t, ana)
+
+	d := e.mustStatus(t, e.do(t, cai, "GET", famPath(id, ""), nil), http.StatusOK)
+	if n := len(d.list("miembros")); n != 2 {
+		t.Fatalf("members = %d, want 2: %s", n, d.raw)
+	}
+	if member(t, d, "Bea")["rol"] != "admin" || member(t, d, "Cai")["rol"] != "miembro" {
+		t.Fatalf("after deleting the admin: %s", d.raw)
+	}
+}
+
+func TestDeletedSoleMemberDeletesTheFamily(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.forget(t, ana)
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM familias WHERE id = ?`, id).Scan(&n)
+	if n != 0 {
+		t.Fatal("family survived its last account")
+	}
+}

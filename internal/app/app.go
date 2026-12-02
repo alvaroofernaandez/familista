@@ -60,6 +60,7 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		TurnstileSiteKey: cfg.TurnstileSiteKey,
 		TurnstileSecret:  cfg.TurnstileSecretKey,
 		Google:           cuentas.GoogleConfig{ClientID: cfg.GoogleClientID, ClientSecret: cfg.GoogleClientSecret},
+		BeforeDelete:     familias.ForgetAccount,
 	}, log)
 	suggestions := sugerencias.New(database, sender, sugerencias.Config{Inbox: suggestionsInbox}, func(w http.ResponseWriter, r *http.Request) (sugerencias.Author, bool) {
 		c, ok := accounts.Authenticate(w, r)

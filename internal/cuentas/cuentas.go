@@ -7,6 +7,7 @@ package cuentas
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -48,8 +49,10 @@ type Config struct {
 	TurnstileSiteKey   string // published to the sign-in page
 	TurnstileVerifyURL string // default: Cloudflare siteverify
 	Google             GoogleConfig
-	Now                func() time.Time // default time.Now
-	HTTPClient         *http.Client     // default: 10 s timeout
+	// BeforeDelete runs inside the account deletion transaction, before the cuenta row goes.
+	BeforeDelete func(ctx context.Context, tx *sql.Tx, cuentaID int64) error
+	Now          func() time.Time // default time.Now
+	HTTPClient   *http.Client     // default: 10 s timeout
 }
 
 // Service holds the accounts feature.

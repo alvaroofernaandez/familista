@@ -131,7 +131,7 @@ func (s *Service) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "confirmation_required")
 		return
 	}
-	if err := s.store.deleteAccount(r.Context(), c); err != nil {
+	if err := s.store.deleteAccount(r.Context(), c, s.cfg.BeforeDelete); err != nil {
 		s.fail(w, "delete account", err)
 		return
 	}
@@ -208,15 +208,18 @@ func (s store) savePreferences(ctx context.Context, cuentaID int64, changes map[
 // go with it through ON DELETE CASCADE, and its pending sign-in rows (which
 // reference the email, not the cuenta) are deleted here.
 //
-// TODO(A3+): families, lists, wishes, reservations and occasions must be
-// handled here too (leave or transfer families, delete the carta) in this same
-// transaction, or through foreign keys with ON DELETE CASCADE.
-func (s store) deleteAccount(ctx context.Context, c Cuenta) error {
+// before lets other features (families) clean up in the same transaction.
+func (s store) deleteAccount(ctx context.Context, c Cuenta, before func(context.Context, *sql.Tx, int64) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	if before != nil {
+		if err := before(ctx, tx, c.ID); err != nil {
+			return err
+		}
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM login_tokens WHERE email = ?`, c.Email); err != nil {
 		return err
 	}
