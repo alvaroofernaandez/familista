@@ -83,9 +83,9 @@ func mock(s screen, t theme, f format, illu string) string {
 		m.input(x+p, y+150*u, w-2*p)
 		m.input(x+p, y+240*u, w-2*p)
 		m.button(x+p, y+hh-80*u, w-2*p, btn)
-	case "inicio", "carta", "ajustes":
+	case "inicio", "carta", "ajustes", "familia", "perfil", "sugerencias", "ocasiones":
 		p := 24 * u
-		title := map[string]string{"inicio": "Nuestra familia", "carta": "La carta de Lucía", "ajustes": "Ajustes"}[s.name]
+		title := map[string]string{"inicio": "Nuestra familia", "carta": "La carta de Lucía", "ajustes": "Ajustes", "familia": "Tu familia", "perfil": "Tu perfil", "sugerencias": "Sugerencias", "ocasiones": "Ocasiones"}[s.name]
 		m.text(r.X+p, r.Y+56*u, 36, "start", headFont, m.c.text, title)
 		m.bar(r.X+p, r.Y+80*u, 260*u)
 		y := r.Y + 120*u

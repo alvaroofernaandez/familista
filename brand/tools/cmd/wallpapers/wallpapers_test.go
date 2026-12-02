@@ -10,8 +10,8 @@ import (
 
 func eachWallpaper(t *testing.T, fn func(t *testing.T, s screen, th theme, f format)) {
 	t.Helper()
-	if len(screens) != 6 || len(themes) != 3 || len(formats) != 2 {
-		t.Fatalf("want 6 screens x 3 themes x 2 formats, got %d x %d x %d", len(screens), len(themes), len(formats))
+	if len(screens) != 10 || len(themes) != 3 || len(formats) != 2 {
+		t.Fatalf("want 10 screens x 3 themes x 2 formats, got %d x %d x %d", len(screens), len(themes), len(formats))
 	}
 	for _, s := range screens {
 		for _, th := range themes {

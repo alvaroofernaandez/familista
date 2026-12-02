@@ -20,6 +20,10 @@ Generados por `go run ./brand/tools/cmd/wallpapers` (desde la raíz del repo). N
 | `invitacion` | Invitar / unirse. Llega un sobre hasta una puerta entreabierta con luz, felpudo y maceta | 600, 120, 720, 800 | 60, 480, 960, 1100 | `center bottom` |
 | `ajustes` | Ajustes. Solo una corona pequeña en la esquina | 100, 90, 1640, 860 | 48, 200, 984, 1900 | `right bottom` |
 | `vacio` | 404, sin conexión, página vacía. Horizonte, estela con bucle y avión de papel posado | 560, 140, 800, 720 | 60, 440, 960, 1500 | `center bottom` |
+| `familia` | Familia, personas, nueva familia. Muñecos de papel cogidos de la mano entre dos casas, guirnalda de corazones | 140, 110, 1640, 740 | 48, 330, 984, 1760 | `center bottom` |
+| `perfil` | Perfil. Polaroids con estrella, insignia con lazo y cinta ondulada | 300, 120, 1320, 840 | 48, 380, 984, 1560 | `center top` |
+| `sugerencias` | Sugerencias. Globos de diálogo, bombillas y un sobre con su estela | 240, 110, 1440, 840 | 48, 360, 984, 1700 | `center top` |
+| `ocasiones` | Ocasiones. Calendarios, velas, regalos, coronas y confeti en los bordes | 240, 110, 1440, 840 | 48, 360, 984, 1700 | `center top` |
 
 Las coordenadas están en píxeles del lienzo del SVG. El móvil está pensado a 3× (1080 px ≈ 360–400 px CSS).
 
