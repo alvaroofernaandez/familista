@@ -1,0 +1,50 @@
+package cuentas
+
+import (
+	"sync"
+	"time"
+)
+
+// limiter is an in-process fixed-window counter per key. One process serves
+// Familista, so no shared store is needed; limits reset on restart.
+type limiter struct {
+	mu     sync.Mutex
+	max    int
+	window time.Duration
+	hits   map[string]window
+	sweep  time.Time
+}
+
+type window struct {
+	count int
+	reset time.Time
+}
+
+func newLimiter(max int, per time.Duration) *limiter {
+	return &limiter{max: max, window: per, hits: map[string]window{}}
+}
+
+// allow records one hit for key at now and reports whether it is within the
+// limit; when not, it also returns how long until the window resets.
+func (l *limiter) allow(key string, now time.Time) (bool, time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if now.After(l.sweep) {
+		for k, w := range l.hits {
+			if !now.Before(w.reset) {
+				delete(l.hits, k)
+			}
+		}
+		l.sweep = now.Add(l.window)
+	}
+	w, ok := l.hits[key]
+	if !ok || !now.Before(w.reset) {
+		w = window{reset: now.Add(l.window)}
+	}
+	if w.count >= l.max {
+		return false, w.reset.Sub(now)
+	}
+	w.count++
+	l.hits[key] = w
+	return true, 0
+}

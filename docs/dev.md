@@ -19,13 +19,16 @@ Copy `.env.example` for reference; the binary reads the process environment only
 | Variable | Default | Purpose |
 |---|---|---|
 | `ADDR` | `:8080` | Listen address |
-| `PUBLIC_URL` | empty | Public base URL (emails, OAuth) |
+| `PUBLIC_URL` | empty (`http://localhost:4321` in dev) | Public base URL (emails, OAuth); https required in production |
 | `DATABASE_PATH` | `./data/familista.sqlite` | SQLite file (dir auto-created) |
 | `DEV` | `false` | Dev mode: text logs, mail logged |
-| `RESEND_API_KEY`, `MAIL_FROM` | empty | Email via Resend SMTP |
+| `RESEND_API_KEY` | empty | Email via Resend SMTP; required in production |
+| `MAIL_FROM` | `Familista <hola@alvarofernandez.dev>` | Sender |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google sign-in (hidden if unset) |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | Turnstile (test keys in dev) |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty (Cloudflare test keys in dev) | Turnstile; required in production |
+
+Without `DEV=1` the server refuses to start unless `PUBLIC_URL` (https), `RESEND_API_KEY` and both Turnstile keys are set.
 
 ## Dev mail
 
-Arrives with A2: with `DEV=1` the sender logs each message and magic link to the server's stdout instead of sending it.
+With `DEV=1` and no `RESEND_API_KEY`, every email is printed to the server's stdout instead of being sent, magic link and 6-digit code included. To sign in locally: open http://localhost:4321/entrar, enter any address, then open the printed link (or type the code).

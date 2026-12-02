@@ -35,3 +35,64 @@ func TestLoadConfigDevAcceptsTruthyValues(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateProductionNeedsSecretsAndHTTPS(t *testing.T) {
+	ok := map[string]string{
+		"PUBLIC_URL": "https://f.test", "RESEND_API_KEY": "k",
+		"TURNSTILE_SITE_KEY": "ts", "TURNSTILE_SECRET_KEY": "tk",
+	}
+	if err := app.LoadConfig(env(ok)).Validate(); err != nil {
+		t.Fatalf("complete production config rejected: %v", err)
+	}
+	for _, drop := range []string{"PUBLIC_URL", "RESEND_API_KEY", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"} {
+		m := map[string]string{}
+		for k, v := range ok {
+			if k != drop {
+				m[k] = v
+			}
+		}
+		if err := app.LoadConfig(env(m)).Validate(); err == nil {
+			t.Errorf("production config without %s accepted", drop)
+		}
+	}
+	http := map[string]string{}
+	for k, v := range ok {
+		http[k] = v
+	}
+	http["PUBLIC_URL"] = "http://f.test"
+	if err := app.LoadConfig(env(http)).Validate(); err == nil {
+		t.Error("production PUBLIC_URL over http accepted")
+	}
+	half := map[string]string{"GOOGLE_CLIENT_ID": "g"}
+	for k, v := range ok {
+		half[k] = v
+	}
+	if err := app.LoadConfig(env(half)).Validate(); err == nil {
+		t.Error("Google client id without secret accepted")
+	}
+}
+
+func TestDevNeedsNoSecrets(t *testing.T) {
+	c := app.LoadConfig(env(map[string]string{"DEV": "1"}))
+	if err := c.Validate(); err != nil {
+		t.Fatalf("dev config rejected: %v", err)
+	}
+	if c.PublicURL != "http://localhost:4321" {
+		t.Errorf("dev PUBLIC_URL = %q", c.PublicURL)
+	}
+	if c.TurnstileSiteKey != "1x00000000000000000000AA" || c.TurnstileSecretKey != "1x0000000000000000000000000000000AA" {
+		t.Errorf("dev Turnstile keys are not Cloudflare's test keys: %q %q", c.TurnstileSiteKey, c.TurnstileSecretKey)
+	}
+	if c.SecureCookies() {
+		t.Error("dev over http uses Secure cookies")
+	}
+	if !app.LoadConfig(env(map[string]string{"PUBLIC_URL": "https://f.test"})).SecureCookies() {
+		t.Error("production cookies are not Secure")
+	}
+}
+
+func TestMailFromDefault(t *testing.T) {
+	if got := app.LoadConfig(env(nil)).MailFrom; got != "Familista <hola@alvarofernandez.dev>" {
+		t.Errorf("MailFrom = %q", got)
+	}
+}

@@ -59,7 +59,11 @@ func TestSmokeBinaryServesHealthAndStopsOnSIGTERM(t *testing.T) {
 
 	addr := freeAddr(t)
 	cmd := exec.Command(bin)
-	cmd.Env = append(os.Environ(), "ADDR="+addr, "DATABASE_PATH="+filepath.Join(dir, "smoke.sqlite"))
+	// Production mode with placeholder secrets: nothing is contacted at boot.
+	cmd.Env = append(os.Environ(), "ADDR="+addr, "DATABASE_PATH="+filepath.Join(dir, "smoke.sqlite"), "DEV=0",
+		"PUBLIC_URL=https://familista.test", "RESEND_API_KEY=placeholder",
+		"TURNSTILE_SITE_KEY=placeholder", "TURNSTILE_SECRET_KEY=placeholder",
+		"GOOGLE_CLIENT_ID=", "GOOGLE_CLIENT_SECRET=")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

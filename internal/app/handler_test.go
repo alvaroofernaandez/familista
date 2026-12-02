@@ -122,3 +122,45 @@ func TestHealthcheckCommand(t *testing.T) {
 		t.Fatal("expected failure for unhealthy server")
 	}
 }
+
+func echoAPI(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/echo", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "done") })
+}
+
+func TestCrossOriginAPIWritesAreRejected(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil, echoAPI)
+	cases := []struct {
+		name    string
+		headers map[string]string
+		want    int
+	}{
+		{"cross-site fetch", map[string]string{"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.test"}, http.StatusForbidden},
+		{"foreign origin", map[string]string{"Origin": "https://evil.test"}, http.StatusForbidden},
+		{"same origin fetch", map[string]string{"Sec-Fetch-Site": "same-origin", "Origin": "http://example.com"}, http.StatusOK},
+		{"same host origin", map[string]string{"Origin": "http://example.com"}, http.StatusOK},
+	}
+	for _, c := range cases {
+		r := httptest.NewRequest(http.MethodPost, "/api/echo", nil)
+		for k, v := range c.headers {
+			r.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		if rec.Code != c.want {
+			t.Errorf("%s: status %d, want %d", c.name, rec.Code, c.want)
+		}
+	}
+}
+
+func TestOnlySignInPageAllowsTurnstile(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	for path, want := range map[string]bool{"/entrar": true, "/entrar.html": true, "/": false, "/lista": false, "/entrar/enlace": false} {
+		res, _ := get(t, h, path)
+		csp := res.Header.Get("Content-Security-Policy")
+		has := strings.Contains(csp, "script-src 'self' https://challenges.cloudflare.com") &&
+			strings.Contains(csp, "frame-src https://challenges.cloudflare.com")
+		if has != want {
+			t.Errorf("%s: Turnstile allowed = %v, want %v (CSP %q)", path, has, want, csp)
+		}
+	}
+}

@@ -11,7 +11,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/alvaroofernaandez/familista/internal/cuentas"
 	"github.com/alvaroofernaandez/familista/internal/db"
+	"github.com/alvaroofernaandez/familista/internal/email"
+	"github.com/alvaroofernaandez/familista/internal/mail"
 	"github.com/alvaroofernaandez/familista/web"
 )
 
@@ -34,6 +37,9 @@ func newLogger(cfg Config, w io.Writer) *slog.Logger {
 
 func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	log := newLogger(cfg, stdout)
+	if err := cfg.Validate(); err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
 
 	database, err := openDatabase(ctx, cfg)
 	if err != nil {
@@ -41,12 +47,21 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	}
 	defer database.Close()
 
+	email.AssetsBaseURL = cfg.PublicURL + "/email"
+	accounts := cuentas.New(database, newSender(cfg, stdout), cuentas.Config{
+		PublicURL:        cfg.PublicURL,
+		SecureCookies:    cfg.SecureCookies(),
+		TurnstileSiteKey: cfg.TurnstileSiteKey,
+		TurnstileSecret:  cfg.TurnstileSecretKey,
+		Google:           cuentas.GoogleConfig{ClientID: cfg.GoogleClientID, ClientSecret: cfg.GoogleClientSecret},
+	}, log)
+
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 	srv := &http.Server{
-		Handler:           NewHandler(web.Dist(), database.PingContext, log),
+		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -72,6 +87,24 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return err
 	}
 	return nil
+}
+
+// newSender sends through Resend when a key is set; otherwise (development
+// only, see Config.Validate) it prints every email, links and codes included.
+func newSender(cfg Config, stdout io.Writer) mail.Sender {
+	if cfg.ResendAPIKey != "" {
+		return mail.NewResend(cfg.ResendAPIKey, cfg.MailFrom)
+	}
+	return mail.NewLog(stdout)
+}
+
+// emailAssets serves the logo that every email links to.
+func emailAssets(mux *http.ServeMux) {
+	mux.HandleFunc("GET /email/logo.png", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Write(email.LogoPNG())
+	})
 }
 
 func openDatabase(ctx context.Context, cfg Config) (*db.DB, error) {

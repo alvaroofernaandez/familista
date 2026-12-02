@@ -17,9 +17,19 @@ const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inl
 	"img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; " +
 	"base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
-// NewHandler wires /health and the static site behind the middleware chain.
-// ping checks the database; log may be nil.
-func NewHandler(site fs.FS, ping func(context.Context) error, log *slog.Logger) http.Handler {
+// turnstileOrigin hosts the Cloudflare Turnstile script and its iframe.
+const turnstileOrigin = "https://challenges.cloudflare.com"
+
+// signInCSP loosens csp for the sign-in page only, as far as Turnstile needs.
+var signInCSP = strings.Replace(csp, "script-src 'self';", "script-src 'self' "+turnstileOrigin+"; frame-src "+turnstileOrigin+";", 1)
+
+// signInPages are the cleaned paths that render the sign-in page.
+var signInPages = map[string]bool{"entrar": true, "entrar.html": true, "entrar/index.html": true}
+
+// NewHandler wires /health, the routes added by mounts (the API) and the
+// static site behind the middleware chain. ping checks the database; log may
+// be nil. Unsafe cross-origin browser requests are rejected (CSRF).
+func NewHandler(site fs.FS, ping func(context.Context) error, log *slog.Logger, mounts ...func(*http.ServeMux)) http.Handler {
 	if log == nil {
 		log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
@@ -36,14 +46,21 @@ func NewHandler(site fs.FS, ping func(context.Context) error, log *slog.Logger) 
 		w.Header().Set("Cache-Control", "no-store")
 		io.WriteString(w, "ok")
 	})
+	for _, mount := range mounts {
+		mount(mux)
+	}
 	mux.Handle("GET /", siteHandler(site))
-	return logRequests(log, securityHeaders(mux))
+	return logRequests(log, securityHeaders(http.NewCrossOriginProtection().Handler(mux)))
 }
 
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", csp)
+		policy := csp
+		if signInPages[strings.Trim(path.Clean("/"+r.URL.Path), "/")] {
+			policy = signInCSP
+		}
+		h.Set("Content-Security-Policy", policy)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("X-Frame-Options", "DENY")

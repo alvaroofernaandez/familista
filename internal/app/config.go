@@ -1,6 +1,10 @@
 package app
 
-import "strconv"
+import (
+	"errors"
+	"strconv"
+	"strings"
+)
 
 // Config is the process configuration, read from the environment.
 type Config struct {
@@ -19,21 +23,62 @@ type Config struct {
 	TurnstileSecretKey string
 }
 
+// Cloudflare's documented always-pass Turnstile test keys (development only).
+const (
+	turnstileTestSiteKey = "1x00000000000000000000AA"
+	turnstileTestSecret  = "1x0000000000000000000000000000000AA"
+)
+
 // LoadConfig reads the configuration through getenv (os.Getenv in production).
+// In development, missing values get local defaults so no secret is needed.
 func LoadConfig(getenv func(string) string) Config {
 	dev, _ := strconv.ParseBool(getenv("DEV"))
-	return Config{
+	c := Config{
 		Addr:               or(getenv("ADDR"), ":8080"),
-		PublicURL:          getenv("PUBLIC_URL"),
+		PublicURL:          strings.TrimRight(getenv("PUBLIC_URL"), "/"),
 		DatabasePath:       or(getenv("DATABASE_PATH"), "./data/familista.sqlite"),
 		Dev:                dev,
 		ResendAPIKey:       getenv("RESEND_API_KEY"),
-		MailFrom:           getenv("MAIL_FROM"),
+		MailFrom:           or(getenv("MAIL_FROM"), "Familista <hola@alvarofernandez.dev>"),
 		GoogleClientID:     getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
 		TurnstileSiteKey:   getenv("TURNSTILE_SITE_KEY"),
 		TurnstileSecretKey: getenv("TURNSTILE_SECRET_KEY"),
 	}
+	if dev {
+		c.PublicURL = or(c.PublicURL, "http://localhost:4321")
+		if c.TurnstileSiteKey == "" && c.TurnstileSecretKey == "" {
+			c.TurnstileSiteKey, c.TurnstileSecretKey = turnstileTestSiteKey, turnstileTestSecret
+		}
+	}
+	return c
+}
+
+// Validate refuses a production configuration that could not sign anyone in
+// safely: it needs an https PUBLIC_URL, Resend and Turnstile. Development
+// needs nothing.
+func (c Config) Validate() error {
+	var errs []error
+	if c.GoogleClientID != "" && c.GoogleClientSecret == "" {
+		errs = append(errs, errors.New("GOOGLE_CLIENT_SECRET is required with GOOGLE_CLIENT_ID"))
+	}
+	if !c.Dev {
+		if !strings.HasPrefix(c.PublicURL, "https://") {
+			errs = append(errs, errors.New("PUBLIC_URL must be an https URL"))
+		}
+		if c.ResendAPIKey == "" {
+			errs = append(errs, errors.New("RESEND_API_KEY is required"))
+		}
+		if c.TurnstileSiteKey == "" || c.TurnstileSecretKey == "" {
+			errs = append(errs, errors.New("TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are required"))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// SecureCookies is true except in development over plain http.
+func (c Config) SecureCookies() bool {
+	return !c.Dev || strings.HasPrefix(c.PublicURL, "https://")
 }
 
 func or(v, def string) string {
