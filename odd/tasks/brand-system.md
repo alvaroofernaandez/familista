@@ -48,7 +48,7 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 | D9 | No Python anywhere. Brand generators are Go (`brand/tools/hand` package + `brand/tools/cmd/<tool>`), rasterised with `rsvg-convert`, PNGs optimised with `oxipng` | Decided 2026-12-02 |
 | D10 | GitHub repo `familista`, private like `pen`; README in the pen style: image-first, almost no text, nothing technical visible | Decided 2026-12-02 |
 
-- [ ] T13 Go tooling: port every `brand/tools/*.py` to Go, regenerate all outputs, delete the Python; redraw the `reservado` icon so it reads at 16 px.
+- [x] T13 Go tooling: port every `brand/tools/*.py` to Go, regenerate all outputs, delete the Python; redraw the `reservado` icon so it reads at 16 px.
 - [ ] T14 Wallpapers: decorative backgrounds for sign-in, family home, list, invite/join, settings and empty pages; light, dark and high contrast; desktop and mobile; calm behind content.
 - [ ] T15 Repository and README: create the GitHub repo, README hero and cards composed from brand assets.
 

@@ -1,6 +1,8 @@
-node_modules/
-dist/
-.astro/
+# go build output
+/readme
+/familista
+*.test
+
 .env
 .env.*
 !.env.example
@@ -8,5 +10,3 @@ dist/
 *.db-*
 .DS_Store
 .code-review-graph/
-.react-email/
-__pycache__/
