@@ -1,0 +1,62 @@
+{
+  "title": "Foto, tallas, familias y cargas",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · pulido del perfil", "title": "Lo que eliges se queda, y la app nunca parece en blanco", "lede": "La foto se guarda al elegirla, las tallas se eligen de una lista, las familias se ven bonitas con o sin foto y cada pantalla muestra su forma mientras carga.", "note": "Cuatro arreglos que el usuario ha visto en sus capturas."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Cuatro cosas que hoy se notan", "items": [
+      {"title": "La foto desaparece", "text": "Se sube, pero solo se queda si pulsas Guardar, que está al final de la página.", "tone": "warn"},
+      {"title": "Tallas a mano", "text": "Dos cajas de texto: cada uno escribe la talla a su manera.", "tone": "warn"},
+      {"title": "Familias sin foto", "text": "La tarjeta se queda vacía y sin gracia.", "tone": "warn"},
+      {"title": "Pantallas en blanco", "text": "Mientras carga no se ve nada y el salto entre páginas es seco.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "La foto", "title": "La foto se guarda en cuanto la eliges", "items": [
+      {"tag": "hoy", "title": "Subir y luego Guardar", "text": "Si sales sin guardar, la foto se pierde y arriba sigue la inicial.", "tone": "muted"},
+      {"tag": "con este plan", "title": "Elegir es guardar", "text": "La foto se queda al momento y aparece arriba a la derecha sin recargar.", "tone": "good"}
+    ], "note": "Comprobado: la subida funciona (hay 3 fotos en la base) pero el perfil nunca llegó a apuntar a ellas."},
+    {"layout": "groups", "eyebrow": "Las tallas", "title": "Tres listas en vez de dos cajas de texto", "items": [
+      {"title": "Parte de arriba", "text": "Niños por edad y adultos.", "chips": ["2-16 años", "XS", "M", "XXXL"]},
+      {"title": "Pantalón", "text": "Niños por edad y talla europea.", "chips": ["2-16 años", "32", "42", "56"]},
+      {"title": "Calzado", "text": "Talla europea con medias tallas.", "chips": ["16", "38,5", "50"]}
+    ], "note": "Cada lista tiene 'Prefiero no decirlo'. Lo que ya escribiste se conserva."},
+    {"layout": "steps", "eyebrow": "Las familias", "title": "Cada familia tiene una tarjeta acabada", "items": [
+      {"title": "Con foto", "text": "La foto con un degradado suave para que se lea el nombre."},
+      {"title": "Sin foto", "text": "Una portada dibujada con las estrellas de la marca y la inicial de la familia.", "tone": "good"},
+      {"title": "Debajo", "text": "Nombre, caras de los miembros y si la administras."},
+      {"title": "Al tocarla", "text": "Se levanta un poco y la portada se convierte en la cabecera de la familia."}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Ana entra en la app con el móvil", "items": [
+      {"tag": "0,0 s", "title": "Abre Familista", "text": "Ve ya la forma de las tarjetas, con un brillo que se mueve."},
+      {"tag": "0,4 s", "title": "Llegan los datos", "text": "Las tarjetas aparecen con un fundido.", "tone": "good"},
+      {"tag": "3 s", "title": "Toca Mi carta", "text": "La barra de arriba y la de abajo se quedan quietas; el contenido se desliza."},
+      {"tag": "10 s", "title": "Cambia su foto", "text": "Se guarda sola y su cara aparece arriba a la derecha.", "tone": "good"}
+    ], "note": "Los tiempos son ilustrativos, no medidos."},
+    {"layout": "checklist", "eyebrow": "Lo que se mantiene", "title": "Nada se pierde por el camino", "items": [
+      {"title": "Tallas antiguas", "text": "Un valor que no esté en la lista se guarda y se muestra como opción extra."},
+      {"title": "Cambios sin guardar", "text": "Si sales del perfil con cambios, te pregunta antes."},
+      {"title": "Movimiento reducido", "text": "Quien lo tenga activado ve solo un fundido."},
+      {"title": "Navegadores antiguos", "text": "Sin transiciones, la app navega como hoy."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se construye", "lede": "Qué cambia en el servidor y en la web, y en qué orden."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Una ruta solo para la foto", "Guardar la foto no debe guardar sin querer el resto del formulario", "Guardar todo el perfil al elegir foto"],
+      ["Listas con el selector propio", "Ya existe, es accesible y tiene animaciones", "El desplegable del navegador"],
+      ["Portada dibujada para quien no tiene foto", "No obliga a subir nada", "Pedir una foto al crear la familia"],
+      ["View Transitions del navegador", "Sin dependencias y la app ya son páginas separadas", "Una librería de transiciones"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada parte", "columns": ["Parte", "Dónde"], "rows": [
+      ["Guardar la foto", "internal/familias/perfil.go · PUT /api/perfiles/{p}/foto"],
+      ["Avatar de arriba", "web/src/layouts/App.astro, evento familista:perfil"],
+      ["Tallas", "migración talla_pantalon · web/src/pages/perfil/index.astro"],
+      ["Tarjetas de familia", "web/src/pages/inicio.astro"],
+      ["Esqueletos y transiciones", "App.astro y cada página"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Cinco pasos, en este orden", "items": [
+      {"title": "P-1 La foto", "text": "Empieza cuando termine el calendario de cumpleaños, que toca el mismo archivo.", "tone": "warn"},
+      {"title": "P-2 Las tallas", "text": "Listas, migración y pruebas."},
+      {"title": "P-3 Tarjetas de familia", "text": "Portada dibujada y tarjeta nueva."},
+      {"title": "P-4 Cargas y transiciones", "text": "Después de las pantallas de ocasiones."},
+      {"title": "P-5 Comprobar", "text": "Capturas en móvil y ordenador, claro y oscuro, y pruebas."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Arreglar la foto primero", "lede": "Es lo que hoy hace perder datos."}
+  ]
+}
