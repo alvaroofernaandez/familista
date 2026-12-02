@@ -234,20 +234,46 @@
     },
     {
       "layout": "table",
-      "eyebrow": "Pendiente de decidir",
-      "title": "Dos decisiones antes de empezar",
+      "eyebrow": "Decisiones",
+      "title": "Abierto para revisar, cerrado para copiar",
       "columns": [
-        "Decisión",
-        "Cómo la tomamos"
+        "Decidimos",
+        "Porque",
+        "En vez de"
       ],
       "rows": [
         [
-          "Letras de la interfaz (texto y titulares)",
-          "Muestras visuales en Vista Previa"
+          "Repo público, todos los derechos reservados",
+          "Se puede revisar; no copiar ni usar la marca",
+          "AGPL o FSL"
         ],
         [
-          "Tema oscuro en la primera versión",
-          "Pregunta directa"
+          "Fondos con el azul de los tokens",
+          "Un solo origen de verdad",
+          "Un azul propio"
+        ]
+      ]
+    },
+    {
+      "layout": "table",
+      "eyebrow": "Ya decidido",
+      "title": "Las dudas del principio están cerradas",
+      "columns": [
+        "Decisión",
+        "Resultado"
+      ],
+      "rows": [
+        [
+          "Letras de la interfaz",
+          "Gluten y Schibsted Grotesk, Atkinson como lectura fácil"
+        ],
+        [
+          "Tema oscuro",
+          "Claro, oscuro y alto contraste desde la v1"
+        ],
+        [
+          "Licencia",
+          "Código a la vista, todos los derechos reservados"
         ]
       ]
     },
@@ -274,7 +300,7 @@
         ],
         [
           "Correos",
-          "emails/"
+          "internal/email/"
         ],
         [
           "Manual",
@@ -334,8 +360,8 @@
     {
       "layout": "closing",
       "eyebrow": "Siguiente paso",
-      "title": "Pasar los tokens y sus tests a Go",
-      "lede": "Después, borrar todo lo de Node y seguir con componentes."
+      "title": "Terminar pantallas y redes, luego el manual",
+      "lede": "T8 y T10 en marcha; después T11 (manual) y T12 (revisión final)."
     }
   ]
 }
