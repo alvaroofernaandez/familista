@@ -105,3 +105,10 @@
 /* Visually hidden until it gets focus. */
 .skip-link { position: absolute; inset-inline-start: var(--space-2); inset-block-start: var(--space-2); z-index: calc(var(--z-nav) + 1); transform: translateY(-200%); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); border: var(--border-width-base) solid var(--border); }
 .skip-link:focus { transform: none; }
+
+/* Phones: the topbar keeps only the logo mark (the wordmark would squeeze the title and the action); long titles wrap to two lines. */
+@media (max-width: 30rem) {
+  .topbar__brand { width: 36px; overflow: hidden; flex: 0 0 auto; }
+  .topbar__brand img { max-width: none; }
+  .topbar__title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+}
