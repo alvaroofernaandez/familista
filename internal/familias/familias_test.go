@@ -1022,3 +1022,19 @@ func TestDeletingAccountInDrawnAmigoResetsTheDraw(t *testing.T) {
 		t.Fatal("draw survived the deletion of a participant's account")
 	}
 }
+
+func TestRemovingManagedPerfilDropsUndrawnParticipation(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, "Ruiz")
+	kid := e.mustStatus(t, e.do(t, ana, "POST", "/api/perfiles", map[string]string{"nombre": "Pilar"}), http.StatusCreated).num("id")
+	e.mustStatus(t, e.do(t, ana, "POST", famPath(id, "/perfiles"), map[string]int64{"perfilId": kid}), http.StatusOK)
+	pa := e.ownPerfil(t, ana)
+	open := e.seedAmigo(t, id, false, pa, kid)
+
+	e.mustStatus(t, e.do(t, ana, "DELETE", famPath(id, "/miembros/"+strconv.FormatInt(kid, 10)), nil), http.StatusNoContent)
+
+	if n := e.count(t, `SELECT count(*) FROM amigo_participantes WHERE ocasion_id = ? AND perfil_id = ?`, open, kid); n != 0 {
+		t.Fatal("a perfil taken out of the family still participates in the undrawn occasion")
+	}
+}

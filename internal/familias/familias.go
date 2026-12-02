@@ -629,6 +629,13 @@ func (s *Service) handleRemove(w http.ResponseWriter, r *http.Request, v Viewer)
 		case p.Propio:
 			return removeAccount(ctx, tx, id, p.CuentaID)
 		}
+		if _, err := tx.ExecContext(ctx,
+			`DELETE FROM amigo_participantes
+			 WHERE perfil_id = ?1
+			   AND ocasion_id IN (SELECT id FROM ocasiones WHERE familia_id = ?2)
+			   AND ocasion_id NOT IN (SELECT ocasion_id FROM amigo_sorteos)`, p.ID, id); err != nil {
+			return err
+		}
 		_, err = tx.ExecContext(ctx, `DELETE FROM miembros WHERE familia_id = ? AND perfil_id = ?`, id, p.ID)
 		return err
 	})
