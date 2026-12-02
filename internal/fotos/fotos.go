@@ -166,8 +166,12 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 		`SELECT f.mime, f.bytes FROM fotos f WHERE f.id = ? AND (f.cuenta_id = ? OR EXISTS (
 		   SELECT 1 FROM miembros mine JOIN perfiles me ON me.id = mine.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
 		   JOIN miembros theirs ON theirs.familia_id = mine.familia_id
-		   JOIN perfiles owner ON owner.id = theirs.perfil_id AND owner.cuenta_id = f.cuenta_id))`,
-		id, v.CuentaID, v.CuentaID).Scan(&mime, &data)
+		   JOIN perfiles owner ON owner.id = theirs.perfil_id AND owner.cuenta_id = f.cuenta_id)
+		 OR EXISTS (
+		   SELECT 1 FROM familias fam JOIN miembros mine ON mine.familia_id = fam.id
+		   JOIN perfiles me ON me.id = mine.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
+		   WHERE fam.portada_id = f.id))`,
+		id, v.CuentaID, v.CuentaID, v.CuentaID).Scan(&mime, &data)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "not_found")
 		return

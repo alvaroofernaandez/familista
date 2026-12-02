@@ -233,3 +233,18 @@ func TestUploadsPerAccountAreCapped(t *testing.T) {
 		t.Errorf("over the cap: status = %d, want 429", got)
 	}
 }
+
+func TestFamilyCoverStaysReadableAfterItsUploaderLeft(t *testing.T) {
+	e := newEnv(t)
+	ana, bea, cai := e.cuenta(t, "ana@x.es"), e.cuenta(t, "bea@x.es"), e.cuenta(t, "cai@x.es")
+	e.familia(t, ana, bea)
+	id, url := e.upload(t, ana, testPNG)
+	e.exec(t, `UPDATE familias SET portada_id = ?`, id)
+	e.exec(t, `DELETE FROM miembros WHERE perfil_id IN (SELECT id FROM perfiles WHERE cuenta_id = ?)`, ana)
+	if got := e.send(bea, "GET", url, nil).Code; got != http.StatusOK {
+		t.Errorf("member reads the cover: status = %d, want 200", got)
+	}
+	if got := e.send(cai, "GET", url, nil).Code; got != http.StatusNotFound {
+		t.Errorf("stranger reads the cover: status = %d, want 404", got)
+	}
+}
