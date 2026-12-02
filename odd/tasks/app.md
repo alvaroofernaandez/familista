@@ -37,7 +37,7 @@ Docker image, CI, sumi-panel project. Out of scope: native apps, payments, AI fe
 - [x] A3 Families and invites: create family, members, managed perfiles, invite link with OG meta, join page, admin roles, leave/remove. RED first: invite expiry/revocation, non-member gets 404.
 - [x] A4 Cartas and deseos: CRUD, ordering, link preview card (server fetch of title/image with timeouts and size cap). RED first: only owner/manager edits.
 - [ ] A5 Reservations: reserve, release, holder vs family views, emails (confirmation, reserved wish removed). RED first: the privacy test across API and email.
-- [ ] A6 Occasions and reminders: dates, daily in-process scheduler, reminder emails, idempotent per day. RED first: reminder sent once.
+- [x] A6 Occasions and reminders: dates, daily in-process scheduler, reminder emails, idempotent per day. RED first: reminder sent once.
 - [x] A7 Settings and suggestions: personalisation (D6) persisted per cuenta, sign out everywhere, delete account, suggestions with email.
 - [ ] A8 Launch: landing, privacy and terms pages, 404, sumi-panel `projects/familista` + DNS route, first deploy, README link.
 
