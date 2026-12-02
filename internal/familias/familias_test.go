@@ -79,7 +79,7 @@ type env struct {
 // testCuenta is the header the fake authenticator reads the account id from.
 const testCuenta = "X-Test-Cuenta"
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T, opts ...func(*familias.Config)) *env {
 	t.Helper()
 	d, err := db.Open(filepath.Join(t.TempDir(), "t.sqlite"))
 	if err != nil {
@@ -100,7 +100,11 @@ func newEnv(t *testing.T) *env {
 		return v, err == nil
 	}
 	site := fstest.MapFS{"unirse/index.html": {Data: []byte(joinPage)}}
-	svc := familias.New(d, auth, familias.Config{PublicURL: publicURL, Site: site, Now: e.clock.Now, Mail: e.mail})
+	cfg := familias.Config{PublicURL: publicURL, Site: site, Now: e.clock.Now, Mail: e.mail}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	svc := familias.New(d, auth, cfg)
 	mux := http.NewServeMux()
 	svc.Routes(mux)
 	e.h = mux

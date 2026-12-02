@@ -13,6 +13,7 @@ type persona struct {
 	PerfilID int64  `json:"perfilId"`
 	Nombre   string `json:"nombre"`
 	Foto     string `json:"foto"`
+	Prueba   bool   `json:"prueba"` // a test account (preprod only)
 }
 
 type resultado struct {
@@ -56,7 +57,8 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 		Miembros: []persona{}, Participantes: []int64{}, MisPerfiles: []int64{}, Resultados: []resultado{},
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT p.id, p.nombre, `+fotoURL+`, p.cuenta_id = ?, EXISTS (SELECT 1 FROM amigo_participantes x WHERE x.ocasion_id = ? AND x.perfil_id = p.id)
+		`SELECT p.id, p.nombre, `+fotoURL+`, p.cuenta_id = ?, EXISTS (SELECT 1 FROM amigo_participantes x WHERE x.ocasion_id = ? AND x.perfil_id = p.id),
+		        EXISTS (SELECT 1 FROM cuentas c WHERE c.id = p.cuenta_id AND c.prueba = 1)
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id WHERE m.familia_id = ? ORDER BY m.joined_at, p.id`, a.cuenta, a.oid, a.familia)
 	if err != nil {
 		return st, err
@@ -64,7 +66,7 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 	for rows.Next() {
 		var m persona
 		var mine, in bool
-		if err := rows.Scan(&m.PerfilID, &m.Nombre, &m.Foto, &mine, &in); err != nil {
+		if err := rows.Scan(&m.PerfilID, &m.Nombre, &m.Foto, &mine, &in, &m.Prueba); err != nil {
 			rows.Close()
 			return st, err
 		}

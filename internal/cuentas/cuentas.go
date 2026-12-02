@@ -54,6 +54,8 @@ type Config struct {
 	BeforeDelete func(ctx context.Context, tx *sql.Tx, cuentaID int64) error
 	Now          func() time.Time // default time.Now
 	HTTPClient   *http.Client     // default: 10 s timeout
+	// Pruebas enables the test sign-in of preprod (POST /api/pruebas/cuenta).
+	Pruebas bool
 }
 
 // Service holds the accounts feature.
@@ -116,12 +118,16 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/me/preferences", s.handlePreferences)
 	mux.HandleFunc("PUT /api/me/preferences", s.handleSavePreferences)
 	s.google.routes(mux)
+	if s.cfg.Pruebas {
+		mux.HandleFunc("POST /api/pruebas/cuenta", s.handlePruebaCuenta)
+	}
 }
 
 func (s *Service) handleConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"turnstileSiteKey": s.cfg.TurnstileSiteKey,
 		"google":           s.google.enabled(),
+		"pruebas":          s.cfg.Pruebas,
 	})
 }
 

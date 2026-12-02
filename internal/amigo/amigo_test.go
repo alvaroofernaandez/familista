@@ -568,3 +568,35 @@ func TestPollsAreLockedOnceDrawn(t *testing.T) {
 		t.Errorf("close after the draw = %d, want 409", r.status)
 	}
 }
+
+func TestStateFlagsTestMembersAndTheyTakePartInTheDraw(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	// Test members as the families feature creates them: a flagged cuenta with its own perfil, a normal member.
+	for _, n := range []string{"Lucía", "Hugo", "Pilar"} {
+		c := e.exec(t, `INSERT INTO cuentas (email, name, prueba, created_at) VALUES (?, ?, 1, 0)`, strings.ToLower(n)+"@prueba.invalid", n)
+		p := e.exec(t, `INSERT INTO perfiles (cuenta_id, nombre, propio, created_at) VALUES (?, ?, 1, 0)`, c, n)
+		e.join(t, fam, p)
+	}
+	oid := e.amigo(t, fam)
+
+	r := e.do(t, ana.cuenta, "GET", p(oid, ""), nil)
+	if got := len(r.body["participantes"].([]any)); got != 4 {
+		t.Fatalf("participantes = %d, want 4", got)
+	}
+	flagged := 0
+	for _, m := range r.list("miembros") {
+		if m["prueba"] == true {
+			flagged++
+		} else if m["nombre"] != "Ana" {
+			t.Errorf("test member not flagged: %v", m)
+		}
+	}
+	if flagged != 3 {
+		t.Errorf("flagged = %d, want 3", flagged)
+	}
+	if d := e.do(t, ana.cuenta, "POST", p(oid, "/sorteo"), map[string]any{}); d.status != 200 {
+		t.Fatalf("draw = %d %s", d.status, d.raw)
+	}
+}

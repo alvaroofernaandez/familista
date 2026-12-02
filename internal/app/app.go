@@ -3,6 +3,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -109,6 +110,7 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		TurnstileSecret:  cfg.TurnstileSecretKey,
 		Google:           cuentas.GoogleConfig{ClientID: cfg.GoogleClientID, ClientSecret: cfg.GoogleClientSecret},
 		BeforeDelete:     familias.ForgetAccount,
+		Pruebas:          cfg.Pruebas,
 	}, log)
 	suggestions := sugerencias.New(database, sender, sugerencias.Config{Inbox: suggestionsInbox}, func(w http.ResponseWriter, r *http.Request) (sugerencias.Author, bool) {
 		c, ok := accounts.Authenticate(w, r)
@@ -118,7 +120,7 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	families := familias.New(database, func(w http.ResponseWriter, r *http.Request) (familias.Viewer, bool) {
 		c, ok := accounts.Authenticate(w, r)
 		return familias.Viewer{CuentaID: c.ID, Name: c.Name, Email: c.Email}, ok
-	}, familias.Config{PublicURL: cfg.PublicURL, Site: web.Dist(), Log: log, Mail: sender})
+	}, familias.Config{PublicURL: cfg.PublicURL, Site: web.Dist(), Log: log, Mail: sender, NewPrueba: newPrueba(cfg)})
 
 	photos := fotos.New(database, func(w http.ResponseWriter, r *http.Request) (fotos.Viewer, bool) {
 		c, ok := accounts.Authenticate(w, r)
@@ -278,4 +280,12 @@ func healthURL(addr string) string {
 		port = "8080"
 	}
 	return "http://127.0.0.1:" + port + "/health"
+}
+
+// newPrueba is the test cuenta factory of the families feature: only on preprod.
+func newPrueba(cfg Config) func(context.Context, *sql.Tx, time.Time) (int64, string, string, error) {
+	if !cfg.Pruebas {
+		return nil
+	}
+	return cuentas.CreatePrueba
 }

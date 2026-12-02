@@ -57,6 +57,9 @@ type Config struct {
 	Now       func() time.Time // default time.Now
 	Log       *slog.Logger     // default: discard
 	Mail      mail.Sender      // sends invitation emails; nil disables them
+	// NewPrueba creates a test cuenta inside tx. Non-nil only on preprod
+	// (PRUEBAS=true); it enables POST /api/familias/{id}/pruebas.
+	NewPrueba func(ctx context.Context, tx *sql.Tx, now time.Time) (id int64, email, name string, err error)
 }
 
 // Service holds the families feature.
@@ -108,6 +111,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/invitaciones/{code}", s.handleInvite)
 	mux.HandleFunc("POST /api/invitaciones/{code}/unirse", s.signedIn(s.handleJoin))
 	mux.HandleFunc("GET /i/{code}", s.handleInvitePage)
+	if s.cfg.NewPrueba != nil {
+		mux.HandleFunc("POST /api/familias/{id}/pruebas", s.signedIn(s.handleAddPruebas))
+	}
 }
 
 type viewerHandler func(http.ResponseWriter, *http.Request, Viewer)
@@ -245,6 +251,7 @@ type memberView struct {
 	Deseos     int    `json:"deseos"` // wishes in this family's occasions; says nothing about reservations
 	Foto       string `json:"foto"`   // URL of the avatar photo, "" when none
 	Color      string `json:"color"`  // avatar colour (see colors), "" when none
+	Prueba     bool   `json:"prueba"` // a test account (preprod only)
 }
 
 type inviteView struct {
@@ -276,7 +283,8 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.nombre, m.rol, p.propio, p.cuenta_id, coalesce(g.nombre, ''),
 		        (SELECT count(*) FROM deseos d JOIN ocasiones o ON o.id = d.ocasion_id WHERE d.perfil_id = p.id AND o.familia_id = m.familia_id),
-		        `+fotoURL("p.foto_id")+`, p.color
+		        `+fotoURL("p.foto_id")+`, p.color,
+		        EXISTS (SELECT 1 FROM cuentas c WHERE c.id = p.cuenta_id AND c.prueba = 1)
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
 		 LEFT JOIN perfiles g ON p.propio = 0 AND g.cuenta_id = p.cuenta_id AND g.propio = 1
 		 WHERE m.familia_id = ? ORDER BY m.joined_at, p.id`, id)
@@ -290,7 +298,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 		var mv memberView
 		var propio bool
 		var cuenta int64
-		if err := rows.Scan(&mv.PerfilID, &mv.Nombre, &mv.Rol, &propio, &cuenta, &mv.Gestor, &mv.Deseos, &mv.Foto, &mv.Color); err != nil {
+		if err := rows.Scan(&mv.PerfilID, &mv.Nombre, &mv.Rol, &propio, &cuenta, &mv.Gestor, &mv.Deseos, &mv.Foto, &mv.Color, &mv.Prueba); err != nil {
 			s.fail(w, "scan member", err)
 			return
 		}
