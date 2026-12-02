@@ -141,7 +141,7 @@
 /* First header row: only the logo, centred, on every screen. */
 .brandbar { position: relative; display: flex; justify-content: center; align-items: center; padding: var(--space-2) var(--space-3); background: var(--surface); border-block-end: var(--border-width-base) solid var(--border); }
 .brandbar__logo { display: flex; }
-.brandbar__me { position: absolute; inset-inline-end: var(--space-2); inset-block: 0; display: grid; place-items: center; min-width: var(--tap); border-radius: var(--radius-full); }
+.brandbar__me { text-decoration: none; position: absolute; inset-inline-end: var(--space-2); inset-block: 0; display: grid; place-items: center; min-width: var(--tap); border-radius: var(--radius-full); }
 .brandbar__me[hidden] { display: none; }
 .brandbar__logo img { height: 32px; width: auto; margin: 0; }
 
