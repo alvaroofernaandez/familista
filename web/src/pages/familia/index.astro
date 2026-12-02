@@ -364,6 +364,7 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
         const opt = document.createElement('option');
         opt.value = String(m.perfilId);
         opt.textContent = m.nombre;
+        Object.assign(opt.dataset, { avatarId: String(m.perfilId), avatarManaged: String(m.gestionado), avatarFoto: m.foto ?? '', avatarColor: m.color ?? '' });
         return opt;
       }),
     );

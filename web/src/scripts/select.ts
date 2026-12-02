@@ -4,6 +4,7 @@
 // still submitted and stays the source of truth. Setting select.value or selectedIndex from a
 // script, replacing its options or toggling disabled / aria-invalid is reflected on screen.
 import { keyIntent, move, placement, typeahead, type Intent } from '../lib/listbox';
+import { avatar } from './familias';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const TYPEAHEAD_MS = 600;
@@ -21,6 +22,13 @@ function checkIcon(): SVGSVGElement {
   path.setAttribute('pathLength', '1');
   svg.append(path);
   return svg;
+}
+
+/** The person's avatar when the option names one (data-avatar-id, -foto, -color, -managed). */
+function media(o: HTMLOptionElement | undefined): HTMLElement[] {
+  const d = o?.dataset;
+  if (!o || !d?.avatarId) return [];
+  return [avatar(o.label || o.text, Number(d.avatarId), d.avatarManaged === 'true', 'sm', { foto: d.avatarFoto, color: d.avatarColor })];
 }
 
 function enhance(select: HTMLSelectElement) {
@@ -95,7 +103,7 @@ function enhance(select: HTMLSelectElement) {
       const text = document.createElement('span');
       text.className = 'select-option__text';
       text.textContent = o.label || o.text;
-      row.append(text, checkIcon());
+      row.append(...media(o), text, checkIcon());
       return row;
     });
     list.replaceChildren(...rows);
@@ -105,7 +113,10 @@ function enhance(select: HTMLSelectElement) {
   function sync() {
     const i = select.selectedIndex;
     const o = select.options[i];
-    value.textContent = o ? o.label || o.text : '';
+    const label = document.createElement('span');
+    label.className = 'select-combo__text';
+    label.textContent = o ? o.label || o.text : '';
+    value.replaceChildren(...media(o), label);
     rows.forEach((r, k) => r.setAttribute('aria-selected', String(k === i)));
     if (select.disabled) combo.setAttribute('aria-disabled', 'true');
     else combo.removeAttribute('aria-disabled');
