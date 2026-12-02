@@ -160,6 +160,19 @@ func removeAccount(ctx context.Context, tx *sql.Tx, familiaID, cuentaID int64) e
 	return nil
 }
 
+// resetDraws undoes every amigo draw that involves the perfiles selected by
+// the subquery (one placeholder, bound to arg), so the admin can draw again.
+// It must run before those perfiles are deleted, as that would leave a broken chain.
+func resetDraws(ctx context.Context, tx *sql.Tx, perfiles string, arg int64) error {
+	for _, t := range []string{"amigo_parejas", "amigo_sorteos"} {
+		if _, err := tx.ExecContext(ctx,
+			`DELETE FROM `+t+` WHERE ocasion_id IN (SELECT ocasion_id FROM amigo_participantes WHERE perfil_id IN (`+perfiles+`))`, arg); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // familyMember returns the perfil of a family member, or errNotFound.
 func familyMember(ctx context.Context, q querier, familiaID, perfilID int64) (perfil, string, error) {
 	var p perfil
@@ -225,6 +238,9 @@ func revokeInvites(ctx context.Context, q querier, familiaID int64, now time.Tim
 // the deleting transaction: the oldest remaining account becomes admin if none
 // is left, and a family with no accounts left is deleted.
 func ForgetAccount(ctx context.Context, tx *sql.Tx, cuentaID int64) error {
+	if err := resetDraws(ctx, tx, `SELECT id FROM perfiles WHERE cuenta_id = ?`, cuentaID); err != nil {
+		return err
+	}
 	rows, err := tx.QueryContext(ctx,
 		`SELECT DISTINCT m.familia_id FROM miembros m JOIN perfiles p ON p.id = m.perfil_id WHERE p.cuenta_id = ?`, cuentaID)
 	if err != nil {

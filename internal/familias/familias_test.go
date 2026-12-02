@@ -954,3 +954,42 @@ func TestLeavingDropsUndrawnParticipationAndReservations(t *testing.T) {
 		t.Fatal("bea's reservation survived her leaving")
 	}
 }
+
+func TestDeletingPerfilInDrawnAmigoResetsTheDraw(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	kid := e.mustStatus(t, e.do(t, ana, "POST", "/api/perfiles", map[string]string{"nombre": "Pilar"}), http.StatusCreated).num("id")
+	oid := e.seedAmigo(t, id, true, e.ownPerfil(t, ana), e.ownPerfil(t, bea), kid)
+	other := e.seedAmigo(t, id, true, e.ownPerfil(t, ana), e.ownPerfil(t, bea))
+
+	e.mustStatus(t, e.do(t, ana, "DELETE", "/api/perfiles/"+strconv.FormatInt(kid, 10), nil), http.StatusNoContent)
+
+	if n := e.count(t, `SELECT count(*) FROM amigo_sorteos WHERE ocasion_id = ?`, oid); n != 0 {
+		t.Fatal("draw survived the deletion of a participant")
+	}
+	if n := e.count(t, `SELECT count(*) FROM amigo_parejas WHERE ocasion_id = ?`, oid); n != 0 {
+		t.Fatal("pairs survived the deletion of a participant")
+	}
+	if e.count(t, `SELECT count(*) FROM amigo_parejas WHERE ocasion_id = ?`, other) != 2 {
+		t.Fatal("an unrelated draw was touched")
+	}
+}
+
+func TestDeletingAccountInDrawnAmigoResetsTheDraw(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	oid := e.seedAmigo(t, id, true, e.ownPerfil(t, ana), e.ownPerfil(t, bea))
+
+	e.forget(t, bea)
+
+	if e.count(t, `SELECT count(*) FROM amigo_sorteos WHERE ocasion_id = ?`, oid) != 0 ||
+		e.count(t, `SELECT count(*) FROM amigo_parejas WHERE ocasion_id = ?`, oid) != 0 {
+		t.Fatal("draw survived the deletion of a participant's account")
+	}
+}

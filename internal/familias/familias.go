@@ -811,6 +811,9 @@ func (s *Service) handleDeletePerfil(w http.ResponseWriter, r *http.Request, v V
 		if err := tx.QueryRowContext(ctx, `SELECT foto_id FROM perfiles WHERE id = ?`, id).Scan(&foto); err != nil {
 			return err
 		}
+		if err := resetDraws(ctx, tx, `SELECT ?`, id); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM perfiles WHERE id = ?`, id); err != nil {
 			return err
 		}
