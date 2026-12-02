@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+.DS_Store
+.code-review-graph/
+.react-email/

@@ -1,0 +1,38 @@
+{
+ "contrast": {
+  "Ink on Paper": 7.69,
+  "Paper on Ink": 7.69,
+  "Ink on Crown yellow": 4.96,
+  "Seal red on Paper": 3.73,
+  "Paper on Seal red": 3.73,
+  "Crown yellow on Paper": 1.55
+ },
+ "cmyk": {
+  "I": "71 50 0 39",
+  "A": "0 19 73 3",
+  "B": "0 68 74 9",
+  "P": "0 1 4 0"
+ },
+ "rgb": {
+  "I": [
+   45,
+   78,
+   156
+  ],
+  "A": [
+   247,
+   200,
+   67
+  ],
+  "B": [
+   233,
+   75,
+   60
+  ],
+  "P": [
+   255,
+   253,
+   246
+  ]
+ }
+}

@@ -1,0 +1,39 @@
+# Brand system — Familista
+
+Goal: a professional, restrictive brand and design system that covers everything the mini app ships,
+so feature work needs almost no visual corrections. Logo kit v1 (`brand/logo/kit/`) is the starting point.
+
+Scope: identity rules, tokens, typography, icons, illustrations, UI components and screens,
+transactional emails (react-email), social/OG and marketing templates, README, brand manual.
+Out of scope: email sending provider, app scaffolding beyond what emails need, copywriting for the landing page body.
+
+## Decisions
+
+| ID | Decision | Status |
+|---|---|---|
+| D1 | UI typefaces (body + display) | Pending — visual specimens in Preview |
+| D2 | Dark theme in MVP | Pending |
+| D3 | Email sending provider | Deferred to the app plan |
+| D4 | Emails live in the app repo (`emails/`), rendered server-side with `@react-email/render`; React is server-only | Default |
+| D5 | Tokens: one DTCG JSON source → `tokens.css` (CSS variables + Tailwind v4 `@theme`) | Default |
+
+## Tasks
+
+- [ ] T1 Repo bootstrap: `git init`, `.gitignore`, `package.json` (pnpm), commit logo kit v1.
+- [ ] T2 Foundations: purpose, values, personality, voice and tone, Spanish microcopy rules, glossary (carta, deseo, reservar, ocasión, familia), what the brand never says.
+- [ ] T3 Colour: 50–950 scales for Tinta, Corona, Lacre and a warm neutral; semantic colours (success, warning, danger, info); light theme (+ dark if D2); usage ratio; full contrast matrix.
+- [ ] T4 Typography: chosen UI faces (D1), self-hosted woff2 subsets (latin + latin-ext), type scale, line heights, tracking, rules.
+- [ ] T5 Tokens: `brand/tokens/tokens.json` → `src/styles/tokens.css`; spacing, radius, borders, shadows, motion, z-index, breakpoints. RED first: a Vitest test that every text/background token pair declared as text meets WCAG AA.
+- [ ] T6 Icons: 24 hand-drawn icons on a 24 px grid, same stroke and wobble rules as the symbol; SVG files + sprite; usage rules.
+- [ ] T7 Illustrations and patterns: empty states (no wishes, no family, invite expired, 404, offline), seasonal pattern tile, stickers.
+- [ ] T8 Components and screens: buttons, inputs, select, textarea, checkbox, cards, wish item, reservation states (holder vs family), avatars (account and managed profile), badges, toasts, dialogs, navigation, link preview card, empty states; screens: sign-up, create family, family home, member list, list detail, add wish, invite share, join via invite, settings, suggestions. Published as a Claude artifact.
+- [ ] T9 Emails (react-email): shared layout and components; templates: welcome, family invite, member joined (admins), reservation confirmation (reserver), reserved wish removed (reserver), occasion reminder, suggestion received, suggestion shipped; Spanish copy, preview text, plain-text part, dark-mode safe. Clerk auth email templates (verification code, magic link) styled to match. RED first: render tests, and a test that no email addressed to a list holder contains reservation data.
+- [ ] T10 Social and marketing: OG images (default, invite, list), README banner, launch formats (1080×1080, 1080×1920, 1600×900), landing hero layout.
+- [ ] T11 Brand manual: one HTML + PDF manual compiling T2–T10, with approval rules and misuse.
+- [ ] T12 Review pass: render everything, open in Preview, fix, commit per task.
+
+## Risks
+
+- Time: this is about 1–1.5 days against a launch this week. The design system prevents rework later, so it stays.
+- Reservation privacy leaks through email are the main product risk; T9 tests it.
+- Font licences: only OFL faces.
