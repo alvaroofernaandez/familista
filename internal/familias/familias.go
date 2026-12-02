@@ -132,6 +132,39 @@ type familySummary struct {
 	Rol      string `json:"rol"`
 	Miembros int    `json:"miembros"`
 	Portada  string `json:"portada"` // URL of the cover photo, "" when none
+	// Personas are the first members, for the avatar stack on the family card.
+	Personas []stackPerson `json:"personas"`
+}
+
+// maxStack is how many members a family card shows as avatars.
+const maxStack = 4
+
+type stackPerson struct {
+	ID     int64  `json:"id"`
+	Nombre string `json:"nombre"`
+	Foto   string `json:"foto"`
+	Color  string `json:"color"`
+}
+
+// stackOf returns the first members of a family, oldest first.
+func (s *Service) stackOf(ctx context.Context, familiaID int64) ([]stackPerson, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT p.id, p.nombre, `+fotoURL("p.foto_id")+`, p.color
+		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
+		 WHERE m.familia_id = ? ORDER BY m.joined_at, p.id LIMIT ?`, familiaID, maxStack)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []stackPerson{}
+	for rows.Next() {
+		var p stackPerson
+		if err := rows.Scan(&p.ID, &p.Nombre, &p.Foto, &p.Color); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
 
 func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
@@ -157,6 +190,14 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 	if err := rows.Err(); err != nil {
 		s.fail(w, "list families", err)
 		return
+	}
+	rows.Close() // free the connection before the per-family queries
+	for i := range out {
+		var err error
+		if out[i].Personas, err = s.stackOf(r.Context(), out[i].ID); err != nil {
+			s.fail(w, "list family members", err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"familias": out})
 }

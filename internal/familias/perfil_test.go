@@ -393,3 +393,32 @@ func TestProfilePhotoOwnRoute(t *testing.T) {
 		t.Fatalf("after remove: foto %q, second exists %v", r.str("foto"), e.fotoExists(second))
 	}
 }
+
+func TestFamilyListCarriesTheFirstMembersForTheAvatarStack(t *testing.T) {
+	e := newEnv(t)
+	d := newDuo(t, e)
+	foto := e.foto(t, d.ana, "one")
+	e.mustStatus(t, e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{"fotoId": foto, "color": "ciruela"}), http.StatusOK)
+	// Seven more people: the list shows only the first few.
+	for i := 0; i < 5; i++ {
+		c := e.cuenta(t, "x"+strconv.Itoa(i)+"@x.es", "Extra"+strconv.Itoa(i))
+		e.mustStatus(t, e.join(t, c, e.invite(t, d.ana, d.familia)), http.StatusOK)
+	}
+
+	l := e.mustStatus(t, e.do(t, d.bea, "GET", "/api/familias", nil), http.StatusOK)
+	fam := l.list("familias")[0]
+	if fam["miembros"] != float64(7) {
+		t.Fatalf("miembros = %v, want 7", fam["miembros"])
+	}
+	personas, _ := fam["personas"].([]any)
+	if len(personas) != 4 {
+		t.Fatalf("personas = %d, want 4: %v", len(personas), personas)
+	}
+	first := personas[0].(map[string]any)
+	if first["id"] != float64(d.anaPerf) || first["nombre"] != "Ana" || first["color"] != "ciruela" || !strings.HasPrefix(first["foto"].(string), "/api/fotos/") {
+		t.Errorf("first person = %v", first)
+	}
+	if second := personas[1].(map[string]any); second["nombre"] != "Bea" || second["foto"] != "" {
+		t.Errorf("second person = %v", second)
+	}
+}

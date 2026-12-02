@@ -11,7 +11,7 @@ import Alert from '../components/Alert.astro';
   <Alert id="error" />
   <div class="card" id="loading"><p class="text-muted">Cargando tus familias…</p></div>
   <h2 class="card__title" id="families-title" hidden>Tus familias</h2>
-  <ul class="list" id="families" hidden></ul>
+  <ul class="fam-grid" id="families" hidden></ul>
   <h2 class="card__title" id="cartas-title" hidden>Tus cartas</h2>
   <ul class="list" id="cartas-list" hidden></ul>
   <div class="card" id="empty" hidden>
@@ -27,7 +27,7 @@ import Alert from '../components/Alert.astro';
 
 <script>
   import { api, showAlert } from '../scripts/api';
-  import { avatar, el, message, people, PENDING_INVITE_KEY, type Familia, type Perfil } from '../scripts/familias';
+  import { avatar, badge, el, message, people, PENDING_INVITE_KEY, type Familia, type Perfil } from '../scripts/familias';
 
   const alert = document.querySelector<HTMLElement>('#error');
 
@@ -38,6 +38,64 @@ import Alert from '../components/Alert.astro';
     location.replace(`/i/${pending}`);
   } else {
     load();
+  }
+
+  const HUES = ['tinta', 'corona', 'lacre', 'acebo', 'ciruela', 'arena'];
+  const NS = 'http://www.w3.org/2000/svg';
+  // The hand-drawn star of the sprite, scattered: x, y, size, turn in degrees.
+  const STARS = [[14, 10, 30, -14], [92, 74, 18, 12], [150, 6, 22, 20], [224, 64, 36, -8], [280, 10, 22, 16], [296, 82, 26, -20], [48, 86, 16, 8], [196, 14, 14, -6]];
+
+  /** The drawn cover of a family without a photo: stars on a tint picked by id, and the initial. */
+  function drawnCover(f: Familia): HTMLElement {
+    const cover = el('span', 'fam-card__cover');
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'fam-card__stars');
+    svg.setAttribute('viewBox', '0 0 320 120');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('aria-hidden', 'true');
+    if (f.id % 2 === 1) svg.setAttribute('data-flip', '');
+    for (const [x, y, size, turn] of STARS) {
+      const use = document.createElementNS(NS, 'use');
+      use.setAttribute('href', '/icons/sprite.svg#i-deseo-estrella');
+      use.setAttribute('x', String(x));
+      use.setAttribute('y', String(y));
+      use.setAttribute('width', String(size));
+      use.setAttribute('height', String(size));
+      use.setAttribute('transform', `rotate(${turn} ${x + size / 2} ${y + size / 2})`);
+      svg.append(use);
+    }
+    const initial = el('span', 'fam-card__initial', Array.from(f.nombre.trim())[0] ?? '?');
+    initial.setAttribute('aria-hidden', 'true');
+    cover.append(svg, initial);
+    return cover;
+  }
+
+  /** One family: the whole card is a single link. */
+  function familyCard(f: Familia): HTMLAnchorElement {
+    const card = el('a', 'fam-card');
+    card.href = `/familia?id=${f.id}`;
+    card.dataset.hue = HUES[f.id % HUES.length];
+    let cover: HTMLElement;
+    if (f.portada) {
+      cover = el('span', 'fam-card__cover fam-card__cover--photo');
+      const img = el('img');
+      img.src = f.portada;
+      img.alt = '';
+      img.loading = 'lazy';
+      cover.append(img);
+    } else {
+      cover = drawnCover(f);
+    }
+    const body = el('span', 'fam-card__body');
+    body.append(el('span', 'fam-card__title', f.nombre));
+    const meta = el('span', 'fam-card__meta');
+    const stack = el('span', 'avatar-stack');
+    for (const p of f.personas) stack.append(avatar(p.nombre, p.id, false, 'sm', p));
+    meta.append(stack, el('span', 'fam-card__count', people(f.miembros)));
+    if (f.rol === 'admin') meta.append(badge('La administras', undefined, 'accent'));
+    body.append(meta);
+    card.append(cover, body);
+    return card;
   }
 
   async function loadCartas() {
@@ -73,26 +131,8 @@ import Alert from '../components/Alert.astro';
     list.hidden = families.length === 0;
     document.querySelector<HTMLElement>('#families-title')!.hidden = families.length === 0;
     for (const f of families) {
-      const link = el('a', f.portada ? 'row-item row-item--cover' : 'row-item');
-      link.href = `/familia?id=${f.id}`;
-      const body = el('span', 'row-item__body');
-      body.append(el('span', 'row-item__title', f.nombre));
-      body.append(el('span', 'row-item__sub', f.rol === 'admin' ? `${people(f.miembros)} · La administras` : people(f.miembros)));
-      if (f.portada) {
-        const cover = el('span', 'cover');
-        const img = el('img');
-        img.src = f.portada;
-        img.alt = '';
-        img.loading = 'lazy';
-        cover.append(img);
-        const line = el('span', 'row-item__line');
-        line.append(avatar(f.nombre, f.id), body);
-        link.append(cover, line);
-      } else {
-        link.append(avatar(f.nombre, f.id), body);
-      }
       const item = el('li');
-      item.append(link);
+      item.append(familyCard(f));
       list.append(item);
     }
   }

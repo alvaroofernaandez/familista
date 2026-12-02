@@ -6,7 +6,9 @@ import { message as baseMessage } from './api';
 /** Invite code kept while the person signs in (the magic link may open in a new tab). */
 export const PENDING_INVITE_KEY = 'familista.invitacion';
 
-export type Familia = { id: number; nombre: string; rol: 'admin' | 'miembro'; miembros: number; portada: string };
+/** A member shown in the avatar stack of a family card. */
+export type Persona = { id: number; nombre: string; foto: string; color: string };
+export type Familia = { id: number; nombre: string; rol: 'admin' | 'miembro'; miembros: number; portada: string; personas: Persona[] };
 export type Miembro = {
   perfilId: number;
   nombre: string;
