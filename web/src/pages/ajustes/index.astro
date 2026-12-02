@@ -1,5 +1,6 @@
 ---
 import Ajustes from '../../layouts/Ajustes.astro';
+import Confirm from '../../components/Confirm.astro';
 import Icon from '../../components/Icon.astro';
 
 type Choice = [value: string, label: string];
@@ -71,11 +72,12 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
     <h2 class="card__title">Borrar mi cuenta</h2>
     <p class="text-small text-muted">Se borra tu cuenta y todo lo que guarda, y no se puede deshacer. Te escribiremos un último correo para despedirnos.</p>
     <div class="field">
-      <label class="field__label" for="confirm">Para confirmar, escribe BORRAR</label>
-      <input class="input" id="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      <label class="field__label" for="delete-confirm">Para confirmar, escribe BORRAR</label>
+      <input class="input" id="delete-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" />
     </div>
     <button class="btn btn--danger btn--block" type="button" id="delete" disabled>Borrar mi cuenta para siempre</button>
   </div>
+  <Confirm />
 </Ajustes>
 
 <style>
@@ -90,6 +92,7 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
 
 <script>
   import { api, busy, message } from '../../scripts/api';
+  import { confirmAction } from '../../scripts/familias';
   import { forget, show, sync, type Preferences } from '../../scripts/preferences';
   import { showToast } from '../../scripts/toast';
 
@@ -136,6 +139,8 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
   // Sign out of every device ("Salir" is the shell's [data-signout]).
   const all = $<HTMLButtonElement>('#signout-all');
   all.addEventListener('click', async () => {
+    const ok = await confirmAction('¿Cerrar sesión en todos?', 'Saldrás de Familista en el móvil, el ordenador y cualquier otro sitio donde hayas entrado.', 'Cerrar sesión', 'salir');
+    if (!ok) return;
     const done = busy(all, 'Cerrando en todos…');
     const r = await api('POST', '/api/auth/signout-all');
     if (r.ok || r.status === 401) return location.replace('/entrar');
@@ -144,7 +149,7 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
   });
 
   // Delete account: the button wakes up only when BORRAR is typed.
-  const confirm = $<HTMLInputElement>('#confirm');
+  const confirm = $<HTMLInputElement>('#delete-confirm');
   const del = $<HTMLButtonElement>('#delete');
   const typed = () => confirm.value.trim().toLowerCase() === 'borrar';
   confirm.addEventListener('input', () => {

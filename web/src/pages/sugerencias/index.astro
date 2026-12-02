@@ -123,7 +123,10 @@ import CardHead from '../../components/CardHead.astro';
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = idea.value.trim();
-    if (!text) return void idea.focus();
+    if (!text) {
+      showToast('Escribe tu idea antes de enviarla.', { kind: 'error' });
+      return void idea.focus();
+    }
     const done = busy($<HTMLButtonElement>('#idea-send'), 'Enviando…');
     const r = await api('POST', '/api/sugerencias', { message: text });
     done();
