@@ -78,7 +78,7 @@ func TestSmokeBinaryServesHealthAndStopsOnSIGTERM(t *testing.T) {
 	}
 
 	// Every API area must be mounted: signed out, each answers 401 (never the static fallback).
-	for _, path := range []string{"/api/familias", "/api/familias/1/ocasiones", "/api/perfiles/1/carta", "/api/sugerencias"} {
+	for _, path := range []string{"/api/familias", "/api/familias/1/ocasiones", "/api/familias/1/ocasiones/1", "/api/ocasiones/1/perfiles/1/carta", "/api/ocasiones/1/perfiles/1/reservas", "/api/sugerencias"} {
 		res, err := http.Get("http://" + addr + path)
 		if err != nil {
 			t.Fatal(err)

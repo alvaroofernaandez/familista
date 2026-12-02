@@ -168,10 +168,20 @@ func (r resp) reservas() map[int64]bool { // deseo -> reserved by the viewer
 
 func id(n int64) string { return strconv.FormatInt(n, 10) }
 
-func listPath(p int64) string    { return "/api/perfiles/" + id(p) + "/reservas" }
-func cartaPath(p int64) string   { return "/api/perfiles/" + id(p) + "/carta" }
-func reservaPath(d int64) string { return "/api/deseos/" + id(d) + "/reserva" }
-func deseoPath(d int64) string   { return "/api/deseos/" + id(d) }
+// listPath and cartaPath address the perfil in its "Lista general"; a perfil in no
+// family gets an occasion that does not exist.
+func (e *env) scope(t *testing.T, p int64) string {
+	t.Helper()
+	var fam int64
+	if err := e.db.QueryRow(`SELECT min(familia_id) FROM miembros WHERE perfil_id = ?`, p).Scan(&fam); err != nil || fam == 0 {
+		return "/api/ocasiones/999999/perfiles/" + id(p)
+	}
+	return "/api/ocasiones/" + id(e.general(t, p)) + "/perfiles/" + id(p)
+}
+func (e *env) listPath(t *testing.T, p int64) string  { return e.scope(t, p) + "/reservas" }
+func (e *env) cartaPath(t *testing.T, p int64) string { return e.scope(t, p) + "/carta" }
+func reservaPath(d int64) string                      { return "/api/deseos/" + id(d) + "/reserva" }
+func deseoPath(d int64) string                        { return "/api/deseos/" + id(d) }
 
 // world: Ana owns a carta and manages Abuela's; Bea, Cai and Dan share the
 // family; Eva shares nothing.
@@ -207,8 +217,8 @@ func TestHolderAndManagerNeverLearnAboutReservations(t *testing.T) {
 		for _, p := range []struct {
 			method, path string
 		}{
-			{"GET", cartaPath(w.anaP)}, {"GET", cartaPath(w.abuelaP)},
-			{"GET", listPath(w.anaP)}, {"GET", listPath(w.abuelaP)},
+			{"GET", e.cartaPath(t, w.anaP)}, {"GET", e.cartaPath(t, w.abuelaP)},
+			{"GET", e.listPath(t, w.anaP)}, {"GET", e.listPath(t, w.abuelaP)},
 			{"POST", reservaPath(w.deseoAna)}, {"DELETE", reservaPath(w.deseoAna)},
 			{"POST", reservaPath(w.deseoAbuela)}, {"DELETE", reservaPath(w.deseoAbuela)},
 		} {
@@ -282,7 +292,7 @@ func TestMembersSeeReservedAndOwnReservation(t *testing.T) {
 	w := newWorld(t, e)
 	other := e.deseo(t, w.anaP, "Libro")
 
-	if got := e.do(t, w.bea, "GET", listPath(w.anaP)); got.status != http.StatusOK || len(got.reservas()) != 0 {
+	if got := e.do(t, w.bea, "GET", e.listPath(t, w.anaP)); got.status != http.StatusOK || len(got.reservas()) != 0 {
 		t.Fatalf("empty list = %d %s", got.status, got.raw)
 	}
 	if r := e.do(t, w.bea, "POST", reservaPath(w.deseoAna)); r.status != http.StatusCreated {
@@ -290,10 +300,10 @@ func TestMembersSeeReservedAndOwnReservation(t *testing.T) {
 	}
 	e.svc.Wait()
 
-	if got := e.do(t, w.bea, "GET", listPath(w.anaP)).reservas(); len(got) != 1 || !got[w.deseoAna] {
+	if got := e.do(t, w.bea, "GET", e.listPath(t, w.anaP)).reservas(); len(got) != 1 || !got[w.deseoAna] {
 		t.Errorf("reserver sees %v, want own reservation", got)
 	}
-	if got := e.do(t, w.cai, "GET", listPath(w.anaP)).reservas(); len(got) != 1 || got[w.deseoAna] {
+	if got := e.do(t, w.cai, "GET", e.listPath(t, w.anaP)).reservas(); len(got) != 1 || got[w.deseoAna] {
 		t.Errorf("other member sees %v, want reserved but not theirs", got)
 	}
 	if r := e.do(t, w.cai, "POST", reservaPath(other)); r.status != http.StatusCreated {
@@ -369,7 +379,7 @@ func TestOnlyTheReserverReleases(t *testing.T) {
 	if r := e.do(t, w.cai, "DELETE", reservaPath(w.deseoAna)); r.status != http.StatusForbidden {
 		t.Errorf("release by another member = %d, want 403", r.status)
 	}
-	if got := e.do(t, w.cai, "GET", listPath(w.anaP)).reservas(); len(got) != 1 {
+	if got := e.do(t, w.cai, "GET", e.listPath(t, w.anaP)).reservas(); len(got) != 1 {
 		t.Errorf("reservation was released by a stranger: %v", got)
 	}
 	if r := e.do(t, w.bea, "DELETE", reservaPath(w.deseoAna)); r.status != http.StatusNoContent {
@@ -388,8 +398,8 @@ func TestOutsidersGet404(t *testing.T) {
 	w := newWorld(t, e)
 	e.do(t, w.bea, "POST", reservaPath(w.deseoAna))
 	for _, c := range []struct{ m, p string }{
-		{"GET", listPath(w.anaP)}, {"POST", reservaPath(w.deseoAna)}, {"DELETE", reservaPath(w.deseoAna)},
-		{"POST", reservaPath(w.deseoAna + 99)}, {"GET", listPath(w.anaP + 99)},
+		{"GET", e.listPath(t, w.anaP)}, {"POST", reservaPath(w.deseoAna)}, {"DELETE", reservaPath(w.deseoAna)},
+		{"POST", reservaPath(w.deseoAna + 99)}, {"GET", e.listPath(t, w.anaP+99)},
 	} {
 		if r := e.do(t, w.eva, c.m, c.p); r.status != http.StatusNotFound {
 			t.Errorf("outsider %s %s = %d, want 404", c.m, c.p, r.status)

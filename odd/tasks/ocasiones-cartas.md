@@ -28,7 +28,7 @@ Reservations belong to one occasion and never carry over to the next.
 - [x] O-3 `reservas` scoped by occasion: the same wish in two occasions reserves independently, and the owner still never sees reservations.
 - [x] O-4 Occasion detail endpoint with its cartas (wish counts), copy-from-another-occasion endpoint, `themes.ts` keyed by `tipo`, reminders still skip the honoree.
 - [x] O-5 Family screen: list of occasions, the next one highlighted with its countdown, and an add form with a "Para todos / Cumpleaños de…" choice; `/familia/ocasiones` redirects.
-- [ ] O-6 Occasion screen and carta pages: open an occasion to see its cartas; `carta` and `carta/deseo` take `?ocasion=`; the "Mi carta" tab follows O9; the copy action is in the carta.
+- [x] O-6 Occasion screen and carta pages: open an occasion to see its cartas; `carta` and `carta/deseo` take `?ocasion=`; the "Mi carta" tab follows O9; the copy action is in the carta.
 - [ ] O-7 Verify and clean up: `familias.go` wish counts, the `inicio` copy, the smoke test, screenshots at 375 and 1440 in light and dark, `make test`, `make build`.
 
 ## Coordination

@@ -44,6 +44,10 @@ import Confirm from '../../components/Confirm.astro';
   <div class="row row--wrap" id="intro" hidden>
     <span class="badge badge--highlight" id="intro-occasion" hidden></span>
     <span class="text-small text-muted" id="intro-text">Tu familia podrá ver tu carta.</span>
+    <button class="btn btn--ghost" type="button" id="copy-open" hidden>
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
+      Copiar de otra ocasión
+    </button>
   </div>
 
   <div class="tabs" role="group" aria-label="Filtrar deseos" id="filters" hidden>
@@ -76,16 +80,45 @@ import Confirm from '../../components/Confirm.astro';
     </div>
   </div>
 
+  <dialog class="sheet" id="copy-sheet" aria-labelledby="copy-title">
+    <div class="sheet__head">
+      <h2 class="sheet__title" id="copy-title">Copiar deseos</h2>
+      <button class="btn btn--ghost btn--icon" type="button" id="copy-close" aria-label="Cerrar">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg>
+      </button>
+    </div>
+    <form class="stack" id="copy-form" novalidate>
+      <p class="text-muted" id="copy-none" hidden>No tienes otra carta de la que copiar.</p>
+      <div class="field" id="copy-from-field">
+        <label class="field__label" for="copy-from">Copiar desde</label>
+        <div class="select-wrap"><select class="select" id="copy-from"></select></div>
+      </div>
+      <p class="text-muted" id="copy-empty" hidden>Esa carta no tiene deseos.</p>
+      <fieldset class="stack" id="copy-wishes" style="border:0;padding:0;margin:0;min-width:0" hidden>
+        <legend class="field__label">Deseos a copiar</legend>
+        <div class="stack" id="copy-list"></div>
+        <span class="field__hint">Las copias no llevan reservas.</span>
+      </fieldset>
+      <button class="btn btn--block" type="submit" id="copy-submit" disabled>Copiar</button>
+    </form>
+  </dialog>
+
   <Confirm />
 </App>
 
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
-  import { avatar, confirmAction, el, icon, message, badge, type Ocasion } from '../../scripts/familias';
+  import { avatar, confirmAction, el, icon, message, badge } from '../../scripts/familias';
   import { showToast } from '../../scripts/toast';
-  import { euros, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
+  import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
+  import { cartaCandidates, type CartaOccasion } from '../../lib/cartas-ocasion';
+  import { occasionTheme } from '../../lib/themes';
 
-  const perfil = Number(new URLSearchParams(location.search).get('perfil'));
+  const params = new URLSearchParams(location.search);
+  const perfil = Number(params.get('perfil'));
+  let ocasion = Number(params.get('ocasion'));
+  const base = () => `/api/ocasiones/${ocasion}/perfiles/${perfil}`;
+  let occasions: CartaOccasion[] = [];
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
   let carta: Carta;
@@ -112,9 +145,26 @@ import Confirm from '../../components/Confirm.astro';
     showAlert(alert, message(code));
   }
 
+  // Without ?ocasion= (an old link) open the next occasion this perfil has a carta in.
+  async function pickOccasion(): Promise<boolean> {
+    for (const o of cartaCandidates(occasions, perfil)) {
+      const r = await api('GET', `/api/ocasiones/${o.id}/perfiles/${perfil}/carta`);
+      if (r.ok) {
+        ocasion = o.id;
+        history.replaceState(null, '', `/carta?ocasion=${o.id}&perfil=${perfil}`);
+        return true;
+      }
+    }
+    return false;
+  }
+
   async function load() {
+    if (!Number.isInteger(ocasion) || ocasion <= 0) {
+      occasions = await loadOccasions();
+      if (!(await pickOccasion())) return location.replace('/inicio');
+    }
     const [r, ps] = await Promise.all([
-      api<Carta>('GET', `/api/perfiles/${perfil}/carta`),
+      api<Carta>('GET', base() + '/carta'),
       api<{ perfiles: { id: number; propio: boolean }[] }>('GET', '/api/perfiles'),
     ]);
     $('#loading').hidden = true;
@@ -124,28 +174,28 @@ import Confirm from '../../components/Confirm.astro';
     reservas = new Map();
     // Only people who do not own or manage the carta ever ask for reservations.
     if (!carta.perfil.editable) {
-      const rr = await api<{ reservas: { deseo: number; porTi: boolean }[] }>('GET', `/api/perfiles/${perfil}/reservas`);
+      const rr = await api<{ reservas: { deseo: number; porTi: boolean }[] }>('GET', base() + '/reservas');
       if (rr.ok) reservas = new Map(rr.data.reservas.map((x) => [x.deseo, x.porTi]));
     }
     only();
     showAlert(alert, '');
     render();
-    if (carta.perfil.editable) showOccasion();
+    dress();
+    linkBack();
   }
 
-  // The reference badge names the family's next occasion; the nearest one across the person's families.
-  async function showOccasion() {
-    const fs = await api<{ familias: { id: number }[] }>('GET', '/api/familias');
-    if (!fs.ok) return;
-    const lists = await Promise.all(fs.data.familias.map((f) => api<{ ocasiones: Ocasion[] }>('GET', `/api/familias/${f.id}/ocasiones`)));
-    const next = lists
-      .flatMap((l) => (l.ok ? l.data.ocasiones : []))
-      .filter((o) => !o.pasada)
-      .sort((a, b) => a.dias - b.dias)[0];
-    if (!next) return;
-    const badgeEl = $('#intro-occasion');
-    badgeEl.replaceChildren(icon('corona'), next.nombre);
-    badgeEl.hidden = false;
+  // The wallpaper follows the occasion this carta belongs to.
+  function dress() {
+    const theme = occasionTheme(carta.ocasion);
+    if (theme) document.documentElement.setAttribute('data-wp-theme', theme);
+  }
+
+  // Close goes back to the occasion's screen once we know its family.
+  async function linkBack() {
+    if (occasions.length === 0) occasions = await loadOccasions();
+    const here = occasions.find((o) => o.id === ocasion);
+    const close = document.querySelector<HTMLAnchorElement>('.topbar a[aria-label="Cerrar"]');
+    if (here && close) close.href = `/familia/ocasion?id=${here.familiaId}&ocasion=${ocasion}`;
   }
 
   function setNav() {
@@ -166,7 +216,7 @@ import Confirm from '../../components/Confirm.astro';
     const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
     if (close) close.hidden = propia;
     const add = $<HTMLAnchorElement>('#add-link');
-    add.href = `/carta/deseo?perfil=${perfil}`;
+    add.href = `/carta/deseo?ocasion=${ocasion}&perfil=${perfil}`;
     add.hidden = !editable;
     $<HTMLAnchorElement>('#empty-add').href = add.href;
     const who = $<HTMLAnchorElement>('#who');
@@ -174,7 +224,12 @@ import Confirm from '../../components/Confirm.astro';
     $('#who-avatar').replaceChildren(avatar(name, perfil, editable && !propia, '', carta.perfil));
     $('#who-name').textContent = propia ? 'Tu perfil' : `Perfil de ${name}`;
     who.hidden = false;
-    $('#intro').hidden = !editable;
+    const badgeEl = $('#intro-occasion');
+    badgeEl.replaceChildren(icon('corona'), carta.ocasion.nombre);
+    badgeEl.hidden = false;
+    $('#intro-text').hidden = !editable;
+    $('#copy-open').hidden = !editable;
+    $('#intro').hidden = false;
     $('#intro-text').textContent = propia ? 'Tu familia podrá ver tu carta.' : `Tu familia podrá ver la carta de ${name}.`;
     $('#filters').hidden = editable || carta.deseos.length === 0;
     paint();
@@ -218,7 +273,7 @@ import Confirm from '../../components/Confirm.astro';
     if (editable) {
       const tools = el('div', 'wish__tools');
       const edit = el('a', 'btn btn--ghost btn--icon');
-      edit.href = `/carta/deseo?perfil=${perfil}&deseo=${d.id}`;
+      edit.href = `/carta/deseo?ocasion=${ocasion}&perfil=${perfil}&deseo=${d.id}`;
       edit.setAttribute('aria-label', 'Editar deseo');
       edit.append(icon('editar'));
       const del = el('button', 'btn btn--ghost btn--icon');
@@ -244,10 +299,9 @@ import Confirm from '../../components/Confirm.astro';
     }
     article.append(head);
 
-    if (d.precioCents !== null || d.enlace || d.ocasion) {
+    if (d.precioCents !== null || d.enlace) {
       const meta = el('div', 'wish__meta');
       if (d.precioCents !== null) meta.append(el('span', 'wish__price', euros(d.precioCents)));
-      if (d.ocasion) meta.append(badge(d.ocasion));
       if (d.enlace) {
         const a = el('a', '', 'Ver en la tienda');
         a.href = d.enlace;
@@ -315,7 +369,7 @@ import Confirm from '../../components/Confirm.astro';
     const [moved] = ids.splice(index, 1);
     ids.splice(index + by, 0, moved);
     b.disabled = true;
-    const r = await api('PUT', `/api/perfiles/${perfil}/deseos/orden`, { ids });
+    const r = await api('PUT', `${base()}/deseos/orden`, { ids });
     if (!r.ok) {
       b.disabled = false;
       return fail(r.code, r.status);
@@ -348,19 +402,89 @@ import Confirm from '../../components/Confirm.astro';
     load();
   });
 
-  // The close button returns to wherever the person came from (the family).
-  document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]')?.addEventListener('click', (e) => {
-    if (history.length > 1 && document.referrer.startsWith(location.origin)) {
-      e.preventDefault();
-      history.back();
-    }
-  });
 
   const flash = sessionStorage.getItem(TOAST_KEY);
   if (flash) {
     sessionStorage.removeItem(TOAST_KEY);
     showToast(flash, { kind: 'success' });
   }
+
+  // Copy wishes from the same person's carta in another occasion.
+  const sheet = $<HTMLDialogElement>('#copy-sheet');
+  const from = $<HTMLSelectElement>('#copy-from');
+  const copySubmit = $<HTMLButtonElement>('#copy-submit');
+  const copyList = $('#copy-list');
+  const picked = () => [...copyList.querySelectorAll<HTMLInputElement>('input:checked')];
+
+  function syncCopy() {
+    const n = picked().length;
+    copySubmit.disabled = n === 0;
+    copySubmit.textContent = n === 1 ? 'Copiar 1 deseo' : `Copiar ${n} deseos`;
+  }
+
+  async function loadSource() {
+    copyList.replaceChildren();
+    $('#copy-wishes').hidden = true;
+    $('#copy-empty').hidden = true;
+    copySubmit.disabled = true;
+    const r = await api<Carta>('GET', `/api/ocasiones/${from.value}/perfiles/${perfil}/carta`);
+    if (!r.ok) return showAlert($('#error'), message(r.code));
+    $('#copy-empty').hidden = r.data.deseos.length > 0;
+    $('#copy-wishes').hidden = r.data.deseos.length === 0;
+    for (const d of r.data.deseos) {
+      const label = el('label', 'check');
+      const input = el('input');
+      input.type = 'checkbox';
+      input.value = String(d.id);
+      input.checked = true;
+      input.addEventListener('change', syncCopy);
+      label.append(input, el('span', '', d.titulo));
+      copyList.append(label);
+    }
+    syncCopy();
+  }
+
+  $('#copy-open').addEventListener('click', async () => {
+    if (occasions.length === 0) occasions = await loadOccasions();
+    const names = new Map<number, string>();
+    const others = occasions.filter((o) => o.id !== ocasion && (o.tipo === 'grupo' || o.perfilId === perfil));
+    const known = await Promise.all(
+      others.map(async (o) => {
+        const r = await api<Carta>('GET', `/api/ocasiones/${o.id}/perfiles/${perfil}/carta`);
+        if (r.ok) names.set(o.id, r.data.ocasion.nombre);
+        return r.ok && r.data.deseos.length > 0 ? o : null;
+      }),
+    );
+    const options = known.filter((o): o is CartaOccasion => o !== null);
+    from.replaceChildren(
+      ...options.map((o) => {
+        const opt = document.createElement('option');
+        opt.value = String(o.id);
+        opt.textContent = names.get(o.id) ?? '';
+        return opt;
+      }),
+    );
+    $('#copy-none').hidden = options.length > 0;
+    $('#copy-from-field').hidden = options.length === 0;
+    $('#copy-wishes').hidden = true;
+    copySubmit.hidden = options.length === 0;
+    sheet.showModal();
+    if (options.length > 0) await loadSource();
+  });
+  from.addEventListener('change', loadSource);
+  $('#copy-close').addEventListener('click', () => sheet.close());
+  $('#copy-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ids = picked().map((i) => Number(i.value));
+    const done = busy(copySubmit, 'Copiando…');
+    const r = await api<{ copiados: number }>('POST', base() + '/deseos/copiar', { desde: Number(from.value), ids });
+    done();
+    sheet.close();
+    if (!r.ok) return showAlert($('#error'), message(r.code));
+    await load();
+    const n = r.data.copiados;
+    showToast(n === 1 ? 'Copiado 1 deseo.' : `Copiados ${n} deseos.`, { kind: 'success' });
+  });
 
   if (!Number.isInteger(perfil) || perfil <= 0) fail('not_found', 404);
   else load();

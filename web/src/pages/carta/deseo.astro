@@ -33,12 +33,6 @@ import Alert from '../../components/Alert.astro';
       <label class="field__label" for="precio">Precio aproximado</label>
       <input class="input num" id="precio" name="precio" inputmode="decimal" maxlength="12" autocomplete="off" />
     </div>
-    <div class="field">
-      <label class="field__label" for="ocasion">Ocasión</label>
-      <div class="select-wrap">
-        <select class="select" id="ocasion" name="ocasion"></select>
-      </div>
-    </div>
     <label class="check"><input type="checkbox" id="ilusion" name="ilusion" /><span>Es el que más ilusión me hace</span></label>
     <button class="btn btn--block" type="submit" id="submit">Guardar deseo</button>
     <a class="btn btn--ghost btn--block" id="cancel" href="/inicio">Cancelar</a>
@@ -48,42 +42,29 @@ import Alert from '../../components/Alert.astro';
 <script>
   import { api, showAlert } from '../../scripts/api';
   import { message } from '../../scripts/familias';
-  import { euros, OCASIONES, parseEuros, TOAST_KEY, type Carta, type Deseo } from '../../scripts/cartas';
+  import { euros, parseEuros, TOAST_KEY, type Carta, type Deseo } from '../../scripts/cartas';
 
   const params = new URLSearchParams(location.search);
   const perfil = Number(params.get('perfil'));
+  const ocasionId = Number(params.get('ocasion'));
   const deseoId = params.get('deseo') ? Number(params.get('deseo')) : null;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
-  const back = `/carta?perfil=${perfil}`;
+  const back = `/carta?ocasion=${ocasionId}&perfil=${perfil}`;
   const enlace = $<HTMLInputElement>('#enlace');
   const titulo = $<HTMLInputElement>('#titulo');
   const nota = $<HTMLTextAreaElement>('#nota');
   const precio = $<HTMLInputElement>('#precio');
-  const ocasion = $<HTMLSelectElement>('#ocasion');
   const ilusion = $<HTMLInputElement>('#ilusion');
   const submit = $<HTMLButtonElement>('#submit');
 
-  if (!Number.isInteger(perfil) || perfil <= 0) location.replace('/inicio');
+  if (!Number.isInteger(perfil) || perfil <= 0 || !Number.isInteger(ocasionId) || ocasionId <= 0) location.replace('/inicio');
 
   document.querySelector<HTMLAnchorElement>('.topbar a[aria-label="Cerrar"]')!.href = back;
   $<HTMLAnchorElement>('#cancel').href = back;
   if (deseoId) {
     $('#topbar-title').textContent = 'Editar deseo';
     document.title = 'Editar deseo · Familista';
-  }
-
-  function fillOcasiones(current: string) {
-    const options = ['', ...OCASIONES, ...(current && !OCASIONES.includes(current) ? [current] : [])];
-    ocasion.replaceChildren(
-      ...options.map((o) => {
-        const opt = document.createElement('option');
-        opt.value = o;
-        opt.textContent = o || 'Sin ocasión';
-        return opt;
-      }),
-    );
-    ocasion.value = current;
   }
 
   // The link preview is read by the server when the wish is saved, so before that the card
@@ -124,11 +105,10 @@ import Alert from '../../components/Alert.astro';
   precio.addEventListener('input', () => showPreview(enlace.value.trim(), existing));
 
   async function init() {
-    fillOcasiones('');
     if (!deseoId) return;
     $('#loading').hidden = false;
     $('#form').hidden = true;
-    const r = await api<Carta>('GET', `/api/perfiles/${perfil}/carta`);
+    const r = await api<Carta>('GET', `/api/ocasiones/${ocasionId}/perfiles/${perfil}/carta`);
     $('#loading').hidden = true;
     $('#form').hidden = false;
     if (!r.ok) {
@@ -143,7 +123,6 @@ import Alert from '../../components/Alert.astro';
     nota.value = d.nota;
     precio.value = d.precioCents === null ? '' : euros(d.precioCents);
     ilusion.checked = d.ilusion;
-    fillOcasiones(d.ocasion);
     showPreview(d.enlace, d);
   }
 
@@ -157,11 +136,12 @@ import Alert from '../../components/Alert.astro';
       nota: nota.value,
       precioCents: cents,
       ilusion: ilusion.checked,
-      ocasion: ocasion.value,
+      // The free-text label left the UI (O8); keep what an old wish already has.
+      ocasion: existing?.ocasion ?? '',
     };
     submit.disabled = true;
     submit.setAttribute('aria-busy', 'true');
-    const r = deseoId ? await api('PATCH', `/api/deseos/${deseoId}`, body) : await api('POST', `/api/perfiles/${perfil}/deseos`, body);
+    const r = deseoId ? await api('PATCH', `/api/deseos/${deseoId}`, body) : await api('POST', `/api/ocasiones/${ocasionId}/perfiles/${perfil}/deseos`, body);
     submit.disabled = false;
     submit.removeAttribute('aria-busy');
     if (!r.ok) {

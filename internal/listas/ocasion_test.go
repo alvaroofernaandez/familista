@@ -210,34 +210,6 @@ func TestWishEndpointsDeriveTheOccasionFromTheWish(t *testing.T) {
 	}
 }
 
-func TestLegacyCartaRoutesAdaptToTheListaGeneral(t *testing.T) {
-	e := newEnv(t)
-	ana, bea, cai := e.cuenta(t, "ana@x.es"), e.cuenta(t, "bea@x.es"), e.cuenta(t, "cai@x.es")
-	pa, pb, pc := e.perfil(t, ana, "Ana", true), e.perfil(t, bea, "Bea", true), e.perfil(t, cai, "Cai", true)
-	fam := e.fam(t, pa, pb)
-	e.fam(t, pc)
-	navidad := e.grupo(t, fam, "Navidad")
-	general := e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, 'Lista general', '2026-01-01', 'grupo', 0)`, fam)
-	e.do(t, ana, "POST", deseosIn(navidad, pa), map[string]any{"titulo": "De Navidad"})
-
-	if r := e.do(t, ana, "POST", deseos(pa), map[string]any{"titulo": "General"}); r.status != http.StatusCreated {
-		t.Fatalf("legacy create = %d", r.status)
-	}
-	if got := strings.Join(e.do(t, bea, "GET", carta(pa), nil).titles(), ","); got != "General" {
-		t.Errorf("legacy carta = %q, want only the Lista general wish", got)
-	}
-	if got := strings.Join(e.do(t, bea, "GET", cartaIn(general, pa), nil).titles(), ","); got != "General" {
-		t.Errorf("Lista general carta = %q", got)
-	}
-	if r := e.do(t, cai, "GET", carta(pa), nil); r.status != http.StatusNotFound {
-		t.Errorf("legacy outsider = %d, want 404", r.status)
-	}
-	id1 := e.firstIDIn(t, ana, general, pa)
-	if r := e.do(t, ana, "PUT", deseos(pa)+"/orden", map[string]any{"ids": []int64{id1}}); r.status != http.StatusNoContent {
-		t.Errorf("legacy reorder = %d, want 204", r.status)
-	}
-}
-
 func copiarIn(o, p int64) string { return deseosIn(o, p) + "/copiar" }
 
 func TestCopyWishesFromAnotherOccasionHasNoReservations(t *testing.T) {

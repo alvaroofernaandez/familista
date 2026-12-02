@@ -1,0 +1,99 @@
+---
+import App from '../../layouts/App.astro';
+import Alert from '../../components/Alert.astro';
+---
+
+<App title="Ocasión · Familista" close="/inicio" wallpaper="ocasiones">
+  <p class="text-muted" id="loading">Cargando la ocasión…</p>
+
+  <div class="card" id="missing" hidden>
+    <div class="empty">
+      <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
+      <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
+      <h1 class="empty__title">No encontramos esta ocasión</h1>
+      <p class="empty__text">Puede que el enlace esté incompleto o que ya no exista.</p>
+      <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
+    </div>
+  </div>
+
+  <Alert id="error" />
+
+  <div class="stack" id="page" hidden>
+    <div class="card card--accent">
+      <span class="badge badge--highlight" style="align-self:flex-start" id="kind">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corona"></use></svg>
+        <span id="kind-text"></span>
+      </span>
+      <h1 class="title-screen" style="color:var(--accent-soft-fg)" id="name"></h1>
+      <p id="when"></p>
+    </div>
+    <h2 class="card__title">Cartas</h2>
+    <ul class="list" id="cartas"></ul>
+  </div>
+</App>
+
+<script>
+  import { api, showAlert } from '../../scripts/api';
+  import { avatar, deseos, el, longDate, message, type Ocasion } from '../../scripts/familias';
+  import { OCCASION_WINDOW_DAYS, occasionTheme } from '../../lib/themes';
+
+  type CartaRow = { perfilId: number; nombre: string; foto: string; color: string; deseos: number; editable: boolean };
+  const params = new URLSearchParams(location.search);
+  const familia = Number(params.get('id'));
+  const ocasion = Number(params.get('ocasion'));
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const season = document.documentElement.getAttribute('data-wp-theme');
+
+  document.querySelector<HTMLAnchorElement>('.topbar a[aria-label="Cerrar"]')!.href = `/familia?id=${familia}`;
+
+  function showMissing() {
+    $('#loading').hidden = true;
+    $('#page').hidden = true;
+    $('#missing').hidden = false;
+  }
+
+  function when(o: Ocasion): string {
+    if (o.pasada) return `Fue el ${longDate(o.proxima)}.`;
+    if (o.dias === 0) return `Hoy es ${o.nombre}.`;
+    if (o.dias === 1) return `Falta 1 día · ${longDate(o.proxima)}.`;
+    return `Faltan ${o.dias} días · ${longDate(o.proxima)}.`;
+  }
+
+  function row(o: Ocasion, c: CartaRow): HTMLElement {
+    const link = el('a', 'row-item');
+    link.href = `/carta?ocasion=${o.id}&perfil=${c.perfilId}`;
+    const body = el('span', 'row-item__body');
+    body.append(el('span', 'row-item__title', c.editable ? `Tu carta · ${c.nombre}` : `Carta de ${c.nombre}`), el('span', 'row-item__sub', deseos(c.deseos)));
+    link.append(avatar(c.nombre, c.perfilId, false, '', c), body);
+    const item = el('li');
+    item.append(link);
+    return item;
+  }
+
+  async function load() {
+    if (!Number.isInteger(familia) || familia <= 0 || !Number.isInteger(ocasion) || ocasion <= 0) return showMissing();
+    const r = await api<{ ocasion: Ocasion; cartas: CartaRow[] }>('GET', `/api/familias/${familia}/ocasiones/${ocasion}`);
+    if (!r.ok) {
+      if (r.status === 401) return location.replace('/entrar');
+      if (r.status === 404) return showMissing();
+      $('#loading').hidden = true;
+      return showAlert($('#error'), message(r.code));
+    }
+    const { ocasion: o, cartas } = r.data;
+    $('#loading').hidden = true;
+    $('#page').hidden = false;
+    document.title = `${o.nombre} · Familista`;
+    $('#topbar-title').textContent = o.nombre;
+    $('#name').textContent = o.nombre;
+    $('#kind-text').textContent = o.tipo === 'cumple' ? 'Cumpleaños' : 'Para todos';
+    $('#when').textContent = when(o);
+    $<HTMLUListElement>('#cartas').replaceChildren(...cartas.map((c) => row(o, c)));
+    // The occasion is the subject here, so its theme wins over the season while it is near.
+    const theme = occasionTheme(o);
+    const near = !o.pasada && o.dias <= OCCASION_WINDOW_DAYS;
+    const apply = (near && theme) || season;
+    if (apply) document.documentElement.setAttribute('data-wp-theme', apply);
+  }
+
+  load();
+</script>

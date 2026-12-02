@@ -66,8 +66,6 @@ func New(d *db.DB, auth Authenticator, sender mail.Sender, cfg Config) *Service 
 // Routes registers the reservas API on mux.
 func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/ocasiones/{ocasion}/perfiles/{perfil}/reservas", s.signedIn(s.handleList))
-	// Legacy: removed in O-6 with its frontend callers.
-	mux.HandleFunc("GET /api/perfiles/{perfil}/reservas", s.signedIn(s.handleLegacyList))
 	mux.HandleFunc("POST /api/deseos/{id}/reserva", s.signedIn(s.handleReserve))
 	mux.HandleFunc("DELETE /api/deseos/{id}/reserva", s.signedIn(s.handleRelease))
 }
@@ -150,29 +148,6 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 	}
 	perfil, ok := pathID(w, r, "perfil")
 	if !ok {
-		return
-	}
-	s.list(w, r, v, ocasion, perfil)
-}
-
-// handleLegacyList answers the old perfil route for the perfil's "Lista
-// general" or, if absent, its earliest occasion that admits its carta.
-// Legacy: removed in O-6 with its frontend callers.
-func (s *Service) handleLegacyList(w http.ResponseWriter, r *http.Request, v Viewer) {
-	perfil, ok := pathID(w, r, "perfil")
-	if !ok {
-		return
-	}
-	var ocasion int64
-	err := s.db.QueryRowContext(r.Context(),
-		`SELECT o.id FROM ocasiones o
-		 WHERE o.familia_id = (SELECT min(familia_id) FROM miembros WHERE perfil_id = ?) AND (o.tipo = 'grupo' OR o.perfil_id = ?)
-		 ORDER BY (o.nombre = 'Lista general' AND o.tipo = 'grupo') DESC, o.created_at, o.id LIMIT 1`, perfil, perfil).Scan(&ocasion)
-	if errors.Is(err, sql.ErrNoRows) {
-		err = errNotFound
-	}
-	if err != nil {
-		s.answer(w, "list", err)
 		return
 	}
 	s.list(w, r, v, ocasion, perfil)
