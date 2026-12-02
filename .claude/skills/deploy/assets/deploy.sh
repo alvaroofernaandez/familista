@@ -9,7 +9,6 @@ FAMILISTA="$(cd "$(dirname "$0")/../../../.." && pwd)"
 SHA="${2:-$(git -C "$FAMILISTA" rev-parse --short=7 HEAD)}"
 TAG="sha-$SHA"
 SP="${SUMI_PANEL:-$HOME/Proyectos/sumi-panel}"
-HOST="${VPS_HOST:-100.82.153.13}"
 PORT=$([[ "$ENV" == prod ]] && echo 18100 || echo 18200)
 BRANCH="chore/familista-$ENV-$TAG"
 WT="$(mktemp -d)/sumi-panel"
@@ -44,7 +43,10 @@ else
 
   step "3/6 PR checks and squash merge"
   sleep 15 # checks are not registered the instant the PR opens
-  gh pr checks "$BRANCH" --watch --fail-fast
+  # sumi-panel has no CI today: watch checks only when the PR has some
+  if [[ -n "$(gh pr view "$BRANCH" --json statusCheckRollup --jq '.statusCheckRollup[]')" ]]; then
+    gh pr checks "$BRANCH" --watch --fail-fast
+  fi
   # no --delete-branch: gh would try to check out main, which the shared checkout holds
   gh pr merge "$BRANCH" --squash
   git push -q origin --delete "$BRANCH"
@@ -59,5 +61,5 @@ step "5/6 ansible apply"
 ansible-playbook projects.yml -e "projects_only=familista:$ENV"
 
 step "6/6 health on the VPS loopback"
-# shellcheck disable=SC2029 # PORT and ENV expand locally on purpose
-ssh "alvaro@$HOST" "curl -s -o /dev/null -w 'app %{http_code}\n' http://127.0.0.1:$PORT/; sudo -n jq -c '.envs.$ENV | {tag,deployed_at,last_action}' /var/lib/projects/familista.json"
+# ad-hoc Ansible reuses ansible.cfg's user, key and become (plain ssh has no key)
+ansible vps -b -m shell -a "curl -s -o /dev/null -w 'app %{http_code}\n' http://127.0.0.1:$PORT/; jq -c '.envs.$ENV | {tag,deployed_at,last_action}' /var/lib/projects/familista.json"
