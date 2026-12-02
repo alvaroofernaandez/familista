@@ -76,12 +76,13 @@ import Confirm from '../../components/Confirm.astro';
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
   import { confirmAction, el, message } from '../../scripts/familias';
-  import { euros, parseEuros, type Carta, type Deseo, type DeseoInput } from '../../scripts/cartas';
+  import { euros, parseEuros, type Carta, type Deseo, type DeseoInput, type Reservas } from '../../scripts/cartas';
 
   const perfil = Number(new URLSearchParams(location.search).get('perfil'));
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
   let carta: Carta;
+  let reservas: Reservas = new Map();
 
   function fail(code: string, status: number) {
     if (status === 401) return location.replace('/entrar');
@@ -99,6 +100,12 @@ import Confirm from '../../components/Confirm.astro';
     $('#loading').hidden = true;
     if (!r.ok) return fail(r.code, r.status);
     carta = r.data;
+    reservas = new Map();
+    // Only people who do not own or manage the carta ever ask for reservations.
+    if (!carta.perfil.editable) {
+      const rr = await api<{ reservas: { deseo: number; porTi: boolean }[] }>('GET', `/api/perfiles/${perfil}/reservas`);
+      if (rr.ok) reservas = new Map(rr.data.reservas.map((x) => [x.deseo, x.porTi]));
+    }
     showAlert(alert, '');
     render();
     $('#page').hidden = false;
@@ -153,6 +160,7 @@ import Confirm from '../../components/Confirm.astro';
       card.append(a);
     }
     if (d.nota) card.append(el('p', 'wish__note', d.nota));
+    if (!carta.perfil.editable) card.append(reservation(d));
     if (carta.perfil.editable) {
       const actions = el('div', 'wish__actions');
       const up = button('Subir', () => move(index, -1));
@@ -169,6 +177,40 @@ import Confirm from '../../components/Confirm.astro';
       card.append(actions);
     }
     return card;
+  }
+
+  function reservation(d: Deseo): HTMLElement {
+    const box = el('div', 'wish__actions');
+    const mine = reservas.get(d.id);
+    if (mine === undefined) {
+      const b = button('Reservar', () => reserve(d, b), 'btn--secondary');
+      b.setAttribute('aria-label', `Reservar ${d.titulo}`);
+      box.append(b);
+    } else if (mine) {
+      box.append(el('span', 'badge', 'Reservado por ti'));
+      const b = button('Quitar mi reserva', () => release(d, b));
+      b.setAttribute('aria-label', `Quitar mi reserva de ${d.titulo}`);
+      box.append(b);
+    } else {
+      box.append(el('span', 'badge', 'Reservado'));
+    }
+    return box;
+  }
+
+  async function reserve(d: Deseo, b: HTMLButtonElement) {
+    const done = busy(b, 'Reservando…');
+    const r = await api('POST', `/api/deseos/${d.id}/reserva`);
+    done();
+    if (!r.ok && r.status !== 409) return fail(r.code, r.status);
+    await load();
+  }
+
+  async function release(d: Deseo, b: HTMLButtonElement) {
+    const done = busy(b, 'Quitando…');
+    const r = await api('DELETE', `/api/deseos/${d.id}/reserva`);
+    done();
+    if (!r.ok && r.status !== 404) return fail(r.code, r.status);
+    await load();
   }
 
   function field(id: string, label: string, control: HTMLInputElement | HTMLTextAreaElement): HTMLElement {

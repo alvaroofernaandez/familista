@@ -11,6 +11,8 @@ export type Deseo = {
   preview: Preview | null;
 };
 export type Carta = { perfil: { id: number; nombre: string; editable: boolean }; deseos: Deseo[] };
+/** Deseo id -> reserved by the viewer. Absent = free. Never loaded for owners. */
+export type Reservas = Map<number, boolean>;
 export type DeseoInput = { titulo: string; enlace: string; nota: string; precioCents: number | null };
 
 /** 1299 -> "12,99 €". */
