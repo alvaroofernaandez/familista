@@ -164,3 +164,26 @@ func TestOnlySignInPageAllowsTurnstile(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceWorkerAndManifestAreNeverCachedLong(t *testing.T) {
+	fsys := fstest.MapFS{
+		"index.html":        {Data: []byte("x")},
+		"sw.js":             {Data: []byte("self.skipWaiting()")},
+		"site.webmanifest":  {Data: []byte("{}")},
+		"_astro/app.abc.js": {Data: []byte("1")},
+	}
+	h := app.NewHandler(fsys, okPing, nil)
+	res, _ := get(t, h, "/sw.js")
+	if ct := res.Header.Get("Content-Type"); !strings.Contains(ct, "javascript") {
+		t.Errorf("sw.js content type = %q", ct)
+	}
+	for _, p := range []string{"/sw.js", "/site.webmanifest"} {
+		res, _ := get(t, h, p)
+		if cc := res.Header.Get("Cache-Control"); cc != "no-cache" {
+			t.Errorf("%s Cache-Control = %q, want no-cache", p, cc)
+		}
+	}
+	if res, _ := get(t, h, "/_astro/app.abc.js"); !strings.Contains(res.Header.Get("Cache-Control"), "immutable") {
+		t.Errorf("hashed assets lost their immutable cache")
+	}
+}

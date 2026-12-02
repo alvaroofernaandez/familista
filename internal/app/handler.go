@@ -141,8 +141,12 @@ func serveFile(w http.ResponseWriter, r *http.Request, site fs.FS, name string, 
 	if !ok {
 		return false
 	}
-	if strings.HasPrefix(name, "_astro/") {
+	switch {
+	case strings.HasPrefix(name, "_astro/"):
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	case name == "sw.js" || name == "site.webmanifest":
+		// The browser must always revalidate the worker and the manifest, or a fix would never reach installed apps.
+		w.Header().Set("Cache-Control", "no-cache")
 	}
 	if status != http.StatusOK {
 		// ServeContent cannot set a custom status: buffer through a wrapper.
