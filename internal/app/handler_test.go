@@ -238,3 +238,61 @@ func TestMiddlewareKeepsStreamingPossible(t *testing.T) {
 		t.Errorf("write deadline through the middleware: %v", deadlineErr)
 	}
 }
+
+func deployFS() fstest.MapFS {
+	return fstest.MapFS{
+		"index.html":                {Data: []byte("x")},
+		"entrar.html":               {Data: []byte("<h1>entrar</h1>")},
+		"familia/invitar.html":      {Data: []byte("<h1>invitar</h1>")},
+		"404.html":                  {Data: []byte("nf")},
+		"css/components.css":        {Data: []byte(".card-head{}")},
+		"js/seasons.js":             {Data: []byte("1")},
+		"fonts/Gluten.woff2":        {Data: []byte("f")},
+		"icons/sprite.svg":          {Data: []byte("<svg/>")},
+		"sw.js":                     {Data: []byte("const VERSION = '__REVISION__';")},
+		"_astro/invitar.abc123.css": {Data: []byte("a")},
+	}
+}
+
+// A deploy must reach people without clearing data: HTML and the assets that
+// keep their name between builds are revalidated on every use (a CDN such as
+// Cloudflare would otherwise keep serving the old CSS for hours), while hashed
+// bundles never change and stay immutable.
+func TestPagesAndUnhashedAssetsAreRevalidated(t *testing.T) {
+	h := app.NewHandler(deployFS(), okPing, nil)
+	for _, p := range []string{"/entrar", "/familia/invitar", "/css/components.css", "/js/seasons.js", "/fonts/Gluten.woff2", "/icons/sprite.svg", "/nada"} {
+		res, _ := get(t, h, p)
+		if cc := res.Header.Get("Cache-Control"); cc != "no-cache" {
+			t.Errorf("%s Cache-Control = %q, want no-cache", p, cc)
+		}
+	}
+	if res, _ := get(t, h, "/_astro/invitar.abc123.css"); !strings.Contains(res.Header.Get("Cache-Control"), "immutable") {
+		t.Error("hashed bundle lost its immutable cache")
+	}
+}
+
+func TestUnhashedAssetsRevalidateWithAnETag(t *testing.T) {
+	h := app.NewHandler(deployFS(), okPing, nil)
+	res, _ := get(t, h, "/css/components.css")
+	tag := res.Header.Get("ETag")
+	if tag == "" {
+		t.Fatal("no ETag: every revalidation would download the file again")
+	}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/css/components.css", nil)
+	req.Header.Set("If-None-Match", tag)
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotModified {
+		t.Errorf("If-None-Match answered %d, want 304", rec.Code)
+	}
+}
+
+// The worker caches under a name taken from the build revision, so every
+// deploy installs a fresh worker and drops the old caches.
+func TestServiceWorkerCacheIsKeyedByRevision(t *testing.T) {
+	h := app.NewHandler(deployFS(), okPing, nil)
+	_, body := get(t, h, "/sw.js")
+	if strings.Contains(body, "__REVISION__") || !strings.Contains(body, "'"+app.Revision()+"'") {
+		t.Errorf("sw.js = %q, want the build revision %q in place of the placeholder", body, app.Revision())
+	}
+}

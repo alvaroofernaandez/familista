@@ -9,8 +9,8 @@
 //  - Navigations: network first; a good answer refreshes the cache, a failure falls back to the
 //    cached page (the query string is ignored: /carta?perfil=3 is the same static page) and then to /sin-conexion.
 //  - Static assets (css, js, fonts, images, icons): stale-while-revalidate.
-// Bump VERSION to drop every old cache on the next activate.
-const VERSION = 'v2';
+// The server replaces __REVISION__ with the build revision when it serves this file, so every deploy installs a new worker and drops the old caches on activate.
+const VERSION = '__REVISION__';
 const CACHE = 'familista-' + VERSION;
 const OFFLINE = '/sin-conexion';
 const SHELLS = ['/', '/entrar', '/inicio', '/familia', '/carta', '/sugerencias', '/ajustes', OFFLINE];
@@ -56,7 +56,7 @@ async function precache() {
   );
   await Promise.all(
     [...assets].map((a) =>
-      fetch(a)
+      fetch(a, { cache: 'reload' })
         .then((res) => put(cache, a, res))
         .catch(() => {}),
     ),

@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -157,18 +159,41 @@ func serveFile(w http.ResponseWriter, r *http.Request, site fs.FS, name string, 
 	if !ok {
 		return false
 	}
+	var body io.ReadSeeker = rs
+	h := w.Header()
 	switch {
 	case strings.HasPrefix(name, "_astro/"):
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	case name == "sw.js" || name == "site.webmanifest":
-		// The browser must always revalidate the worker and the manifest, or a fix would never reach installed apps.
-		w.Header().Set("Cache-Control", "no-cache")
+		// Hashed bundles never change under one name.
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	case name == "sw.js":
+		// The worker names its cache after the build revision, so each deploy installs a fresh worker
+		// and drops the old caches. The browser must always revalidate it.
+		src, err := io.ReadAll(rs)
+		if err != nil {
+			return false
+		}
+		out := strings.ReplaceAll(string(src), "__REVISION__", cacheSafe(Revision()))
+		body = strings.NewReader(out)
+		h.Set("Cache-Control", "no-cache")
+	default:
+		// HTML and every asset that keeps its name between builds (css, js, fonts, icons, manifest):
+		// revalidated on each use. Without this a CDN or the browser keeps the old file for hours and a
+		// deploy never reaches people. The ETag makes the revalidation a cheap 304.
+		h.Set("Cache-Control", "no-cache")
+		sum := sha256.New()
+		if _, err := io.Copy(sum, rs); err != nil {
+			return false
+		}
+		if _, err := rs.Seek(0, io.SeekStart); err != nil {
+			return false
+		}
+		h.Set("ETag", `"`+hex.EncodeToString(sum.Sum(nil))[:32]+`"`)
 	}
 	if status != http.StatusOK {
 		// ServeContent cannot set a custom status: buffer through a wrapper.
 		w = &statusOverride{ResponseWriter: w, status: status}
 	}
-	http.ServeContent(w, r, name, info.ModTime(), rs)
+	http.ServeContent(w, r, name, info.ModTime(), body)
 	return true
 }
 
@@ -181,3 +206,13 @@ type statusOverride struct {
 func (s *statusOverride) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 func (s *statusOverride) WriteHeader(int) { s.ResponseWriter.WriteHeader(s.status) }
+
+// cacheSafe keeps a revision usable inside a JavaScript string and a cache name.
+func cacheSafe(rev string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '-' || r == '_' {
+			return r
+		}
+		return '-'
+	}, rev)
+}
