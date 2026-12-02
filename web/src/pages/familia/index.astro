@@ -276,17 +276,19 @@ import Confirm from '../../components/Confirm.astro';
       const carta = el('a', 'btn btn--ghost', 'Carta');
       carta.href = `/carta?perfil=${m.perfilId}`;
       carta.setAttribute('aria-label', m.yo ? 'Tu carta' : `Carta de ${m.nombre}`);
-      row.append(carta);
+      const actions = el('span', 'member-actions');
+      actions.append(carta);
       if (admin && !m.gestionado) {
-        row.append(
+        actions.append(
           m.rol === 'admin'
             ? action(m.yo ? 'Dejar de administrar' : 'Quitar admin', null, () => setRole(m, 'miembro'))
             : action('Hacer admin', null, () => setRole(m, 'admin')),
         );
       }
       if (!m.yo && (admin || (m.gestionado && m.tuyo))) {
-        row.append(action('', 'borrar', () => remove(m), `Quitar a ${m.nombre} de la familia`));
+        actions.append(action('', 'borrar', () => remove(m), `Quitar a ${m.nombre} de la familia`));
       }
+      row.append(actions);
       list.append(row);
     }
   }
@@ -381,6 +383,9 @@ import Confirm from '../../components/Confirm.astro';
 </script>
 
 <style is:global>
+  /* Narrow screens: member actions wrap onto their own line instead of overflowing. */
+  #members .row-item { flex-wrap: wrap; }
+  .member-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
   /* Wide screens: members on the left, invite, occasions and managed people on the right. */
   @media (min-width: 64rem) {
     #page {
