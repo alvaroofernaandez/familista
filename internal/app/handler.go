@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -122,7 +123,8 @@ func redactPath(p string) string {
 
 // siteHandler serves files from site with clean URLs: /lista resolves to
 // lista.html, /docs to docs/index.html; misses render 404.html when present.
-func siteHandler(site fs.FS) http.Handler {
+func siteHandler(fsys fs.FS) http.Handler {
+	site := &staticSite{fs: fsys}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		clean := strings.Trim(path.Clean("/"+r.URL.Path), "/")
 		if hasDotSegment(clean) {
@@ -154,14 +156,50 @@ func hasDotSegment(p string) bool {
 	return false
 }
 
-func notFound(w http.ResponseWriter, r *http.Request, site fs.FS) {
+// staticSite is the embedded site plus the ETags computed so far: the files
+// never change while the process runs, so each is hashed once.
+type staticSite struct {
+	fs    fs.FS
+	etags sync.Map // file name -> ETag
+}
+
+// mediaDirs hold large files that rarely change under one name.
+var mediaDirs = []string{"fonts/", "wallpapers/", "img/", "icons/"}
+
+func isMedia(name string) bool {
+	for _, d := range mediaDirs {
+		if strings.HasPrefix(name, d) {
+			return true
+		}
+	}
+	return false
+}
+
+// etag returns the cached ETag of name, hashing rs the first time.
+func (s *staticSite) etag(name string, rs io.ReadSeeker) (string, bool) {
+	if v, ok := s.etags.Load(name); ok {
+		return v.(string), true
+	}
+	sum := sha256.New()
+	if _, err := io.Copy(sum, rs); err != nil {
+		return "", false
+	}
+	if _, err := rs.Seek(0, io.SeekStart); err != nil {
+		return "", false
+	}
+	tag := `"` + hex.EncodeToString(sum.Sum(nil))[:32] + `"`
+	s.etags.Store(name, tag)
+	return tag, true
+}
+
+func notFound(w http.ResponseWriter, r *http.Request, site *staticSite) {
 	if !serveFile(w, r, site, "404.html", http.StatusNotFound) {
 		http.NotFound(w, r)
 	}
 }
 
-func serveFile(w http.ResponseWriter, r *http.Request, site fs.FS, name string, status int) bool {
-	f, err := site.Open(name)
+func serveFile(w http.ResponseWriter, r *http.Request, site *staticSite, name string, status int) bool {
+	f, err := site.fs.Open(name)
 	if err != nil {
 		return false
 	}
@@ -191,18 +229,20 @@ func serveFile(w http.ResponseWriter, r *http.Request, site fs.FS, name string, 
 		body = strings.NewReader(out)
 		h.Set("Cache-Control", "no-cache")
 	default:
-		// HTML and every asset that keeps its name between builds (css, js, fonts, icons, manifest):
-		// revalidated on each use. Without this a CDN or the browser keeps the old file for hours and a
-		// deploy never reaches people. The ETag makes the revalidation a cheap 304.
+		// HTML and every asset that keeps its name between builds (css, js, manifest): revalidated on
+		// each use. Without this a CDN or the browser keeps the old file for hours and a deploy never
+		// reaches people. The ETag makes the revalidation a cheap 304.
 		h.Set("Cache-Control", "no-cache")
-		sum := sha256.New()
-		if _, err := io.Copy(sum, rs); err != nil {
+		if isMedia(name) {
+			// Fonts, wallpapers, images and icons: heavy and rarely replaced, so the browser reuses
+			// them for a week and refreshes in the background.
+			h.Set("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400")
+		}
+		tag, ok := site.etag(name, rs)
+		if !ok {
 			return false
 		}
-		if _, err := rs.Seek(0, io.SeekStart); err != nil {
-			return false
-		}
-		h.Set("ETag", `"`+hex.EncodeToString(sum.Sum(nil))[:32]+`"`)
+		h.Set("ETag", tag)
 	}
 	if status != http.StatusOK {
 		// ServeContent cannot set a custom status: buffer through a wrapper.

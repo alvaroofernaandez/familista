@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -251,6 +252,8 @@ func deployFS() fstest.MapFS {
 		"js/seasons.js":             {Data: []byte("1")},
 		"fonts/Gluten.woff2":        {Data: []byte("f")},
 		"icons/sprite.svg":          {Data: []byte("<svg/>")},
+		"wallpapers/otono.webp":     {Data: []byte("w")},
+		"img/logo.png":              {Data: []byte("i")},
 		"sw.js":                     {Data: []byte("const VERSION = '__REVISION__';")},
 		"_astro/invitar.abc123.css": {Data: []byte("a")},
 	}
@@ -262,7 +265,7 @@ func deployFS() fstest.MapFS {
 // bundles never change and stay immutable.
 func TestPagesAndUnhashedAssetsAreRevalidated(t *testing.T) {
 	h := app.NewHandler(deployFS(), okPing, nil)
-	for _, p := range []string{"/entrar", "/familia/invitar", "/css/components.css", "/js/seasons.js", "/fonts/Gluten.woff2", "/icons/sprite.svg", "/nada"} {
+	for _, p := range []string{"/entrar", "/familia/invitar", "/css/components.css", "/js/seasons.js", "/nada"} {
 		res, _ := get(t, h, p)
 		if cc := res.Header.Get("Cache-Control"); cc != "no-cache" {
 			t.Errorf("%s Cache-Control = %q, want no-cache", p, cc)
@@ -319,5 +322,59 @@ func TestRequestLogDoesNotLeakInviteCodes(t *testing.T) {
 	}
 	if !strings.Contains(out, "/i/") || !strings.Contains(out, "/lista") {
 		t.Errorf("log lost the paths:\n%s", out)
+	}
+}
+
+// Fonts, wallpapers, images and icons are large and rarely change: they are
+// served from cache for a week and revalidated in the background.
+func TestMediaIsCachedForAWeek(t *testing.T) {
+	h := app.NewHandler(deployFS(), okPing, nil)
+	for _, p := range []string{"/fonts/Gluten.woff2", "/wallpapers/otono.webp", "/img/logo.png", "/icons/sprite.svg"} {
+		res, _ := get(t, h, p)
+		if cc := res.Header.Get("Cache-Control"); cc != "public, max-age=604800, stale-while-revalidate=86400" {
+			t.Errorf("%s Cache-Control = %q", p, cc)
+		}
+		if res.Header.Get("ETag") == "" {
+			t.Errorf("%s has no ETag", p)
+		}
+	}
+}
+
+// countingFS counts the Read calls made on the files it opens.
+type countingFS struct {
+	fstest.MapFS
+	reads *int
+}
+
+type countingFile struct {
+	fs.File
+	reads *int
+}
+
+func (c countingFile) Read(p []byte) (int, error) { *c.reads++; return c.File.Read(p) }
+func (c countingFile) Seek(off int64, whence int) (int64, error) {
+	return c.File.(io.Seeker).Seek(off, whence)
+}
+
+func (c countingFS) Open(name string) (fs.File, error) {
+	f, err := c.MapFS.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	return countingFile{f, c.reads}, nil
+}
+
+func TestETagIsComputedOncePerFile(t *testing.T) {
+	var reads int
+	h := app.NewHandler(countingFS{deployFS(), &reads}, okPing, nil)
+	res, _ := get(t, h, "/css/components.css")
+	tag := res.Header.Get("ETag")
+	reads = 0
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/css/components.css", nil)
+	req.Header.Set("If-None-Match", tag)
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotModified || reads != 0 {
+		t.Errorf("revalidation: status %d after %d reads, want 304 without re-hashing", rec.Code, reads)
 	}
 }

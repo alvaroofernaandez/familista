@@ -23,7 +23,7 @@ Skipped on purpose:
 - [x] S4 Invitation email: per-recipient limit so the official sender cannot be used to spam one address.
 - [x] S5 Request log redacts invite codes (`/i/{code}`, `/api/invitaciones/{code}`).
 - [x] S6 `clientIP` resolves the real client behind Cloudflare: when the proxy-appended XFF hop is a Cloudflare range, use `CF-Connecting-IP`.
-- [ ] P1 Static: fonts, wallpapers, img, icons get `max-age` + `stale-while-revalidate`; ETag computed once per file and cached.
+- [x] P1 Static: fonts, wallpapers, img, icons get `max-age` + `stale-while-revalidate`; ETag computed once per file and cached.
 
 ## Frontend (web/) — worktree, merged after
 
