@@ -8,12 +8,27 @@ export type Deseo = {
   enlace: string;
   nota: string;
   precioCents: number | null;
+  ilusion: boolean;
+  ocasion: string;
   preview: Preview | null;
 };
 export type Carta = { perfil: { id: number; nombre: string; editable: boolean }; deseos: Deseo[] };
 /** Deseo id -> reserved by the viewer. Absent = free. Never loaded for owners. */
 export type Reservas = Map<number, boolean>;
-export type DeseoInput = { titulo: string; enlace: string; nota: string; precioCents: number | null };
+export type DeseoInput = {
+  titulo: string;
+  enlace: string;
+  nota: string;
+  precioCents: number | null;
+  ilusion: boolean;
+  ocasion: string;
+};
+
+/** Occasions offered by the add-wish select (the reference's), besides "none". */
+export const OCASIONES = ['Reyes Magos', 'Navidad', 'Cumpleaños'];
+
+/** Where a screen shows a toast after navigating (read once by the carta page). */
+export const TOAST_KEY = 'familista.toast';
 
 /** 1299 -> "12,99 €". */
 export function euros(cents: number): string {

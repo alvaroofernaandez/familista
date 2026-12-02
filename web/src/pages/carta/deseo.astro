@@ -1,0 +1,177 @@
+---
+import App from '../../layouts/App.astro';
+import Alert from '../../components/Alert.astro';
+---
+
+<App title="Añadir deseo · Familista" heading="Añadir deseo" close="/inicio" current="carta" wallpaper="carta">
+  <p class="text-muted" id="loading" hidden>Cargando el deseo…</p>
+
+  <form class="card" id="form" novalidate>
+    <Alert id="error" />
+    <div class="field">
+      <label class="field__label" for="enlace">Enlace de la tienda <small>(opcional)</small></label>
+      <input class="input" id="enlace" name="enlace" type="url" inputmode="url" maxlength="2048" autocomplete="off" placeholder="Pega aquí el enlace" />
+    </div>
+    <div class="link-card" id="preview" hidden>
+      <div class="link-card__media" id="preview-media">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
+      </div>
+      <div class="link-card__body">
+        <span class="link-card__title" id="preview-title"></span>
+        <span class="link-card__site" id="preview-site"></span>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field__label" for="titulo">Nombre del deseo</label>
+      <input class="input" id="titulo" name="titulo" maxlength="120" autocomplete="off" required />
+    </div>
+    <div class="field">
+      <label class="field__label" for="nota">Nota <small>(opcional)</small></label>
+      <textarea class="textarea" id="nota" name="nota" maxlength="1000"></textarea>
+    </div>
+    <div class="field">
+      <label class="field__label" for="precio">Precio aproximado</label>
+      <input class="input num" id="precio" name="precio" inputmode="decimal" maxlength="12" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label class="field__label" for="ocasion">Ocasión</label>
+      <div class="select-wrap">
+        <select class="select" id="ocasion" name="ocasion"></select>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="ilusion" name="ilusion" /><span>Es el que más ilusión me hace</span></label>
+    <button class="btn btn--block" type="submit" id="submit">Guardar deseo</button>
+    <a class="btn btn--ghost btn--block" id="cancel" href="/inicio">Cancelar</a>
+  </form>
+</App>
+
+<script>
+  import { api, showAlert } from '../../scripts/api';
+  import { message } from '../../scripts/familias';
+  import { euros, OCASIONES, parseEuros, TOAST_KEY, type Carta, type Deseo } from '../../scripts/cartas';
+
+  const params = new URLSearchParams(location.search);
+  const perfil = Number(params.get('perfil'));
+  const deseoId = params.get('deseo') ? Number(params.get('deseo')) : null;
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const alert = $('#error');
+  const back = `/carta?perfil=${perfil}`;
+  const enlace = $<HTMLInputElement>('#enlace');
+  const titulo = $<HTMLInputElement>('#titulo');
+  const nota = $<HTMLTextAreaElement>('#nota');
+  const precio = $<HTMLInputElement>('#precio');
+  const ocasion = $<HTMLSelectElement>('#ocasion');
+  const ilusion = $<HTMLInputElement>('#ilusion');
+  const submit = $<HTMLButtonElement>('#submit');
+
+  if (!Number.isInteger(perfil) || perfil <= 0) location.replace('/inicio');
+
+  document.querySelector<HTMLAnchorElement>('.topbar a[aria-label="Cerrar"]')!.href = back;
+  $<HTMLAnchorElement>('#cancel').href = back;
+  if (deseoId) {
+    $('#topbar-title').textContent = 'Editar deseo';
+    document.title = 'Editar deseo · Familista';
+  }
+
+  function fillOcasiones(current: string) {
+    const options = ['', ...OCASIONES, ...(current && !OCASIONES.includes(current) ? [current] : [])];
+    ocasion.replaceChildren(
+      ...options.map((o) => {
+        const opt = document.createElement('option');
+        opt.value = o;
+        opt.textContent = o || 'Sin ocasión';
+        return opt;
+      }),
+    );
+    ocasion.value = current;
+  }
+
+  // The link preview is read by the server when the wish is saved, so before that the card
+  // only shows where the link goes; an existing wish shows the preview it already has.
+  function showPreview(url: string, d?: Deseo) {
+    const box = $('#preview');
+    let host = '';
+    try {
+      host = new URL(url).hostname;
+    } catch {
+      /* not a link yet */
+    }
+    box.hidden = host === '';
+    if (!host) return;
+    $('#preview-title').textContent = d?.preview?.titulo || host;
+    const price = parseEuros(precio.value);
+    const site = d?.preview?.sitio || host;
+    $('#preview-site').textContent = typeof price === 'number' ? `${site} · ${euros(price)}` : site;
+    const media = $('#preview-media');
+    const img = d?.preview?.imagen && url === d.enlace ? d.preview.imagen : '';
+    media.querySelector('img')?.remove();
+    media.querySelector('svg')!.toggleAttribute('hidden', img !== '');
+    if (img) {
+      const i = document.createElement('img');
+      i.src = img;
+      i.alt = '';
+      i.referrerPolicy = 'no-referrer';
+      i.addEventListener('error', () => {
+        i.remove();
+        media.querySelector('svg')!.removeAttribute('hidden');
+      });
+      media.append(i);
+    }
+  }
+
+  let existing: Deseo | undefined;
+  enlace.addEventListener('input', () => showPreview(enlace.value.trim(), existing));
+  precio.addEventListener('input', () => showPreview(enlace.value.trim(), existing));
+
+  async function init() {
+    fillOcasiones('');
+    if (!deseoId) return;
+    $('#loading').hidden = false;
+    $('#form').hidden = true;
+    const r = await api<Carta>('GET', `/api/perfiles/${perfil}/carta`);
+    $('#loading').hidden = true;
+    $('#form').hidden = false;
+    if (!r.ok) {
+      if (r.status === 401) return location.replace('/entrar');
+      return showAlert(alert, message(r.code));
+    }
+    const d = r.data.deseos.find((x) => x.id === deseoId);
+    if (!r.data.perfil.editable || !d) return location.replace(back);
+    existing = d;
+    titulo.value = d.titulo;
+    enlace.value = d.enlace;
+    nota.value = d.nota;
+    precio.value = d.precioCents === null ? '' : euros(d.precioCents);
+    ilusion.checked = d.ilusion;
+    fillOcasiones(d.ocasion);
+    showPreview(d.enlace, d);
+  }
+
+  $('#form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const cents = parseEuros(precio.value);
+    if (titulo.value.trim() === '' || cents === undefined) return showAlert(alert, message('invalid_deseo'));
+    const body = {
+      titulo: titulo.value,
+      enlace: enlace.value.trim(),
+      nota: nota.value,
+      precioCents: cents,
+      ilusion: ilusion.checked,
+      ocasion: ocasion.value,
+    };
+    submit.disabled = true;
+    submit.setAttribute('aria-busy', 'true');
+    const r = deseoId ? await api('PATCH', `/api/deseos/${deseoId}`, body) : await api('POST', `/api/perfiles/${perfil}/deseos`, body);
+    submit.disabled = false;
+    submit.removeAttribute('aria-busy');
+    if (!r.ok) {
+      if (r.status === 401) return location.replace('/entrar');
+      if (r.status === 404) return location.replace(back);
+      return showAlert(alert, message(r.code));
+    }
+    sessionStorage.setItem(TOAST_KEY, 'Deseo guardado.');
+    location.assign(back);
+  });
+
+  init();
+</script>
