@@ -74,4 +74,4 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 
 | ID | Decision | Status |
 |---|---|---|
-| D15 | Frontend is Astro (SSR, Node adapter) with `.astro` components that reuse the brand CSS (`tokens.css`, `components.css`) and markup from `brand/components` unchanged; backend is a Go JSON API (SQLite/libSQL, Clerk, emails D12). Supersedes the frontend part of D11; Node is allowed only in the frontend app. Reservation privacy is enforced in the Go API, never in the frontend | Decided 2026-12-02 |
+| D15 | Frontend is Astro (SSR, Node adapter) with `.astro` components that reuse the brand CSS (`tokens.css`, `components.css`) and markup from `brand/components` unchanged; backend is a Go JSON API (SQLite/libSQL, Clerk, emails D12). Supersedes the frontend part of D11; Node is allowed only in the frontend app. Reservation privacy is enforced in the Go API, never in the frontend | Decided 2026-12-02; SSR/Node part superseded by D16 in `odd/tasks/app.md` (static Astro embedded in the Go binary) |

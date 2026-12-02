@@ -1,0 +1,79 @@
+{
+  "title": "Familista: la app",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · app", "title": "Cartas de deseos en familia, sin estropear la sorpresa", "lede": "Cada persona escribe su carta, la familia reserva regalos en secreto y nadie repite. Esta semana pasa de diseño a app real en tu servidor.", "note": "La promesa: la familia se organiza y quien recibe nunca sabe quién le regala qué."},
+    {"layout": "statement", "eyebrow": "La palabra clave", "title": "Reservar es decir «este lo regalo yo» sin que lo vea el dueño de la carta", "lede": "El resto de la familia ve «reservado»; quien pidió el deseo no ve nada. Todo el plan protege esa regla."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy los regalos de familia se organizan mal", "items": [
+      {"title": "Regalos repetidos", "text": "Dos tías compran el mismo libro porque nadie sabía nada.", "tone": "warn"},
+      {"title": "Sorpresas estropeadas", "text": "Un grupo de WhatsApp donde el homenajeado también está.", "tone": "warn"},
+      {"title": "Fechas olvidadas", "text": "El cumpleaños llega y nadie miró la carta a tiempo.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Cinco pasos, todos desde el móvil", "items": [
+      {"title": "Entras con tu email o con Google", "text": "Sin contraseñas: un enlace o un código de 6 cifras."},
+      {"title": "Creas la familia e invitas", "text": "Un enlace que se comparte por WhatsApp con vista previa bonita."},
+      {"title": "Cada uno escribe su carta", "text": "También perfiles gestionados: niños o abuelos sin email."},
+      {"title": "Los demás reservan en secreto", "text": "El dueño de la carta nunca ve quién ni qué.", "tone": "good"},
+      {"title": "Avisos antes de cada ocasión", "text": "Un correo unos días antes del cumpleaños."}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "El cumpleaños de Lucía", "items": [
+      {"tag": "1 dic", "title": "Marta invita a la familia Ruiz", "text": "Comparte el enlace en el grupo; entran en un minuto."},
+      {"tag": "3 dic", "title": "Lucía escribe su carta", "text": "Cinco deseos con enlace y precio orientativo."},
+      {"tag": "10 dic", "title": "El abuelo reserva la bici", "text": "Lucía sigue viendo su carta igual, sin pistas.", "tone": "good"},
+      {"tag": "13 dic", "title": "Aviso a la familia", "text": "«Faltan 3 días para el cumpleaños de Lucía»."}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se garantiza", "title": "Lo que la app no rompe nunca", "items": [
+      {"title": "La sorpresa", "text": "Ni la app ni un correo revelan una reserva a su destinatario; un test lo vigila."},
+      {"title": "El diseño aprobado", "text": "Mismos estilos, componentes e iconos del kit de marca."},
+      {"title": "Nada técnico en pantalla", "text": "Sin códigos ni errores raros, como fija la marca."},
+      {"title": "Tus datos en tu servidor", "text": "Base de datos en tu VPS, con copia de seguridad cada noche."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se construye", "lede": "Las piezas, cómo hablan entre sí y por qué así."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "Un solo programa lo sirve todo", "items": [
+      {"title": "Web (Astro)", "text": "Páginas generadas una vez al compilar, con los estilos de la marca."},
+      {"title": "Servidor (Go)", "text": "Un binario que sirve la web, la API y guarda los datos.", "tone": "good"},
+      {"title": "Base de datos (SQLite)", "text": "Un archivo en el VPS; sin servidor aparte."},
+      {"title": "Correo (Resend)", "text": "Enlaces de acceso y avisos desde alvarofernandez.dev."}
+    ]},
+    {"layout": "compare", "eyebrow": "Lo más ligero", "title": "De tres servicios a uno", "items": [
+      {"tag": "descartado", "title": "Astro con Node + API en Go", "text": "Dos procesos, dos imágenes, y sumi-panel admite uno por proyecto.", "tone": "muted"},
+      {"tag": "elegido", "title": "Astro estático dentro del binario Go", "text": "Una imagen de unos 20 MB, un puerto, arranque en milisegundos.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "El día a día al programar", "title": "Tres órdenes y ningún secreto para empezar", "items": [
+      {"title": "make dev", "text": "Arranca servidor y web con recarga; los correos salen en la terminal."},
+      {"title": "make test", "text": "Tests de Go con SQLite real y la comprobación de Astro."},
+      {"title": "git push", "text": "El CI prueba, construye la imagen y la publica en GitHub.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué está hecho así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Acceso propio con enlace o código", "Gratis, sin contraseñas, datos en casa", "Clerk"],
+      ["Google con PKCE y verificación de identidad", "Lo más rápido para entrar sin revisión de Google", "Solo email"],
+      ["Turnstile en el formulario", "Frena bots sin molestar a personas", "CAPTCHA o nada"],
+      ["Resend por SMTP, sin SDK", "Cambiar de proveedor es solo configuración", "SDK propio de Resend"],
+      ["Librería estándar de Go y SQL a mano", "Menos dependencias, menos sorpresas", "ORM y generadores"],
+      ["Páginas estáticas + TS pequeño", "Sin framework que mantener", "React o Preact"]
+    ]},
+    {"layout": "table", "eyebrow": "El mapa", "title": "Dónde vive cada cosa", "columns": ["Parte", "Carpeta"], "rows": [
+      ["Web Astro y estilos de marca", "web/"],
+      ["Arranque del servidor", "cmd/familista"],
+      ["Una carpeta por función de la app", "internal/cuentas, familias, listas, reservas, ocasiones, sugerencias"],
+      ["Base de datos y migraciones", "internal/db"],
+      ["Plantillas de correo y envío", "internal/email, internal/mail"],
+      ["Despliegue", "sumi-panel/projects/familista"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Seguridad", "title": "Frenos y límites", "items": [
+      {"title": "Enlaces de un solo uso", "text": "Caducan a los 15 minutos; se guarda solo su huella."},
+      {"title": "Límites por email y por IP", "text": "Y la misma respuesta exista o no la cuenta."},
+      {"title": "Cookie de sesión blindada", "text": "HttpOnly, Secure, SameSite; cerrar sesión en todos lados."},
+      {"title": "Contenedor endurecido", "text": "Solo lectura, sin privilegios, con chequeo de salud."},
+      {"title": "Tests de arquitectura", "text": "Cada función solo importa lo que le toca."}
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Ocho fases; la primera ya deja la app desplegable", "items": [
+      {"title": "A1 Base", "text": "Esqueleto, base de datos, imagen Docker y CI.", "tone": "good"},
+      {"title": "A2–A3 Cuentas y familias", "text": "Entrar, invitar, perfiles gestionados."},
+      {"title": "A4–A5 Cartas y reservas", "text": "Deseos y el secreto, con su test de privacidad."},
+      {"title": "A6–A7 Ocasiones y ajustes", "text": "Avisos por correo y personalización."},
+      {"title": "A8 Lanzamiento", "text": "Landing, legales y primer despliegue (con tu visto bueno)."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar A1: el esqueleto que ya arranca", "lede": "Sin verificar aún: el cliente OAuth de Google lo creas tú en Google Cloud; push y despliegue esperan tu OK."}
+  ]
+}
