@@ -1,0 +1,28 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = 'Listas de deseos en familia, con reservas en secreto.' } = Astro.props;
+---
+
+<!doctype html>
+<html
+  lang="es"
+  data-theme="light"
+  data-accent="tinta"
+  data-text-size="m"
+  data-density="comfortable"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

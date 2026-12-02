@@ -12,3 +12,13 @@
 .DS_Store
 .code-review-graph/
 /brand/manual/shots/
+
+# web (Astro)
+/web/node_modules/
+/web/.astro/
+/web/dist/*
+!/web/dist/.keep
+
+# local
+/bin/
+/data/
