@@ -10,7 +10,6 @@ import Alert from '../components/Alert.astro';
   </a>
   <Alert id="error" />
   <div class="card" id="loading"><p class="text-muted">Cargando tus familias…</p></div>
-  <h2 class="card__title" id="families-title" hidden>Tus familias</h2>
   <ul class="fam-grid" id="families" hidden></ul>
   <h2 class="card__title" id="cartas-title" hidden>Tus cartas</h2>
   <ul class="list" id="cartas-list" hidden></ul>
@@ -90,7 +89,7 @@ import Alert from '../components/Alert.astro';
     body.append(el('span', 'fam-card__title', f.nombre));
     const meta = el('span', 'fam-card__meta');
     const stack = el('span', 'avatar-stack');
-    for (const p of f.personas) stack.append(avatar(p.nombre, p.id, false, 'sm', p));
+    for (const p of f.personas ?? []) stack.append(avatar(p.nombre, p.id, false, 'sm', p));
     meta.append(stack, el('span', 'fam-card__count', people(f.miembros)));
     if (f.rol === 'admin') meta.append(badge('La administras', undefined, 'accent'));
     body.append(meta);
@@ -129,7 +128,6 @@ import Alert from '../components/Alert.astro';
     document.querySelector<HTMLElement>('#empty')!.hidden = families.length > 0;
     document.querySelector<HTMLElement>('#new')!.hidden = families.length === 0;
     list.hidden = families.length === 0;
-    document.querySelector<HTMLElement>('#families-title')!.hidden = families.length === 0;
     for (const f of families) {
       const item = el('li');
       item.append(familyCard(f));
