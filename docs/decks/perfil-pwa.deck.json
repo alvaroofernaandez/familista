@@ -1,0 +1,65 @@
+{
+  "title": "Perfiles, portada, decoraciones y app instalable",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · perfil y PWA", "title": "Cada persona con su cara, cada familia con su foto", "lede": "Foto de perfil y detalles que ayudan a acertar con el regalo, portada de la familia, una decoración propia en cada pantalla y Familista instalada en el móvil como una app.", "note": "Qué cambia para la familia, no cómo se construye."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy todo se parece y nadie tiene cara", "items": [
+      {"title": "Solo iniciales", "text": "Las personas se distinguen por una letra y un color fijo.", "tone": "warn"},
+      {"title": "Regalar a ciegas", "text": "Nadie sabe la talla ni lo que no le gusta a cada uno.", "tone": "warn"},
+      {"title": "Hay que abrir el navegador", "text": "Familista no está en la pantalla de inicio del móvil.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Lo que llega", "title": "Cuatro mejoras visibles", "items": [
+      {"title": "Mi perfil", "text": "Foto, frase, cumpleaños, tallas, «Me encanta» y «Mejor no me regales», color."},
+      {"title": "Portada de la familia", "text": "La pone quien administra; se ve en la familia y en Inicio."},
+      {"title": "Decoración por pantalla", "text": "Fondos dibujados nuevos para Familia, Perfil, Sugerencias y Ocasiones."},
+      {"title": "App instalable", "text": "Aviso de instalar desde la primera visita en el móvil.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Pilar entra por primera vez", "items": [
+      {"tag": "18:00", "title": "Abre el enlace en su Android", "text": "Abajo aparece «Instala Familista» con un botón."},
+      {"tag": "18:01", "title": "La instala", "text": "Ya tiene el icono junto a sus otras apps.", "tone": "good"},
+      {"tag": "18:05", "title": "Completa su perfil", "text": "Sube una foto, talla M y «Mejor no me regales: colonias»."},
+      {"tag": "20:30", "title": "Javier mira su carta", "text": "Ve la foto y la talla de Pilar antes de reservar."}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se respeta", "title": "Privacidad y sencillez se mantienen", "items": [
+      {"title": "Solo tu familia ve tu perfil", "text": "Nadie de fuera, ni con el enlace de invitación."},
+      {"title": "Todo es opcional", "text": "Sin foto se ve la inicial, como ahora."},
+      {"title": "Una sola copia de seguridad", "text": "Las fotos viven en la misma base de datos."},
+      {"title": "Las reservas siguen ocultas", "text": "La app instalada no guarda datos personales en caché."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se construye", "lede": "Las piezas, cómo se conectan y por qué."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "La foto va del móvil a la base de datos ya reducida", "items": [
+      {"title": "Recortador", "text": "El navegador reduce la foto a WebP antes de subirla."},
+      {"title": "Guardián de fotos", "text": "El servidor comprueba tamaño, tipo y permiso.", "tone": "good"},
+      {"title": "Tabla de fotos", "text": "La imagen se guarda dentro de SQLite."},
+      {"title": "Servidor de fotos", "text": "Entrega la imagen con caché larga por versión."}
+    ]},
+    {"layout": "tree", "eyebrow": "Cómo decide el aviso", "title": "Cuándo sale «Instala Familista»", "items": [
+      {"title": "¿Ya está instalada?", "tag": "No sale nunca", "tone": "muted"},
+      {"title": "¿Android o Chrome?", "tag": "Botón Instalar del sistema", "tone": "good"},
+      {"title": "¿iPhone?", "tag": "Pasos: Compartir → Añadir a inicio"},
+      {"title": "¿Lo cerró en esta visita?", "tag": "Vuelve en la siguiente", "tone": "warn"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Fotos dentro de SQLite", "Un solo archivo que copiar; el despliegue no cambia", "Carpeta en disco con volumen aparte"],
+      ["Reducir en el móvil", "Sube rápido y la base crece poco (≤400 KB)", "Subir el original y reducir en el servidor"],
+      ["Portada solo para administradores", "La foto de la familia es de todos", "Que cualquiera la cambie"],
+      ["En iPhone, pasos explicados", "Safari no deja mostrar el aviso del sistema", "No avisar en iPhone"],
+      ["No cachear la API", "Hay datos personales y reservas", "App que funcione entera sin conexión"]
+    ]},
+    {"layout": "table", "eyebrow": "Dónde vive", "title": "Mapa del cambio", "columns": ["Parte", "Dónde"], "rows": [
+      ["Tablas y columnas nuevas", "internal/db/migrations/0011"],
+      ["Fotos y perfil (API)", "internal/cuentas, internal/familias"],
+      ["Pantalla Mi perfil", "web/src/pages/perfil"],
+      ["Fondos nuevos", "brand/tools/cmd/wallpapers → web/static/wallpapers"],
+      ["App instalable", "web/static/sw.js, site.webmanifest, aviso en App.astro"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Seis pasos, del servidor a la revisión", "items": [
+      {"title": "P-1 Servidor", "text": "Fotos, perfil y portada, con tests primero.", "tone": "warn"},
+      {"title": "P-2 Mi perfil", "text": "Pantalla y avatares en toda la app."},
+      {"title": "P-3 Portada", "text": "Subir y mostrar la foto de la familia."},
+      {"title": "P-4 y P-5", "text": "Fondos nuevos y app instalable, en paralelo."},
+      {"title": "P-6 Revisión", "text": "Capturas en móvil y escritorio, claro y oscuro.", "tone": "good"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por el servidor", "lede": "P-1 desbloquea el perfil y la portada; fondos e instalación van a la vez."}
+  ]
+}
