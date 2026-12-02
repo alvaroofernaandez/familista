@@ -2,6 +2,7 @@
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 import PhotoCrop from '../../components/PhotoCrop.astro';
+import BirthdaySheet from '../../components/BirthdaySheet.astro';
 
 const colors: [value: string, label: string][] = [
   ['', 'Automático'],
@@ -12,7 +13,6 @@ const colors: [value: string, label: string][] = [
   ['ciruela', 'Ciruela'],
   ['arena', 'Arena'],
 ];
-const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 ---
 
 <App title="Mi perfil · Familista" heading="Mi perfil" close="/inicio" wallpaper="perfil">
@@ -98,29 +98,13 @@ const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 
     <div class="card">
       <h2 class="card__title">Para acertar con el regalo</h2>
-      <fieldset class="field" style="border:0;padding:0;margin:0">
-        <legend class="field__label">Cumpleaños <small>(el año es opcional)</small></legend>
-        <div class="field-row">
-          <div class="field">
-            <label class="field__label" for="cumple-dia"><small>Día</small></label>
-            <input class="input" id="cumple-dia" type="number" inputmode="numeric" min="1" max="31" autocomplete="off" />
-          </div>
-          <div class="field">
-            <label class="field__label" for="cumple-mes"><small>Mes</small></label>
-            <div class="select-wrap">
-              <select class="select" id="cumple-mes">
-                <option value="">—</option>
-                {months.map((m, i) => <option value={i + 1}>{m}</option>)}
-              </select>
-            </div>
-          </div>
-          <div class="field">
-            <label class="field__label" for="cumple-anio"><small>Año</small></label>
-            <input class="input" id="cumple-anio" type="number" inputmode="numeric" min="1900" autocomplete="off" />
-          </div>
-        </div>
+      <div class="field">
+        <span class="field__label" id="cumple-label">Cumpleaños <small>(el año es opcional)</small></span>
+        <button class="input date-field" type="button" id="cumple" aria-haspopup="dialog" aria-labelledby="cumple-label cumple-value" aria-describedby="cumple-error">
+          <span class="date-field__value" id="cumple-value">Elige el día</span>
+        </button>
         <span class="field__error" id="cumple-error" hidden>Esa fecha no existe. Revisa el día y el mes.</span>
-      </fieldset>
+      </div>
       <div class="field-row">
         <div class="field">
           <label class="field__label" for="talla-ropa">Talla de ropa</label>
@@ -164,14 +148,17 @@ const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
   </form>
 
   <PhotoCrop />
+  <BirthdaySheet />
 </App>
 
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
   import { avatar, el, message, type Perfil } from '../../scripts/familias';
   import { AVATAR_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
-  import { fotoId, joinItems, maxDay, splitItems } from '../../lib/foto';
+  import { fotoId, joinItems, splitItems } from '../../lib/foto';
   import { showToast } from '../../scripts/toast';
+  import { pickBirthday } from '../../scripts/birthday';
+  import { validBirthday } from '../../lib/calendar';
 
   type Cumple = { dia: number; mes: number; anio: number | null };
   type Profile = {
@@ -270,9 +257,8 @@ const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
     fotoRef = fotoId(p.foto);
     input('nombre').value = p.nombre;
     input('frase').value = p.frase;
-    input('cumple-dia').value = p.cumple ? String(p.cumple.dia) : '';
-    $<HTMLSelectElement>('#cumple-mes').value = p.cumple ? String(p.cumple.mes) : '';
-    input('cumple-anio').value = p.cumple?.anio ? String(p.cumple.anio) : '';
+    birthday = p.cumple;
+    showBirthday();
     input('talla-ropa').value = p.tallaRopa;
     input('talla-calzado').value = p.tallaCalzado;
     $<HTMLTextAreaElement>('#encanta').value = joinItems(p.meEncanta);
@@ -282,19 +268,27 @@ const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
     show('#form');
   }
 
-  /** The birthday fields as the API takes them; undefined when they do not make a date. */
-  function readBirthday(): Cumple | null | undefined {
-    const dia = input('cumple-dia').value.trim();
-    const mes = $<HTMLSelectElement>('#cumple-mes').value;
-    const anio = input('cumple-anio').value.trim();
-    if (!dia && !mes && !anio) return null;
-    const d = Number(dia);
-    const m = Number(mes);
-    const y = anio ? Number(anio) : undefined;
-    if (!mes || !Number.isInteger(d) || d < 1 || d > maxDay(m, y)) return undefined;
-    if (y !== undefined && (!Number.isInteger(y) || y < 1900 || y > new Date().getFullYear())) return undefined;
-    return { dia: d, mes: m, anio: y ?? null };
+  // Birthday, chosen in the calendar sheet (scripts/birthday.ts).
+  let birthday: Cumple | null = null;
+
+  function showBirthday() {
+    $('#cumple-value').textContent = birthday ? birthdayText(birthday) : 'Elige el día';
+    $('#cumple').toggleAttribute('data-empty', !birthday);
   }
+
+  /** The birthday as the API takes it; undefined when it does not make a date. */
+  function readBirthday(): Cumple | null | undefined {
+    if (!birthday) return null;
+    return validBirthday(birthday, 1900, new Date().getFullYear()) ? birthday : undefined;
+  }
+
+  $('#cumple').addEventListener('click', async () => {
+    const picked = await pickBirthday(birthday, $('#cumple'));
+    if (picked === undefined) return;
+    birthday = picked;
+    $('#cumple-error').hidden = true;
+    showBirthday();
+  });
 
   async function pickPhoto(file: File) {
     showAlert(alert, '');
@@ -324,7 +318,7 @@ const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
     input('nombre').removeAttribute('aria-invalid');
     const cumple = readBirthday();
     $('#cumple-error').hidden = cumple !== undefined;
-    if (cumple === undefined) return input('cumple-dia').focus();
+    if (cumple === undefined) return $('#cumple').focus();
 
     const done = busy($<HTMLButtonElement>('#save'), 'Guardando…');
     try {

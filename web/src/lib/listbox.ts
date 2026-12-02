@@ -10,6 +10,8 @@ const PAGE = 10;
 /** Distance from the viewport edge and from the field, in px. */
 const MARGIN = 8;
 const GAP = 6;
+/** Below wins while it has room for this much list (about four options): no jumping for a few px. */
+const COMFORT = 200;
 
 const printable = (key: string) => key.length === 1 && key !== ' ';
 
@@ -87,11 +89,11 @@ export function typeahead(labels: string[], disabled: boolean[], current: number
 /**
  * Where the list opens for a field spanning `top`..`bottom` when the usable part of the viewport
  * runs from `minY` to `maxY` (a sticky tab bar shortens it) and the list wants `wanted` px:
- * below if it fits (or below has the most room), else above, never taller than that side allows.
+ * below while it fits or still has comfortable room, else the roomier side, never taller than that side allows.
  */
 export function placement(top: number, bottom: number, minY: number, maxY: number, wanted: number): { above: boolean; maxHeight: number } {
   const below = maxY - bottom - MARGIN - GAP;
   const above = top - minY - MARGIN - GAP;
-  const flip = wanted > below && above > below;
+  const flip = below < Math.min(wanted, COMFORT) && above > below;
   return { above: flip, maxHeight: Math.max(0, Math.min(wanted, flip ? above : below)) };
 }

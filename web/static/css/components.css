@@ -187,6 +187,65 @@
   .date-wrap:has(.input:disabled)::after { color: var(--ink-muted); transform: none; }
 }
 
+/* Date field that opens our own calendar (the birthday on perfil). */
+.date-field { position: relative; display: flex; align-items: center; text-align: start; cursor: pointer; padding-inline-end: var(--space-10); }
+.date-field[data-empty] .date-field__value { color: var(--input-placeholder); }
+.date-field::after {
+  content: ""; position: absolute; inset-inline-end: var(--space-3); top: 50%; width: 22px; height: 22px; margin-top: -11px;
+  background: currentColor; color: var(--ink); pointer-events: none;
+  -webkit-mask: url("../icons/ocasion.svg") center / contain no-repeat;
+          mask: url("../icons/ocasion.svg") center / contain no-repeat;
+  transition: transform var(--dur-base) var(--ease-pop);
+}
+.date-field:hover::after { transform: rotate(-8deg) scale(1.08); }
+
+/* Bottom sheet: slides up from the bottom edge over a fading backdrop; drag it down to dismiss. */
+.sheet {
+  position: fixed; inset: auto 0 0 0; margin: 0 auto; width: min(30rem, 100%); max-width: 100%; max-height: calc(100dvh - var(--space-6));
+  padding: var(--space-2) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px)); overflow: visible;
+  border: var(--border-width-base) solid var(--border-strong); border-block-end: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-lg); touch-action: pan-x;
+}
+.sheet[open] { animation: sheet-in var(--dur-slow) var(--ease-out) backwards; }
+.sheet[data-closing] { animation: sheet-out var(--dur-base) var(--ease-in-out) forwards; }
+.sheet::backdrop { background: var(--overlay); animation: fade-in var(--dur-slow) var(--ease-out) both; }
+.sheet[data-closing]::backdrop { animation: fade-out var(--dur-base) var(--ease-in-out) forwards; }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+.sheet__grip { width: 48px; height: 5px; margin: var(--space-1) auto var(--space-2); border-radius: var(--radius-full); background: var(--border-strong); cursor: grab; }
+.sheet__grip::before { content: ""; display: block; height: 28px; margin-top: -12px; }
+.sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); cursor: grab; touch-action: none; }
+.sheet__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--fs-h3); line-height: var(--leading-snug); }
+.sheet__actions { display: flex; justify-content: center; margin-top: var(--space-2); }
+
+/* Month calendar inside the sheet. */
+.cal { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-2); }
+.cal__bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.cal__nav { display: flex; align-items: center; gap: var(--space-1); }
+.cal__month {
+  min-width: 9.5rem; text-align: center; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--fs-h4); line-height: 1.2;
+}
+.cal__month::first-letter { text-transform: uppercase; }
+.cal__year { width: 8.5rem; }
+.cal__grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-inline: -3px; width: calc(100% + 6px); }
+.cal__grid th { height: 28px; font-size: var(--fs-xs); font-weight: var(--weight-semibold); color: var(--ink-muted); text-align: center; }
+.cal__grid tbody tr { animation: cal-in var(--dur-base) var(--ease-out) backwards; }
+@keyframes cal-in { from { opacity: 0; transform: translateY(6px); } }
+.cal__day {
+  height: var(--tap); padding: 0; text-align: center; border-radius: var(--radius-md); cursor: pointer;
+  font-weight: var(--weight-medium); font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.cal__day:hover { background: var(--accent-soft); color: var(--accent-soft-fg); }
+.cal__day:active { transform: scale(0.92); }
+.cal__day:focus-visible { outline-offset: 0; animation: ring-grow var(--dur-base) var(--ease-out); }
+.cal__day[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--border-strong); }
+.cal__day[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); font-weight: var(--weight-bold); box-shadow: var(--shadow-sm); animation: day-pop var(--dur-base) var(--ease-pop); }
+@keyframes day-pop { from { transform: scale(0.8); } }
+.cal__hint[hidden] { display: none; }
+
 /* Number: no spinner arrows; the keyboard (inputmode) and arrow keys do the job. */
 .input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .input[type="number"]::-webkit-inner-spin-button, .input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -623,7 +682,10 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
   .select-list { border: 2px solid CanvasText; }
   .select-option.is-active { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .select-option[aria-disabled="true"], .select-combo[aria-disabled="true"] { color: GrayText; }
-  .select-wrap::after, .date-wrap::after { forced-color-adjust: none; background: CanvasText; }
+  .select-wrap::after, .date-wrap::after, .date-field::after { forced-color-adjust: none; background: CanvasText; }
+  .sheet { border: 2px solid CanvasText; }
+  .cal__day[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .cal__day[aria-current="date"] { border: 2px solid CanvasText; }
   .crop__range, .crop__range::-webkit-slider-thumb { -webkit-appearance: auto; appearance: auto; }
 }
 

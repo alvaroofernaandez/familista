@@ -1,0 +1,50 @@
+---
+// Birthday picker: a bottom sheet with a month grid and a year chooser ("Sin año" keeps the
+// year optional). Driven by pickBirthday() in scripts/birthday.ts; the year <select> becomes
+// the custom select of scripts/select.ts.
+const weekdays: [short: string, long: string][] = [
+  ['L', 'lunes'], ['M', 'martes'], ['X', 'miércoles'], ['J', 'jueves'], ['V', 'viernes'], ['S', 'sábado'], ['D', 'domingo'],
+];
+---
+
+<dialog class="sheet" id="cumple-sheet" aria-labelledby="cumple-sheet-title">
+  <div class="sheet__grip" data-drag aria-hidden="true"></div>
+  <div class="sheet__head" data-drag>
+    <h2 class="sheet__title" id="cumple-sheet-title">Tu cumpleaños</h2>
+    <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Cerrar">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg>
+    </button>
+  </div>
+
+  <div class="cal">
+    <div class="cal__bar">
+      <div class="cal__nav">
+        <button class="btn btn--secondary btn--icon" type="button" id="cal-prev" aria-label="Mes anterior">
+          <svg class="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M14.6 5.4c-1 1.1-4.6 5.1-5.3 6.5.8 1.4 4.3 5 5.3 6.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </button>
+        <p class="cal__month" id="cal-month" aria-live="polite"></p>
+        <button class="btn btn--secondary btn--icon" type="button" id="cal-next" aria-label="Mes siguiente">
+          <svg class="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9.4 5.4c1 1.1 4.6 5.1 5.3 6.5-.8 1.4-4.3 5-5.3 6.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </button>
+      </div>
+      <div class="field cal__year">
+        <label class="field__label" for="cal-year">Año</label>
+        <div class="select-wrap">
+          <select class="select" id="cal-year"><option value="">Sin año</option></select>
+        </div>
+      </div>
+    </div>
+
+    <table class="cal__grid" role="grid" aria-labelledby="cal-month">
+      <thead id="cal-weekdays">
+        <tr>{weekdays.map(([s, l]) => <th scope="col" abbr={l}><span aria-hidden="true">{s}</span><span class="sr-only">{l}</span></th>)}</tr>
+      </thead>
+      <tbody id="cal-days"></tbody>
+    </table>
+    <p class="cal__hint text-small text-muted" id="cal-hint">Sin año, febrero llega al 29.</p>
+  </div>
+
+  <div class="sheet__actions">
+    <button class="btn btn--ghost" type="button" id="cal-clear">Quitar la fecha</button>
+  </div>
+</dialog>

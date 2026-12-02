@@ -83,7 +83,9 @@ test('placement opens below when it fits and flips above when it does not', () =
 test('placement keeps clear of a bar stuck to the top or bottom of the viewport', () => {
   // A 100 px tab bar at the bottom (usable area ends at 700): flip above.
   assert.deepEqual(placement(560, 604, 0, 700, 300), { above: true, maxHeight: 300 });
-  assert.deepEqual(placement(400, 444, 0, 700, 300), { above: true, maxHeight: 300 });
+  // Room for a comfortable list (200 px) below: stay below, a little shorter, rather than jump.
+  assert.deepEqual(placement(400, 444, 0, 700, 300), { above: false, maxHeight: 242 });
+  assert.deepEqual(placement(510, 554, 0, 900, 340), { above: false, maxHeight: 332 });
   // Usable area starts at 250: little room above, stay below.
   assert.deepEqual(placement(300, 344, 250, 800, 600), { above: false, maxHeight: 442 });
 });
