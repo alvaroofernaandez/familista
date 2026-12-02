@@ -261,3 +261,7 @@ html, body { overflow-x: clip; }
 [data-wp-theme="boda"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-boda) !important; --wallpaper-pos: center top !important; }
 [data-wp-theme="bebe"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-bebe) !important; --wallpaper-pos: center top !important; }
 [data-wp-theme="amigo-invisible"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-amigo-invisible) !important; --wallpaper-pos: center top !important; }
+
+/* viewport-fit=cover: keep content out of the notch and rounded corners. */
+body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+.brandbar { padding-block-start: calc(var(--space-3) + env(safe-area-inset-top, 0px)); }

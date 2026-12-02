@@ -6,8 +6,8 @@
 //    that includes the /api/ocasiones/{id}/directo event stream, which must never be cached or buffered.
 //  - Precached on install: the static HTML shells (they hold no personal data, the data comes
 //    from /api after load), the offline page and the CSS, fonts, scripts, icons and sprite they use.
-//  - Navigations: network first; a good answer refreshes the cache, a failure falls back to the
-//    cached page (the query string is ignored: /carta?perfil=3 is the same static page) and then to /sin-conexion.
+//  - Navigations: network first; a good answer refreshes the cache, a failure or an answer that takes
+//    over 3.5 s falls back to the cached page (the network answer still refreshes the cache) (the query string is ignored: /carta?perfil=3 is the same static page) and then to /sin-conexion.
 //  - Static assets (css, js, fonts, images, icons): stale-while-revalidate.
 // The server replaces __REVISION__ with the build revision when it serves this file, so every deploy installs a new worker and drops the old caches on activate.
 const VERSION = '__REVISION__';
@@ -18,7 +18,7 @@ const CORE = [
   '/css/tokens.css', '/css/components.css', '/css/layout.css', '/js/preferences.js', '/js/seasons.js',
   '/icons/sprite.svg', '/img/horizontal.svg', '/img/horizontal-reversed.svg',
   '/img/sin-conexion.svg', '/img/sin-conexion-dark.svg',
-  '/fonts/AtkinsonHyperlegibleNext.woff2', '/fonts/SchibstedGrotesk.woff2', '/fonts/Gluten.woff2',
+  '/fonts/AtkinsonHyperlegibleNext.woff2', '/fonts/SchibstedGrotesk.woff2',
   '/favicon.svg', '/icon-192.png', '/site.webmanifest',
 ];
 
@@ -76,15 +76,28 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function navigate(request, url) {
+const NAV_TIMEOUT_MS = 3500;
+
+async function navigate(event, request, url) {
   const cache = await caches.open(CACHE);
-  try {
-    const res = await fetch(request);
+  const network = fetch(request).then(async (res) => {
     if (res.ok && !res.redirected) await put(cache, pageKey(url), res);
     return res;
+  });
+  const fallback = async () =>
+    (await cache.match(pageKey(url))) || (await cache.match(pageKey(new URL(OFFLINE, url.origin)))) || Response.error();
+  const slow = new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT_MS, null));
+  try {
+    const res = await Promise.race([network, slow]);
+    if (res) return res;
   } catch (_) {
-    return (await cache.match(pageKey(url))) || (await cache.match(pageKey(new URL(OFFLINE, url.origin)))) || Response.error();
+    return fallback();
   }
+  // Too slow: show the cached page now, if there is one, and let the network answer refresh the cache.
+  const cached = await cache.match(pageKey(url));
+  if (!cached) return network.catch(fallback);
+  event.waitUntil(network.catch(() => {}));
+  return cached;
 }
 
 async function revalidate(request) {
@@ -105,7 +118,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (!cacheable(url)) return;
   if (request.mode === 'navigate') {
-    event.respondWith(navigate(request, url));
+    event.respondWith(navigate(event, request, url));
   } else if (['style', 'script', 'font', 'image', 'manifest'].includes(request.destination)) {
     event.respondWith(revalidate(request));
   }
