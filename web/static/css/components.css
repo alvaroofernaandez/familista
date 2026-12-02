@@ -310,6 +310,8 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 .wish__price { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .wish__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .wish__tools { display: flex; flex: none; margin-block: calc(var(--space-2) * -1); margin-inline-end: calc(var(--space-2) * -1); }
+/* Four tools in a row squeeze the title on phones: stack them two by two. */
+@media (max-width: 30rem) { .wish__tools:has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); } }
 
 /* Reservation states. Only rendered in the family view: the holder's markup never contains
    .wish__reservation or data-reservation. */

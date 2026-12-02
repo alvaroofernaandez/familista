@@ -213,7 +213,20 @@ import Confirm from '../../components/Confirm.astro';
       del.setAttribute('aria-label', 'Quitar deseo');
       del.append(icon('borrar'));
       del.addEventListener('click', () => remove(d));
-      tools.append(edit, del);
+      const index = carta.deseos.indexOf(d);
+      const up = el('button', 'btn btn--ghost btn--icon');
+      up.type = 'button';
+      up.setAttribute('aria-label', `Subir ${d.titulo}`);
+      up.disabled = index === 0;
+      up.append(icon('subir'));
+      up.addEventListener('click', () => move(index, -1, up));
+      const down = el('button', 'btn btn--ghost btn--icon');
+      down.type = 'button';
+      down.setAttribute('aria-label', `Bajar ${d.titulo}`);
+      down.disabled = index === carta.deseos.length - 1;
+      down.append(icon('bajar'));
+      down.addEventListener('click', () => move(index, 1, down));
+      tools.append(up, down, edit, del);
       head.append(tools);
     }
     article.append(head);
@@ -282,6 +295,21 @@ import Confirm from '../../components/Confirm.astro';
     if (!r.ok && r.status !== 404) return fail(r.code, r.status);
     await load();
     showToast('Reserva cancelada.', { kind: 'info', icon: 'exito' });
+  }
+
+  async function move(index: number, by: number, b: HTMLButtonElement) {
+    const ids = carta.deseos.map((d) => d.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(index + by, 0, moved);
+    b.disabled = true;
+    const r = await api('PUT', `/api/perfiles/${perfil}/deseos/orden`, { ids });
+    if (!r.ok) {
+      b.disabled = false;
+      return fail(r.code, r.status);
+    }
+    await load();
+    // Keep focus on the same control so keyboard users can keep moving the wish.
+    document.querySelector<HTMLButtonElement>(`[aria-label="${b.getAttribute('aria-label')}"]:not([disabled])`)?.focus();
   }
 
   async function remove(d: Deseo) {
