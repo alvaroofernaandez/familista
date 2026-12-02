@@ -51,3 +51,15 @@ Each task is one commit; the plan and its deck are the first commit.
 ## Not verifiable here
 
 Real iPhone HEIC capture, and a real mail client rendering the inline logo.
+
+## Follow-ups after the e625bd3 build
+
+- [ ] G1 /familia/personas: "Invitar" is the primary (filled navy) button.
+- [ ] G2 Deploys must reach installed users: find why preprod shows a stale
+  /familia/invitar (service worker and Cache-Control), fix HTML freshness,
+  non-hashed assets and SW cache keyed by revision; Go tests for the headers.
+- [ ] G3 The wallpaper never adds scroll: measure every screen at 393x852,
+  375x667 and 430x932 with and without tab bar and install banner; make the art
+  a fixed clipped layer behind the content.
+- [ ] G4 Taller family covers: 1600x900 crop and taller display boxes, existing
+  1600x600 covers still fine with object-fit: cover.
