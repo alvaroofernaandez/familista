@@ -35,7 +35,7 @@ Docker image, CI, sumi-panel project. Out of scope: native apps, payments, AI fe
 - [x] A1 Base: Astro project in `web/` (static, `publicDir: static`), `web/embed.go`; `cmd/familista` server with `/health`, embedded site, `internal/db` migrations runner; `internal/app` config from env; Makefile; `.env.example`; Dockerfile (multi-stage, distroless, non-root 10001); CI workflow (test, build, push `sha-<7>` to ghcr); architecture + hygiene tests; smoke test. RED first: migrations runner and health smoke.
 - [x] A2 Accounts: magic link + code, sessions, Turnstile, rate limits, Google sign-in, `internal/mail` (SMTP + dev logger), sign-in / check-email / settings session pages. RED first: token single use and expiry, no account enumeration, rate limit.
 - [x] A3 Families and invites: create family, members, managed perfiles, invite link with OG meta, join page, admin roles, leave/remove. RED first: invite expiry/revocation, non-member gets 404.
-- [ ] A4 Cartas and deseos: CRUD, ordering, link preview card (server fetch of title/image with timeouts and size cap). RED first: only owner/manager edits.
+- [x] A4 Cartas and deseos: CRUD, ordering, link preview card (server fetch of title/image with timeouts and size cap). RED first: only owner/manager edits.
 - [ ] A5 Reservations: reserve, release, holder vs family views, emails (confirmation, reserved wish removed). RED first: the privacy test across API and email.
 - [ ] A6 Occasions and reminders: dates, daily in-process scheduler, reminder emails, idempotent per day. RED first: reminder sent once.
 - [x] A7 Settings and suggestions: personalisation (D6) persisted per cuenta, sign out everywhere, delete account, suggestions with email.
