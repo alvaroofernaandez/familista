@@ -1,6 +1,8 @@
 ---
 // Standalone card screens (sign-in, invitation) on a wallpaper, like the reference
 // "Crear cuenta" and "Unirse" frames: the card sits in the safe zone, opaque.
+// Sign-in (wallpaper "acceso") uses the deep ink ground with the night art in every theme,
+// so the light card stands out, and a large logo above the card instead of inside it.
 import Base from './Base.astro';
 import { wallpaperStyle, type Wallpaper } from '../lib/wallpapers';
 
@@ -8,19 +10,24 @@ interface Props {
   title: string;
   description?: string;
   wallpaper?: Wallpaper;
-  /** Show the Familista logo row at the top of the card (sign-in screens). */
+  /** Show the Familista logo (sign-in screens). */
   logo?: boolean;
   /** Extra classes for the card (e.g. centred content). */
   cardStyle?: string;
 }
 const { title, description, wallpaper = 'acceso', logo = true, cardStyle } = Astro.props;
+const brand = wallpaper === 'acceso';
+const style = wallpaperStyle(wallpaper) + (brand ? ';--wallpaper:var(--wp-acceso-brand)' : '');
 ---
 
 <Base title={title} description={description}>
-  <div class="wp-page wallpaper" style={wallpaperStyle(wallpaper)}>
+  <div class:list={['wp-page wallpaper', { 'wp-page--brand': brand }]} style={style}>
     <main class="wp-body">
+      {logo && brand && (
+        <img class="auth-logo" src="/img/horizontal-reversed.svg" alt="Familista" />
+      )}
       <div class="card" style={cardStyle}>
-        {logo && (
+        {logo && !brand && (
           <div class="row" style="justify-content:center">
             <img class="ill-light" src="/img/horizontal.svg" alt="Familista" style="height:36px" />
             <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="Familista" style="height:36px" />

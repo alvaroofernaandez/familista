@@ -149,3 +149,11 @@
 @media (max-width: 30rem) {
   .topbar__title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 }
+
+/* Sign-in: deep ink ground with the night art in every theme, so the card contrasts; logo above, centred. */
+:root { --wp-acceso-brand: url("/wallpapers/acceso-dark-desktop.svg"); }
+@media (max-aspect-ratio: 4/5) { :root { --wp-acceso-brand: url("/wallpapers/acceso-dark-mobile.svg"); } }
+[data-contrast="more"] { --wp-acceso-brand: none; }
+.wp-page--brand { background-color: var(--tinta-950); }
+.wp-page--brand > .wp-body { justify-content: center; padding-top: var(--space-6); }
+.auth-logo { align-self: center; width: min(16rem, 70%); height: auto; margin: 0 0 var(--space-4); }
