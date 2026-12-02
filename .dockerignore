@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+bin
+data
+brand
+odd
+docs
+**/node_modules
+web/dist
+web/.astro
+*.sqlite*
+*.db*
