@@ -21,6 +21,7 @@ const (
 	KindSuggestionShipped    Kind = "suggestion_shipped"
 	KindVerificationCode     Kind = "verification_code"
 	KindMagicLink            Kind = "magic_link"
+	KindAccountDeleted       Kind = "account_deleted"
 )
 
 // Message is a fully rendered email.
@@ -105,6 +106,11 @@ type SuggestionShipped struct {
 	AppURL          string
 }
 
+// AccountDeleted says goodbye to a person whose account was just deleted.
+type AccountDeleted struct {
+	Name string
+}
+
 // VerificationCode carries the code to confirm an email address.
 type VerificationCode struct {
 	Code    string
@@ -128,13 +134,14 @@ func (SuggestionReceived) Kind() Kind      { return KindSuggestionReceived }
 func (SuggestionShipped) Kind() Kind       { return KindSuggestionShipped }
 func (VerificationCode) Kind() Kind        { return KindVerificationCode }
 func (MagicLink) Kind() Kind               { return KindMagicLink }
+func (AccountDeleted) Kind() Kind          { return KindAccountDeleted }
 
 // Kinds lists every template.
 func Kinds() []Kind {
 	return []Kind{
 		KindWelcome, KindFamilyInvite, KindMemberJoined, KindReservationConfirmed,
 		KindReservedWishRemoved, KindOccasionReminder, KindSuggestionReceived,
-		KindSuggestionShipped, KindVerificationCode, KindMagicLink,
+		KindSuggestionShipped, KindVerificationCode, KindMagicLink, KindAccountDeleted,
 	}
 }
 

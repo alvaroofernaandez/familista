@@ -19,6 +19,7 @@ func Samples() map[Kind]Data {
 		KindSuggestionReceived:  SuggestionReceived{Name: "Lucía", SuggestionTitle: "Poder añadir fotos a los deseos"},
 		KindSuggestionShipped:   SuggestionShipped{Name: "Lucía", SuggestionTitle: "Poder añadir fotos a los deseos", AppURL: "https://familista.app"},
 		KindVerificationCode:    VerificationCode{Code: "482913", Minutes: 10},
+		KindAccountDeleted:      AccountDeleted{Name: "Lucía"},
 		KindMagicLink:           MagicLink{EntryURL: "https://familista.app/entrar/enlace?t=abc", Code: "482913", Minutes: 15},
 	}
 }

@@ -29,6 +29,7 @@ func fixtures() map[Kind]Data {
 		KindSuggestionReceived:  SuggestionReceived{Name: "Lucía", SuggestionTitle: "Poder añadir fotos a los deseos"},
 		KindSuggestionShipped:   SuggestionShipped{Name: "Lucía", SuggestionTitle: "Poder añadir fotos a los deseos", AppURL: "https://familista.test"},
 		KindVerificationCode:    VerificationCode{Code: "482913", Minutes: 10},
+		KindAccountDeleted:      AccountDeleted{Name: "Lucía"},
 		KindMagicLink:           MagicLink{EntryURL: "https://familista.test/entrar/xyz", Minutes: 15},
 	}
 }
@@ -178,8 +179,8 @@ func TestHolderFacingEmailsLeakNoReservation(t *testing.T) {
 			}
 		}
 	}
-	if checked != 8 {
-		t.Fatalf("expected 8 holder-facing kinds, got %d", checked)
+	if checked != 9 {
+		t.Fatalf("expected 9 holder-facing kinds, got %d", checked)
 	}
 	if HolderFacing(KindReservationConfirmed) || HolderFacing(KindReservedWishRemoved) {
 		t.Fatal("reserver emails must not be classified as holder-facing")
