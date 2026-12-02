@@ -74,6 +74,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/ocasiones/{oid}/amigo", s.room(false, s.handleState))
 	mux.HandleFunc("PUT /api/ocasiones/{oid}/amigo/participantes/{pid}", s.room(true, s.handleAddParticipant))
 	mux.HandleFunc("DELETE /api/ocasiones/{oid}/amigo/participantes/{pid}", s.room(true, s.handleRemoveParticipant))
+	mux.HandleFunc("POST /api/ocasiones/{oid}/amigo/opciones", s.room(false, s.handleAddOption))
+	mux.HandleFunc("PUT /api/ocasiones/{oid}/amigo/votos", s.room(false, s.handleVote))
+	mux.HandleFunc("POST /api/ocasiones/{oid}/amigo/cerrar", s.room(true, s.handleClose))
 	mux.HandleFunc("POST /api/ocasiones/{oid}/amigo/sorteo", s.room(true, s.handleDraw))
 }
 

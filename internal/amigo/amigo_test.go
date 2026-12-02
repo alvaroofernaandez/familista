@@ -324,3 +324,247 @@ func TestDrawRulesAndVisibility(t *testing.T) {
 		t.Errorf("sorteadoAt not refreshed: %v", r.body["sorteadoAt"])
 	}
 }
+
+func (e *env) options(t *testing.T, oid int64, tipo string) map[string]int64 {
+	t.Helper()
+	out := map[string]int64{}
+	rows, err := e.db.Query(`SELECT valor, id FROM amigo_opciones WHERE ocasion_id = ? AND tipo = ?`, oid, tipo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var v string
+		var id int64
+		rows.Scan(&v, &id)
+		out[v] = id
+	}
+	return out
+}
+
+func vote(oid int64) string { return p(oid, "/votos") }
+
+func TestStateShowsPollsWithVotesAndTheViewersOwnVotes(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai")
+	fam := e.family(t, ana, ben, cai)
+	oid := e.amigo(t, fam)
+	b := e.options(t, oid, "presupuesto")
+	e.do(t, ana.cuenta, "PUT", vote(oid), map[string]any{"tipo": "presupuesto", "opcionId": b["20"], "perfilId": ana.perfil})
+	e.do(t, ben.cuenta, "PUT", vote(oid), map[string]any{"tipo": "presupuesto", "opcionId": b["20"], "perfilId": ben.perfil})
+
+	r := e.do(t, ana.cuenta, "GET", p(oid, ""), nil)
+	vs, _ := r.body["votaciones"].(map[string]any)
+	pre, _ := vs["presupuesto"].(map[string]any)
+	if pre == nil || vs["fecha"] == nil {
+		t.Fatalf("votaciones = %v", r.body["votaciones"])
+	}
+	var values []string
+	for _, o := range pre["opciones"].([]any) {
+		m := o.(map[string]any)
+		values = append(values, m["valor"].(string))
+		if m["valor"] == "20" && num(m["votos"]) != 2 {
+			t.Errorf("votes for 20 = %v, want 2", m["votos"])
+		}
+	}
+	if fmt.Sprint(values) != "[10 20 30 50]" {
+		t.Errorf("options = %v, want numeric order", values)
+	}
+	mis := pre["misVotos"].(map[string]any)
+	if len(mis) != 1 || num(mis[strconv.FormatInt(ana.perfil, 10)]) != b["20"] {
+		t.Errorf("misVotos = %v", mis)
+	}
+	if pre["cerrada"] != false || pre["ganadora"] != nil {
+		t.Errorf("open poll = %v", pre)
+	}
+	if fe := vs["fecha"].(map[string]any); len(fe["opciones"].([]any)) != 0 || fe["cerrada"] != false {
+		t.Errorf("empty fecha poll = %v", fe)
+	}
+}
+
+func TestAddOptionValidatesAndAnyParticipantMayAdd(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai")
+	fam := e.family(t, ana, ben)
+	oid := e.amigo(t, fam)
+	e.join(t, fam, cai.perfil) // a member who is not a participant
+	add := func(c int64, tipo, valor string) resp {
+		return e.do(t, c, "POST", p(oid, "/opciones"), map[string]any{"tipo": tipo, "valor": valor})
+	}
+
+	r := add(ben.cuenta, "presupuesto", "25")
+	if r.status != 201 || r.body["valor"] != "25" || num(r.body["votos"]) != 0 || num(r.body["id"]) == 0 {
+		t.Fatalf("add budget = %d %s", r.status, r.raw)
+	}
+	if r := add(ben.cuenta, "presupuesto", "25"); r.status != 409 {
+		t.Errorf("duplicate = %d, want 409", r.status)
+	}
+	if r := add(ben.cuenta, "presupuesto", "025"); r.status != 409 {
+		t.Errorf("same amount written differently = %d, want 409", r.status)
+	}
+	for _, bad := range []string{"0", "-5", "10001", "abc", "1.5", "", "2e1"} {
+		if r := add(ben.cuenta, "presupuesto", bad); r.status != 400 {
+			t.Errorf("budget %q = %d, want 400", bad, r.status)
+		}
+	}
+	for _, bad := range []string{"2026-12-01", "2026-02-30", "mañana", "", "2201-01-01"} {
+		if r := add(ben.cuenta, "fecha", bad); r.status != 400 {
+			t.Errorf("fecha %q = %d, want 400", bad, r.status)
+		}
+	}
+	if r := add(ben.cuenta, "fecha", "2026-12-02"); r.status != 201 {
+		t.Errorf("today is allowed: %d %s", r.status, r.raw)
+	}
+	if r := add(ben.cuenta, "fecha", "2026-12-26"); r.status != 201 {
+		t.Errorf("add fecha = %d %s", r.status, r.raw)
+	}
+	if r := add(ben.cuenta, "otro", "1"); r.status != 400 {
+		t.Errorf("unknown tipo = %d, want 400", r.status)
+	}
+	if r := add(cai.cuenta, "presupuesto", "40"); r.status != 403 {
+		t.Errorf("non-participant = %d, want 403", r.status)
+	}
+	if r := add(e.person(t, "Zoe").cuenta, "presupuesto", "40"); r.status != 404 {
+		t.Errorf("outsider = %d, want 404", r.status)
+	}
+}
+
+func TestVoteRulesChangeVoteAndOnBehalfOfOwnedPerfiles(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai")
+	nico := e.child(t, ben, "Nico")
+	fam := e.family(t, ana, ben)
+	e.join(t, fam, nico)
+	oid := e.amigo(t, fam)
+	e.join(t, fam, cai.perfil)
+	other := e.amigo(t, fam)
+	b := e.options(t, oid, "presupuesto")
+	ob := e.options(t, other, "presupuesto")
+	put := func(c int64, tipo string, opt, perfil int64) resp {
+		return e.do(t, c, "PUT", vote(oid), map[string]any{"tipo": tipo, "opcionId": opt, "perfilId": perfil})
+	}
+	tally := func(opt int64) int {
+		var n int
+		e.db.QueryRow(`SELECT count(*) FROM amigo_votos WHERE opcion_id = ?`, opt).Scan(&n)
+		return n
+	}
+
+	if r := put(ben.cuenta, "presupuesto", b["10"], ben.perfil); r.status != 204 {
+		t.Fatalf("vote = %d %s", r.status, r.raw)
+	}
+	if r := put(ben.cuenta, "presupuesto", b["30"], ben.perfil); r.status != 204 || tally(b["10"]) != 0 || tally(b["30"]) != 1 {
+		t.Errorf("changing the vote: %d, 10:%d 30:%d", r.status, tally(b["10"]), tally(b["30"]))
+	}
+	if r := put(ben.cuenta, "presupuesto", b["30"], nico); r.status != 204 || tally(b["30"]) != 2 {
+		t.Errorf("vote for a child perfil = %d, tally %d", r.status, tally(b["30"]))
+	}
+	if r := put(ben.cuenta, "presupuesto", b["30"], ana.perfil); r.status != 403 {
+		t.Errorf("vote for someone else's perfil = %d, want 403", r.status)
+	}
+	if r := put(cai.cuenta, "presupuesto", b["30"], cai.perfil); r.status != 403 {
+		t.Errorf("non-participant vote = %d, want 403", r.status)
+	}
+	if r := put(ben.cuenta, "presupuesto", ob["10"], ben.perfil); r.status != 404 {
+		t.Errorf("option of another occasion = %d, want 404", r.status)
+	}
+	if r := put(ben.cuenta, "fecha", b["10"], ben.perfil); r.status != 404 {
+		t.Errorf("option of the other poll = %d, want 404", r.status)
+	}
+	if r := put(ben.cuenta, "otro", b["10"], ben.perfil); r.status != 400 {
+		t.Errorf("unknown tipo = %d, want 400", r.status)
+	}
+	if r := put(e.person(t, "Zoe").cuenta, "presupuesto", b["10"], ben.perfil); r.status != 404 {
+		t.Errorf("outsider = %d, want 404", r.status)
+	}
+	// Removing a participant drops their votes.
+	if r := e.do(t, ana.cuenta, "DELETE", p(oid, "/participantes/"+strconv.FormatInt(nico, 10)), nil); r.status != 204 || tally(b["30"]) != 1 {
+		t.Errorf("remove participant = %d, tally %d, want their vote gone", r.status, tally(b["30"]))
+	}
+}
+
+func TestCloseRulesWinnerAndTies(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai")
+	fam := e.family(t, ana, ben, cai)
+	oid := e.amigo(t, fam)
+	b := e.options(t, oid, "presupuesto")
+	closeP := func(c int64, tipo string) resp {
+		return e.do(t, c, "POST", p(oid, "/cerrar"), map[string]any{"tipo": tipo})
+	}
+	put := func(who person, tipo string, opt int64) {
+		t.Helper()
+		if r := e.do(t, who.cuenta, "PUT", vote(oid), map[string]any{"tipo": tipo, "opcionId": opt, "perfilId": who.perfil}); r.status != 204 {
+			t.Fatalf("vote = %d %s", r.status, r.raw)
+		}
+	}
+
+	if r := closeP(ana.cuenta, "presupuesto"); r.status != 409 {
+		t.Errorf("close without votes = %d, want 409", r.status)
+	}
+	put(ana, "presupuesto", b["50"])
+	put(ben, "presupuesto", b["30"])
+	if r := closeP(ben.cuenta, "presupuesto"); r.status != 403 {
+		t.Errorf("non-admin close = %d, want 403", r.status)
+	}
+	if r := closeP(ana.cuenta, "otro"); r.status != 400 {
+		t.Errorf("unknown tipo = %d, want 400", r.status)
+	}
+	if r := closeP(ana.cuenta, "presupuesto"); r.status != 200 || num(r.body["ganadora"]) != b["30"] {
+		t.Errorf("tie goes to the lower amount: %d %s", r.status, r.raw)
+	}
+	if r := closeP(ana.cuenta, "presupuesto"); r.status != 409 {
+		t.Errorf("close twice = %d, want 409", r.status)
+	}
+	if r := e.do(t, ana.cuenta, "POST", p(oid, "/opciones"), map[string]any{"tipo": "presupuesto", "valor": "99"}); r.status != 409 {
+		t.Errorf("add option to a closed poll = %d, want 409", r.status)
+	}
+	if r := e.do(t, cai.cuenta, "PUT", vote(oid), map[string]any{"tipo": "presupuesto", "opcionId": b["10"], "perfilId": cai.perfil}); r.status != 409 {
+		t.Errorf("vote in a closed poll = %d, want 409", r.status)
+	}
+	st := e.do(t, ana.cuenta, "GET", p(oid, ""), nil)
+	pre := st.body["votaciones"].(map[string]any)["presupuesto"].(map[string]any)
+	if pre["cerrada"] != true || num(pre["ganadora"]) != b["30"] {
+		t.Errorf("closed poll state = %v", pre)
+	}
+
+	// The date: most votes wins, a tie goes to the earlier day, and it becomes the occasion's fecha.
+	add := func(v string) int64 {
+		r := e.do(t, ana.cuenta, "POST", p(oid, "/opciones"), map[string]any{"tipo": "fecha", "valor": v})
+		return num(r.body["id"])
+	}
+	d1, d2 := add("2026-12-27"), add("2026-12-24")
+	put(ana, "fecha", d1)
+	put(ben, "fecha", d2)
+	if r := closeP(ana.cuenta, "fecha"); r.status != 200 || num(r.body["ganadora"]) != d2 {
+		t.Fatalf("fecha tie goes to the earlier day: %d %s", r.status, r.raw)
+	}
+	var fecha string
+	e.db.QueryRow(`SELECT fecha FROM ocasiones WHERE id = ?`, oid).Scan(&fecha)
+	if fecha != "2026-12-24" {
+		t.Errorf("ocasiones.fecha = %q, want the winning day", fecha)
+	}
+	if st := e.do(t, ana.cuenta, "GET", p(oid, ""), nil); st.body["ocasion"].(map[string]any)["fecha"] != "2026-12-24" {
+		t.Errorf("state fecha = %v", st.body["ocasion"])
+	}
+}
+
+func TestPollsAreLockedOnceDrawn(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai")
+	fam := e.family(t, ana, ben, cai)
+	oid := e.amigo(t, fam)
+	b := e.options(t, oid, "presupuesto")
+	e.do(t, ana.cuenta, "PUT", vote(oid), map[string]any{"tipo": "presupuesto", "opcionId": b["10"], "perfilId": ana.perfil})
+	if r := e.do(t, ana.cuenta, "POST", p(oid, "/sorteo"), map[string]any{}); r.status != 200 {
+		t.Fatal(r.raw)
+	}
+	if r := e.do(t, ana.cuenta, "POST", p(oid, "/opciones"), map[string]any{"tipo": "presupuesto", "valor": "15"}); r.status != 409 {
+		t.Errorf("add option after the draw = %d, want 409", r.status)
+	}
+	if r := e.do(t, ben.cuenta, "PUT", vote(oid), map[string]any{"tipo": "presupuesto", "opcionId": b["10"], "perfilId": ben.perfil}); r.status != 409 {
+		t.Errorf("vote after the draw = %d, want 409", r.status)
+	}
+	if r := e.do(t, ana.cuenta, "POST", p(oid, "/cerrar"), map[string]any{"tipo": "presupuesto"}); r.status != 409 {
+		t.Errorf("close after the draw = %d, want 409", r.status)
+	}
+}

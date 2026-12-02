@@ -29,14 +29,15 @@ type ocasionView struct {
 }
 
 type estado struct {
-	Ocasion       ocasionView `json:"ocasion"`
-	EsAdmin       bool        `json:"esAdmin"`
-	Miembros      []persona   `json:"miembros"`
-	Participantes []int64     `json:"participantes"`
-	MisPerfiles   []int64     `json:"misPerfiles"`
-	Sorteado      bool        `json:"sorteado"`
-	SorteadoAt    *int64      `json:"sorteadoAt"`
-	Resultados    []resultado `json:"resultados"`
+	Ocasion       ocasionView          `json:"ocasion"`
+	EsAdmin       bool                 `json:"esAdmin"`
+	Miembros      []persona            `json:"miembros"`
+	Participantes []int64              `json:"participantes"`
+	MisPerfiles   []int64              `json:"misPerfiles"`
+	Votaciones    map[string]*votacion `json:"votaciones"`
+	Sorteado      bool                 `json:"sorteado"`
+	SorteadoAt    *int64               `json:"sorteadoAt"`
+	Resultados    []resultado          `json:"resultados"`
 }
 
 func (s *Service) handleState(w http.ResponseWriter, r *http.Request, a roomAccess) {
@@ -77,6 +78,9 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
+		return st, err
+	}
+	if st.Votaciones, err = s.votaciones(ctx, a); err != nil {
 		return st, err
 	}
 	var at int64

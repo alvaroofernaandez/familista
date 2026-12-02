@@ -314,3 +314,21 @@ func TestCopyNeverExceedsTheCap(t *testing.T) {
 		t.Errorf("a refused copy left %d wishes, want 20 (all or nothing)", n)
 	}
 }
+
+func TestAmigoOccasionHasNoCartas(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	fam := e.fam(t, w.anaP, w.beaP)
+	oc := e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, 'Amigo invisible', '', 'amigo', 0)`, fam)
+	for name, r := range map[string]resp{
+		"read own carta":  e.do(t, w.ana, "GET", cartaIn(oc, w.anaP), nil),
+		"read other":      e.do(t, w.ana, "GET", cartaIn(oc, w.beaP), nil),
+		"create a wish":   e.do(t, w.ana, "POST", deseosIn(oc, w.anaP), map[string]any{"titulo": "x"}),
+		"reorder":         e.do(t, w.ana, "PUT", deseosIn(oc, w.anaP)+"/orden", map[string]any{"ids": []int64{}}),
+		"copy into carta": e.do(t, w.ana, "POST", copiarIn(oc, w.anaP), map[string]any{"desde": 1}),
+	} {
+		if r.status != http.StatusNotFound {
+			t.Errorf("%s = %d, want 404", name, r.status)
+		}
+	}
+}

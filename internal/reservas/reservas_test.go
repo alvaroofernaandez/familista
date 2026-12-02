@@ -582,3 +582,20 @@ func TestOccasionListIsNotReachableOutsideTheFamily(t *testing.T) {
 		t.Errorf("unknown occasion = %d, want 404", r.status)
 	}
 }
+
+func TestAmigoOccasionHasNoReservations(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	var fam int64
+	e.db.QueryRow(`SELECT min(familia_id) FROM miembros WHERE perfil_id = ?`, w.anaP).Scan(&fam)
+	oc := e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, 'Amigo invisible', '', 'amigo', 0)`, fam)
+	deseo := e.deseoIn(t, oc, w.anaP, "Colado")
+	for name, r := range map[string]resp{
+		"list":    e.do(t, w.bea, "GET", listIn(oc, w.anaP)),
+		"reserve": e.do(t, w.bea, "POST", reservaPath(deseo)),
+	} {
+		if r.status != http.StatusNotFound {
+			t.Errorf("%s = %d, want 404", name, r.status)
+		}
+	}
+}
