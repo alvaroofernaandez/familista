@@ -1,0 +1,18 @@
+---
+// Shown on every page while the site is locked (PROXIMAMENTE=true, see the Go handler): no links into
+// the app, no service worker, no calls to the API.
+import Auth from '../layouts/Auth.astro';
+---
+
+<Auth
+  title="Próximamente · Familista"
+  description="Familista está casi lista. Muy pronto podrás crear tu familia y escribir tu carta."
+  bare
+>
+  <div class="empty">
+    <img class="empty__art ill-light" src="/img/sin-familia.svg" alt="" width="320" height="240" />
+    <img class="empty__art ill-dark" src="/img/sin-familia-dark.svg" alt="" width="320" height="240" />
+    <h1 class="empty__title">Próximamente</h1>
+    <p class="empty__text">Familista está casi lista. Muy pronto podrás crear tu familia y escribir tu carta.</p>
+  </div>
+</Auth>

@@ -11,7 +11,7 @@ Preprod stays behind Cloudflare Access (verified: 302 to cloudflareaccess.com).
       mounted (every `/api/*` is 404, so no sign-in, sign-up or invite); hashed assets
       still serve; every other GET path renders the "Próximamente" page (200, no-store).
       Tests first (handler_test.go).
-- [ ] PX-3 Astro page `web/src/pages/proximamente.astro` with the brand look, no links
+- [x] PX-3 Astro page `web/src/pages/proximamente.astro` with the brand look, no links
       into the app, no service worker registration.
 - [ ] PX-4 Deploy skill health check accepts the coming-soon page on prod.
 - [ ] PX-5 sumi-panel (via panel session): prod `env: PROXIMAMENTE: 'true'`; compose.yml

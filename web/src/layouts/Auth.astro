@@ -14,13 +14,15 @@ interface Props {
   logo?: boolean;
   /** Extra classes for the card (e.g. centred content). */
   cardStyle?: string;
+  /** Coming-soon page: see Base. */
+  bare?: boolean;
 }
-const { title, description, wallpaper = 'acceso', logo = true, cardStyle } = Astro.props;
+const { title, description, wallpaper = 'acceso', logo = true, cardStyle, bare = false } = Astro.props;
 const brand = wallpaper === 'acceso';
 const style = wallpaperStyle(wallpaper) + (brand ? ';--wallpaper:var(--wp-acceso-brand)' : '');
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} bare={bare}>
   <div class:list={['wp-page wallpaper', { 'wp-page--brand': brand }]} style={style}>
     <main class="wp-body">
       {logo && brand && (
