@@ -1,0 +1,108 @@
+---
+import App from '../../layouts/App.astro';
+import Icon from '../../components/Icon.astro';
+---
+
+<App title="Sugerencias · Familista" heading="Sugerencias" current="sugerencias" wallpaper="ajustes">
+  <form class="card" id="idea-form" novalidate>
+    <h1 class="title-screen">¿Qué te gustaría?</h1>
+    <p class="text-muted">Cuéntanos una idea para mejorar Familista.</p>
+    <div class="field">
+      <label class="field__label" for="idea">Tu idea</label>
+      <textarea class="textarea" id="idea" name="idea" placeholder="Me gustaría poder…" maxlength="2000" required></textarea>
+    </div>
+    <button class="btn btn--block" type="submit" id="idea-send">Enviar sugerencia</button>
+  </form>
+  <h2 class="card__title" id="mine-title" hidden>Tus sugerencias</h2>
+  <ul class="list" id="mine" aria-labelledby="mine-title" hidden></ul>
+  <template id="badges">
+    <span class="badge" data-estado="recibida"><Icon name="recibida" /> Recibida</span>
+    <span class="badge badge--info" data-estado="mirando"><Icon name="ojo" /> La estamos mirando</span>
+    <span class="badge badge--success" data-estado="hecha"><Icon name="exito" /> Ya está hecha</span>
+  </template>
+</App>
+
+<script>
+  import { api, busy, message } from '../../scripts/api';
+  import { showToast } from '../../scripts/toast';
+
+  type Sugerencia = { id: number; texto: string; estado: 'recibida' | 'mirando' | 'hecha'; creada: string };
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const form = $<HTMLFormElement>('#idea-form');
+  const idea = $<HTMLTextAreaElement>('#idea');
+  const list = $<HTMLUListElement>('#mine');
+  const title = $('#mine-title');
+  const badges = $<HTMLTemplateElement>('#badges').content;
+  const rateLimited = 'Nos has mandado ya varias ideas seguidas. Espera un rato y cuéntanos otra.';
+
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 31536000],
+    ['month', 2592000],
+    ['week', 604800],
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'always' });
+  function ago(iso: string): string {
+    const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    for (const [unit, size] of units) {
+      if (seconds >= size) {
+        const text = rtf.format(-Math.floor(seconds / size), unit);
+        return text.charAt(0).toUpperCase() + text.slice(1);
+      }
+    }
+    return 'Ahora mismo';
+  }
+
+  function row(s: Sugerencia): HTMLLIElement {
+    const li = document.createElement('li');
+    li.className = 'row-item';
+    const body = document.createElement('span');
+    body.className = 'row-item__body';
+    const name = document.createElement('span');
+    name.className = 'row-item__title';
+    name.textContent = s.texto;
+    const sub = document.createElement('span');
+    sub.className = 'row-item__sub';
+    sub.textContent = ago(s.creada);
+    body.append(name, sub);
+    const badge = badges.querySelector(`[data-estado="${s.estado}"]`) ?? badges.querySelector('[data-estado="recibida"]')!;
+    const clone = badge.cloneNode(true) as HTMLElement;
+    clone.removeAttribute('data-estado');
+    li.append(body, clone);
+    return li;
+  }
+
+  function reveal() {
+    list.hidden = title.hidden = false;
+  }
+
+  api<Sugerencia[]>('GET', '/api/sugerencias').then((r) => {
+    if (r.status === 401) return location.replace('/entrar');
+    if (!r.ok) return void showToast(message(r.code), { kind: 'error' });
+    if (!r.data.length) return;
+    list.replaceChildren(...r.data.map(row));
+    reveal();
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = idea.value.trim();
+    if (!text) return void idea.focus();
+    const done = busy($<HTMLButtonElement>('#idea-send'), 'Enviando…');
+    const r = await api('POST', '/api/sugerencias', { message: text });
+    done();
+    if (r.ok) {
+      form.reset();
+      list.prepend(row({ id: 0, texto: text, estado: 'recibida', creada: new Date().toISOString() }));
+      reveal();
+      showToast('Gracias, ya la tenemos.', { kind: 'success' });
+    } else if (r.status === 401) {
+      location.replace('/entrar');
+    } else {
+      showToast(r.code === 'rate_limited' ? rateLimited : message(r.code), { kind: 'error' });
+    }
+  });
+</script>
