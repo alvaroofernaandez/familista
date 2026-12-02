@@ -1,0 +1,124 @@
+package app_test
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/alvaroofernaandez/familista/internal/app"
+)
+
+func site() fstest.MapFS {
+	return fstest.MapFS{
+		"index.html":      {Data: []byte("<h1>home</h1>")},
+		"lista.html":      {Data: []byte("<h1>lista</h1>")},
+		"404.html":        {Data: []byte("<h1>no encontrado</h1>")},
+		".keep":           {Data: nil},
+		"docs/index.html": {Data: []byte("<h1>docs</h1>")},
+	}
+}
+
+func get(t *testing.T, h http.Handler, path string) (*http.Response, string) {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	res := rec.Result()
+	body, _ := io.ReadAll(res.Body)
+	return res, string(body)
+}
+
+func okPing(context.Context) error { return nil }
+
+func TestHealthOK(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	res, body := get(t, h, "/health")
+	if res.StatusCode != 200 || body != "ok" {
+		t.Fatalf("got %d %q", res.StatusCode, body)
+	}
+}
+
+func TestHealthFailsWhenDatabaseDown(t *testing.T) {
+	h := app.NewHandler(site(), func(context.Context) error { return errors.New("down") }, nil)
+	res, _ := get(t, h, "/health")
+	if res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", res.StatusCode)
+	}
+}
+
+func TestStaticResolution(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	cases := map[string]string{
+		"/":           "home",
+		"/index.html": "home",
+		"/lista":      "lista",
+		"/lista.html": "lista",
+		"/docs":       "docs",
+		"/docs/":      "docs",
+	}
+	for path, want := range cases {
+		res, body := get(t, h, path)
+		if res.StatusCode != 200 || !strings.Contains(body, want) {
+			t.Errorf("%s: %d %q, want 200 containing %q", path, res.StatusCode, body, want)
+		}
+	}
+}
+
+func TestNotFoundUses404Page(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	res, body := get(t, h, "/nope")
+	if res.StatusCode != 404 || !strings.Contains(body, "no encontrado") {
+		t.Fatalf("got %d %q", res.StatusCode, body)
+	}
+}
+
+func TestNotFoundWithoutPage(t *testing.T) {
+	h := app.NewHandler(fstest.MapFS{"index.html": {Data: []byte("x")}}, okPing, nil)
+	res, _ := get(t, h, "/nope")
+	if res.StatusCode != 404 {
+		t.Fatalf("status = %d", res.StatusCode)
+	}
+}
+
+func TestDotfilesAndTraversalAreNotServed(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	for _, p := range []string{"/.keep", "/../go.mod", "/a/../.keep"} {
+		res, _ := get(t, h, p)
+		if res.StatusCode == 200 {
+			t.Errorf("%s served with 200", p)
+		}
+	}
+}
+
+func TestSecurityHeaders(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	for _, p := range []string{"/", "/health", "/nope"} {
+		res, _ := get(t, h, p)
+		if got := res.Header.Get("X-Content-Type-Options"); got != "nosniff" {
+			t.Errorf("%s X-Content-Type-Options = %q", p, got)
+		}
+		if got := res.Header.Get("Referrer-Policy"); got == "" {
+			t.Errorf("%s missing Referrer-Policy", p)
+		}
+		if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") || !strings.Contains(csp, "default-src 'self'") {
+			t.Errorf("%s CSP = %q", p, csp)
+		}
+	}
+}
+
+func TestHealthcheckCommand(t *testing.T) {
+	srv := httptest.NewServer(app.NewHandler(site(), okPing, nil))
+	defer srv.Close()
+	if err := app.Healthcheck(context.Background(), srv.URL+"/health"); err != nil {
+		t.Fatalf("healthy server: %v", err)
+	}
+	bad := httptest.NewServer(app.NewHandler(site(), func(context.Context) error { return errors.New("x") }, nil))
+	defer bad.Close()
+	if err := app.Healthcheck(context.Background(), bad.URL+"/health"); err == nil {
+		t.Fatal("expected failure for unhealthy server")
+	}
+}
