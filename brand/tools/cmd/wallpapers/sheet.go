@@ -83,9 +83,9 @@ func mock(s screen, t theme, f format, illu string) string {
 		m.input(x+p, y+150*u, w-2*p)
 		m.input(x+p, y+240*u, w-2*p)
 		m.button(x+p, y+hh-80*u, w-2*p, btn)
-	case "inicio", "carta", "ajustes", "familia", "perfil", "sugerencias", "ocasiones":
+	case "inicio", "carta", "ajustes", "familia", "perfil", "sugerencias", "ocasiones", "navidad", "cumpleanos", "boda", "bebe", "amigo-invisible":
 		p := 24 * u
-		title := map[string]string{"inicio": "Nuestra familia", "carta": "La carta de Lucía", "ajustes": "Ajustes", "familia": "Tu familia", "perfil": "Tu perfil", "sugerencias": "Sugerencias", "ocasiones": "Ocasiones"}[s.name]
+		title := map[string]string{"inicio": "Nuestra familia", "carta": "La carta de Lucía", "ajustes": "Ajustes", "familia": "Tu familia", "perfil": "Tu perfil", "sugerencias": "Sugerencias", "ocasiones": "Ocasiones", "navidad": "Felices fiestas", "cumpleanos": "Tu cumpleaños", "boda": "La boda", "bebe": "Ya viene el bebé", "amigo-invisible": "Amigo invisible"}[s.name]
 		m.text(r.X+p, r.Y+56*u, 36, "start", headFont, m.c.text, title)
 		m.bar(r.X+p, r.Y+80*u, 260*u)
 		y := r.Y + 120*u
@@ -162,13 +162,13 @@ func writeSheet(tmp, out string) {
 		rowH   = 28 + dh + 40
 	)
 	W := left*2 + 3*dw + 3*mw + 5*gap
-	H := head + float64(len(screens))*rowH
+	H := head + float64(len(allScreens()))*rowH
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s">`, n(W), n(H), n(W), n(H))
 	fmt.Fprintf(&b, `<rect width="100%%" height="100%%" fill="#ECE7DE"/>`)
 	fmt.Fprintf(&b, `<text x="%s" y="58" font-size="34" %s fill="%s">Familista · fondos de pantalla</text>`, n(left), headFont, h.Night)
 	fmt.Fprintf(&b, `<text x="%s" y="90" font-size="16" %s fill="#5E5A54">claro · oscuro · alto contraste, escritorio 1920×1080 y móvil 1080×2340 · línea discontinua en lacre = zona segura · tarjetas = UI simulada</text>`, n(left), bodyFont)
-	for i, s := range screens {
+	for i, s := range allScreens() {
 		y := head + float64(i)*rowH
 		fmt.Fprintf(&b, `<text x="%s" y="%s" font-size="20" %s fill="%s">%s</text>`, n(left), n(y+20), bodyFont, h.Night, s.name)
 		x := left

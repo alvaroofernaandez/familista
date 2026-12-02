@@ -68,3 +68,15 @@ Cada pantalla, además de su escena, rodea el contenido con un marco de detalle 
 - Más grande y denso en el borde del lienzo; más pequeño y escaso hacia el contenido. Los motivos grandes y medianos van en la capa cercana, la textura (rayado, ondas, ramitas, aros, destellos) en la lejana.
 - Cada motivo se encoge hasta caber en el hueco que queda hasta la zona segura: ninguno la toca.
 - Tests (`go test ./brand/tools/cmd/wallpapers`, necesitan `rsvg-convert`): la tinta de cualquier tesela de la zona segura no pasa del 8 %, y ninguna banda de borde (entre el lienzo y la zona segura) queda vacía (mínimo 2 % de píxeles con tinta).
+
+## Fondos de tema (navidad y ocasiones)
+
+Además de las diez pantallas, hay cinco temas, uno por conjunto (claro, oscuro, hc × escritorio, móvil), con la misma zona segura genérica y conservadora para que sirvan en cualquier pantalla: escritorio `220, 130, 1480, 820`, móvil `54, 400, 972, 1780`. Los tests y la hoja (`wallpapers-sheet.png`) los cubren igual que al resto.
+
+| Tema | Qué es | Cuándo |
+|---|---|---|
+| `navidad` | Abetos con bolas, acebo, bastones, regalos, etiquetas, copos y las tres coronas de los Reyes; guirnalda de bolas arriba | Del 1 de diciembre al 6 de enero (día de Europe/Madrid), en todas las pantallas de la app |
+| `cumpleanos` | Tarta con vela, globos rojos y dorados, velas, regalos y confeti; banderines arriba | Ocasión con «cumple»/«cumpleaños» en el nombre, o con un perfil asociado |
+| `boda` | Anillos entrelazados, campanas con lazo, flores y corazones | Ocasión con «boda» |
+| `bebe` | Sonajero, nubes, calcetines y luna con estrellas | Ocasión con «bebé», «nacimiento» o «bautizo» |
+| `amigo-invisible` | Sobres y cajas misteriosas con interrogación, regalos y preguntas sueltas | Ocasión con «amigo invisible» |

@@ -33,7 +33,7 @@ func main() {
 	keep := flag.String("previews", "", "keep the half-size PNG previews in this directory")
 	flag.Parse()
 	must(os.MkdirAll(*out, 0o755))
-	for _, s := range screens {
+	for _, s := range allScreens() {
 		for _, t := range themes {
 			for _, f := range formats {
 				svg, _ := render(s, t, f)
@@ -56,7 +56,7 @@ func main() {
 	must(os.MkdirAll(tmp, 0o755))
 	failed := false
 	fmt.Println("\ncoverage under the safe zone (mean / worst 96 px tile, budget", maxTile, ")")
-	for _, s := range screens {
+	for _, s := range allScreens() {
 		for _, t := range themes {
 			for _, f := range formats {
 				name := fileName(s, t, f)
