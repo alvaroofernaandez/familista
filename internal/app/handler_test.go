@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/alvaroofernaandez/familista/internal/app"
 )
@@ -192,5 +193,32 @@ func TestRootRedirectsToSignIn(t *testing.T) {
 	res, _ := get(t, h, "/")
 	if res.StatusCode != http.StatusFound || res.Header.Get("Location") != "/entrar" {
 		t.Fatalf("got %d Location %q, want 302 /entrar", res.StatusCode, res.Header.Get("Location"))
+	}
+}
+
+// A live stream flushes and clears its write deadline through ResponseController,
+// which only works if every middleware wrapper exposes the real writer.
+func TestMiddlewareKeepsStreamingPossible(t *testing.T) {
+	var flushErr, deadlineErr error
+	h := app.NewHandler(site(), okPing, nil, func(mux *http.ServeMux) {
+		mux.HandleFunc("GET /api/stream", func(w http.ResponseWriter, r *http.Request) {
+			rc := http.NewResponseController(w)
+			deadlineErr = rc.SetWriteDeadline(time.Time{})
+			io.WriteString(w, "data\n\n")
+			flushErr = rc.Flush()
+		})
+	})
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	res, err := http.Get(srv.URL + "/api/stream")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if flushErr != nil {
+		t.Errorf("flush through the middleware: %v", flushErr)
+	}
+	if deadlineErr != nil {
+		t.Errorf("write deadline through the middleware: %v", deadlineErr)
 	}
 }
