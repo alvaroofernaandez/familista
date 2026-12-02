@@ -1,0 +1,625 @@
+package familias_test
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/alvaroofernaandez/familista/internal/db"
+	"github.com/alvaroofernaandez/familista/internal/familias"
+)
+
+type clock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *clock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *clock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+}
+
+const publicURL = "https://familista.test"
+
+// joinPage mimics the built join page that /i/{code} serves.
+const joinPage = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">` +
+	`<title>Únete a una familia · Familista</title>` +
+	`<meta name="description" content="Te han invitado a una familia en Familista.">` +
+	`</head><body><h1>join</h1></body></html>`
+
+type env struct {
+	h     http.Handler
+	db    *db.DB
+	clock *clock
+}
+
+// testCuenta is the header the fake authenticator reads the account id from.
+const testCuenta = "X-Test-Cuenta"
+
+func newEnv(t *testing.T) *env {
+	t.Helper()
+	d, err := db.Open(filepath.Join(t.TempDir(), "t.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	if err := db.Migrate(context.Background(), d, db.Migrations()); err != nil {
+		t.Fatal(err)
+	}
+	e := &env{db: d, clock: &clock{now: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)}}
+	auth := func(_ http.ResponseWriter, r *http.Request) (familias.Viewer, bool) {
+		id, err := strconv.ParseInt(r.Header.Get(testCuenta), 10, 64)
+		if err != nil {
+			return familias.Viewer{}, false
+		}
+		var v familias.Viewer
+		err = d.QueryRowContext(r.Context(), `SELECT id, name, email FROM cuentas WHERE id = ?`, id).Scan(&v.CuentaID, &v.Name, &v.Email)
+		return v, err == nil
+	}
+	site := fstest.MapFS{"unirse/index.html": {Data: []byte(joinPage)}}
+	svc := familias.New(d, auth, familias.Config{PublicURL: publicURL, Site: site, Now: e.clock.Now})
+	mux := http.NewServeMux()
+	svc.Routes(mux)
+	e.h = mux
+	return e
+}
+
+// cuenta inserts an account and returns its id.
+func (e *env) cuenta(t *testing.T, email, name string) int64 {
+	t.Helper()
+	res, err := e.db.Exec(`INSERT INTO cuentas (email, name, created_at) VALUES (?, ?, 0)`, email, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := res.LastInsertId()
+	return id
+}
+
+type resp struct {
+	status int
+	body   map[string]any
+	raw    string
+	header http.Header
+}
+
+func (r resp) str(key string) string { s, _ := r.body[key].(string); return s }
+func (r resp) num(key string) int64  { f, _ := r.body[key].(float64); return int64(f) }
+func (r resp) list(key string) []map[string]any {
+	items, _ := r.body[key].([]any)
+	out := make([]map[string]any, 0, len(items))
+	for _, it := range items {
+		m, _ := it.(map[string]any)
+		out = append(out, m)
+	}
+	return out
+}
+
+// do sends a request as cuenta (0 = signed out).
+func (e *env) do(t *testing.T, cuenta int64, method, path string, body any) resp {
+	t.Helper()
+	var rd io.Reader = strings.NewReader("")
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = strings.NewReader(string(b))
+	}
+	r := httptest.NewRequest(method, path, rd)
+	r.Header.Set("Content-Type", "application/json")
+	if cuenta != 0 {
+		r.Header.Set(testCuenta, strconv.FormatInt(cuenta, 10))
+	}
+	rec := httptest.NewRecorder()
+	e.h.ServeHTTP(rec, r)
+	out := resp{status: rec.Code, raw: rec.Body.String(), header: rec.Header()}
+	if strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		var m map[string]any
+		if json.Unmarshal(rec.Body.Bytes(), &m) == nil {
+			out.body = m
+		} else {
+			out.body = map[string]any{"_list": json.RawMessage(rec.Body.Bytes())}
+		}
+	}
+	return out
+}
+
+func (e *env) mustStatus(t *testing.T, r resp, want int) resp {
+	t.Helper()
+	if r.status != want {
+		t.Fatalf("status = %d, want %d; body %s", r.status, want, r.raw)
+	}
+	return r
+}
+
+// createFamily creates a family as cuenta and returns its id.
+func (e *env) createFamily(t *testing.T, cuenta int64, name string) int64 {
+	t.Helper()
+	r := e.mustStatus(t, e.do(t, cuenta, "POST", "/api/familias", map[string]string{"nombre": name}), http.StatusCreated)
+	return r.num("id")
+}
+
+// invite creates an invite for family as cuenta and returns its code.
+func (e *env) invite(t *testing.T, cuenta, family int64) string {
+	t.Helper()
+	r := e.mustStatus(t, e.do(t, cuenta, "POST", famPath(family, "/invitacion"), nil), http.StatusOK)
+	code := r.str("code")
+	if len(code) < 20 {
+		t.Fatalf("invite code %q too short to be unguessable", code)
+	}
+	return code
+}
+
+func (e *env) join(t *testing.T, cuenta int64, code string) resp {
+	t.Helper()
+	return e.do(t, cuenta, "POST", "/api/invitaciones/"+code+"/unirse", map[string]string{})
+}
+
+func famPath(id int64, rest string) string {
+	return "/api/familias/" + strconv.FormatInt(id, 10) + rest
+}
+
+// member finds the member row of perfil name in a family detail.
+func member(t *testing.T, detail resp, name string) map[string]any {
+	t.Helper()
+	for _, m := range detail.list("miembros") {
+		if m["nombre"] == name {
+			return m
+		}
+	}
+	t.Fatalf("no member %q in %s", name, detail.raw)
+	return nil
+}
+
+func perfilID(m map[string]any) int64 { f, _ := m["perfilId"].(float64); return int64(f) }
+
+// --- Families and roles -----------------------------------------------------
+
+func TestCreatorIsAdminAndFamilyIsListed(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, "Familia Ruiz")
+
+	d := e.mustStatus(t, e.do(t, ana, "GET", famPath(id, ""), nil), http.StatusOK)
+	if d.str("nombre") != "Familia Ruiz" || d.str("rol") != "admin" {
+		t.Fatalf("detail = %s", d.raw)
+	}
+	if m := member(t, d, "Ana"); m["rol"] != "admin" || m["yo"] != true {
+		t.Fatalf("creator member = %v", m)
+	}
+
+	l := e.mustStatus(t, e.do(t, ana, "GET", "/api/familias", nil), http.StatusOK)
+	fams := l.list("familias")
+	if len(fams) != 1 || fams[0]["nombre"] != "Familia Ruiz" || fams[0]["rol"] != "admin" {
+		t.Fatalf("list = %s", l.raw)
+	}
+}
+
+func TestCreateFamilyValidatesName(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	for _, name := range []string{"", "   ", strings.Repeat("a", 61), "a\x00b"} {
+		if r := e.do(t, ana, "POST", "/api/familias", map[string]string{"nombre": name}); r.status != http.StatusBadRequest {
+			t.Errorf("name %q: status %d, want 400", name, r.status)
+		}
+	}
+}
+
+func TestSignedOutGets401(t *testing.T) {
+	e := newEnv(t)
+	for _, p := range []string{"/api/familias", "/api/perfiles"} {
+		if r := e.do(t, 0, "GET", p, nil); r.status != http.StatusUnauthorized {
+			t.Errorf("%s: %d, want 401", p, r.status)
+		}
+	}
+}
+
+// --- Invites ------------------------------------------------------------------
+
+func TestJoinWithInvite(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "")
+	id := e.createFamily(t, ana, "Familia Ruiz")
+	code := e.invite(t, ana, id)
+
+	p := e.mustStatus(t, e.do(t, 0, "GET", "/api/invitaciones/"+code, nil), http.StatusOK)
+	if p.str("familia") != "Familia Ruiz" || p.str("invitadoPor") != "Ana" || p.num("miembros") != 1 {
+		t.Fatalf("preview = %s", p.raw)
+	}
+
+	r := e.do(t, bea, "POST", "/api/invitaciones/"+code+"/unirse", map[string]string{"nombre": "Bea"})
+	if e.mustStatus(t, r, http.StatusOK).num("familiaId") != id {
+		t.Fatalf("join = %s", r.raw)
+	}
+	d := e.mustStatus(t, e.do(t, bea, "GET", famPath(id, ""), nil), http.StatusOK)
+	if m := member(t, d, "Bea"); m["rol"] != "miembro" || m["yo"] != true {
+		t.Fatalf("joined member = %v", m)
+	}
+	// Joining twice is harmless.
+	e.mustStatus(t, e.join(t, bea, code), http.StatusOK)
+	if n := len(e.mustStatus(t, e.do(t, bea, "GET", famPath(id, ""), nil), http.StatusOK).list("miembros")); n != 2 {
+		t.Fatalf("members after double join = %d, want 2", n)
+	}
+}
+
+func TestJoinNeedsSignIn(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	code := e.invite(t, ana, e.createFamily(t, ana, "Ruiz"))
+	if r := e.join(t, 0, code); r.status != http.StatusUnauthorized {
+		t.Fatalf("status %d, want 401", r.status)
+	}
+}
+
+func TestInviteExpiresAfter14Days(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	code := e.invite(t, ana, e.createFamily(t, ana, "Ruiz"))
+
+	e.clock.Advance(14*24*time.Hour - time.Second)
+	e.mustStatus(t, e.do(t, 0, "GET", "/api/invitaciones/"+code, nil), http.StatusOK)
+
+	e.clock.Advance(time.Second)
+	if r := e.do(t, 0, "GET", "/api/invitaciones/"+code, nil); r.status != http.StatusNotFound {
+		t.Fatalf("preview of expired invite: %d, want 404", r.status)
+	}
+	if r := e.join(t, bea, code); r.status != http.StatusNotFound {
+		t.Fatalf("join with expired invite: %d, want 404", r.status)
+	}
+}
+
+func TestRevokedInviteStopsWorking(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	code := e.invite(t, ana, id)
+
+	e.mustStatus(t, e.do(t, ana, "DELETE", famPath(id, "/invitacion"), nil), http.StatusNoContent)
+	if r := e.join(t, bea, code); r.status != http.StatusNotFound {
+		t.Fatalf("join with revoked invite: %d, want 404", r.status)
+	}
+	if r := e.do(t, 0, "GET", "/i/"+code, nil); r.status != http.StatusNotFound {
+		t.Fatalf("/i/ of revoked invite: %d, want 404", r.status)
+	}
+	if d := e.do(t, ana, "GET", famPath(id, ""), nil); d.body["invitacion"] != nil {
+		t.Fatalf("revoked invite still shown: %s", d.raw)
+	}
+}
+
+func TestNewInviteReplacesTheOldOne(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	old := e.invite(t, ana, id)
+	fresh := e.invite(t, ana, id)
+	if old == fresh {
+		t.Fatal("same code twice")
+	}
+	if r := e.join(t, bea, old); r.status != http.StatusNotFound {
+		t.Fatalf("join with replaced invite: %d, want 404", r.status)
+	}
+	e.mustStatus(t, e.join(t, bea, fresh), http.StatusOK)
+}
+
+func TestOnlyAdminsManageInvites(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+
+	for _, m := range []string{"POST", "DELETE"} {
+		if r := e.do(t, bea, m, famPath(id, "/invitacion"), nil); r.status != http.StatusForbidden {
+			t.Errorf("%s invitacion as miembro: %d, want 403", m, r.status)
+		}
+	}
+	if d := e.do(t, bea, "GET", famPath(id, ""), nil); d.body["invitacion"] != nil {
+		t.Fatalf("miembro sees the invite: %s", d.raw)
+	}
+}
+
+func TestInvitePageCarriesFamilyMeta(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, `Los "Ruiz" <script>`)
+	code := e.invite(t, ana, id)
+
+	r := e.mustStatus(t, e.do(t, 0, "GET", "/i/"+code, nil), http.StatusOK)
+	if !strings.HasPrefix(r.header.Get("Content-Type"), "text/html") {
+		t.Fatalf("content type %q", r.header.Get("Content-Type"))
+	}
+	for _, want := range []string{
+		`<title>Únete a Los &#34;Ruiz&#34; &lt;script&gt; · Familista</title>`,
+		`<meta property="og:title" content="Únete a Los &#34;Ruiz&#34; &lt;script&gt; · Familista">`,
+		`<meta property="og:image" content="` + publicURL + `/og/familista.png">`,
+		`<meta property="og:url" content="` + publicURL + `/i/` + code + `">`,
+		`<meta name="robots" content="noindex">`,
+		`<h1>join</h1>`,
+	} {
+		if !strings.Contains(r.raw, want) {
+			t.Errorf("page lacks %s\n%s", want, r.raw)
+		}
+	}
+	if strings.Contains(r.raw, "<script>") {
+		t.Fatalf("family name not escaped:\n%s", r.raw)
+	}
+	if strings.Count(r.raw, "<title>") != 1 {
+		t.Fatalf("want one <title>:\n%s", r.raw)
+	}
+}
+
+func TestInvitePageForUnknownCodeIs404WithGenericMeta(t *testing.T) {
+	e := newEnv(t)
+	r := e.do(t, 0, "GET", "/i/AAAAAAAAAAAAAAAAAAAAAA", nil)
+	if r.status != http.StatusNotFound || !strings.Contains(r.raw, "<h1>join</h1>") {
+		t.Fatalf("status %d body %s", r.status, r.raw)
+	}
+	if !strings.Contains(r.raw, "<title>Únete a una familia · Familista</title>") {
+		t.Fatalf("generic title lost:\n%s", r.raw)
+	}
+}
+
+// --- Privacy: non-members get 404 everywhere ----------------------------------
+
+func TestNonMemberGets404OnEveryFamilyAndPerfilResource(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	eve := e.cuenta(t, "eve@x.es", "Eve")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.invite(t, ana, id)
+	kid := e.mustStatus(t, e.do(t, ana, "POST", "/api/perfiles", map[string]string{"nombre": "Pilar"}), http.StatusCreated).num("id")
+	anaPerfil := perfilID(member(t, e.do(t, ana, "GET", famPath(id, ""), nil), "Ana"))
+	kidPath := "/api/perfiles/" + strconv.FormatInt(kid, 10)
+	memberPath := famPath(id, "/miembros/"+strconv.FormatInt(anaPerfil, 10))
+
+	cases := []struct {
+		method, path string
+		body         any
+	}{
+		{"GET", famPath(id, ""), nil},
+		{"PATCH", famPath(id, ""), map[string]string{"nombre": "Mía"}},
+		{"POST", famPath(id, "/invitacion"), nil},
+		{"DELETE", famPath(id, "/invitacion"), nil},
+		{"POST", famPath(id, "/salir"), nil},
+		{"POST", famPath(id, "/perfiles"), map[string]int64{"perfilId": kid}},
+		{"PATCH", memberPath, map[string]string{"rol": "miembro"}},
+		{"DELETE", memberPath, nil},
+		{"PATCH", kidPath, map[string]string{"nombre": "Otra"}},
+		{"DELETE", kidPath, nil},
+		{"GET", famPath(999, ""), nil},
+	}
+	for _, c := range cases {
+		r := e.do(t, eve, c.method, c.path, c.body)
+		if r.status != http.StatusNotFound {
+			t.Errorf("eve %s %s: %d, want 404", c.method, c.path, r.status)
+		}
+		if strings.Contains(r.raw, "Ruiz") || strings.Contains(r.raw, "Pilar") {
+			t.Errorf("eve %s %s leaks data: %s", c.method, c.path, r.raw)
+		}
+	}
+	// Control: the same resources exist for Ana, so the 404s above are about
+	// membership, not missing routes.
+	e.mustStatus(t, e.do(t, ana, "GET", famPath(id, ""), nil), http.StatusOK)
+	e.mustStatus(t, e.do(t, ana, "POST", famPath(id, "/perfiles"), map[string]int64{"perfilId": kid}), http.StatusOK)
+	e.mustStatus(t, e.do(t, ana, "PATCH", kidPath, map[string]string{"nombre": "Pili"}), http.StatusOK)
+	e.mustStatus(t, e.do(t, ana, "PATCH", famPath(id, ""), map[string]string{"nombre": "Ruiz Gil"}), http.StatusOK)
+	// Eve's family list stays empty.
+	if l := e.do(t, eve, "GET", "/api/familias", nil); len(l.list("familias")) != 0 {
+		t.Fatalf("eve lists %s", l.raw)
+	}
+}
+
+// --- Last admin ---------------------------------------------------------------
+
+func TestLastAdminCannotLeaveOrBeDemoted(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	anaPerfil := perfilID(member(t, e.do(t, ana, "GET", famPath(id, ""), nil), "Ana"))
+	anaMember := famPath(id, "/miembros/"+strconv.FormatInt(anaPerfil, 10))
+
+	if r := e.do(t, ana, "POST", famPath(id, "/salir"), nil); r.status != http.StatusConflict || r.str("error") != "last_admin" {
+		t.Fatalf("last admin leaves: %d %s", r.status, r.raw)
+	}
+	if r := e.do(t, ana, "PATCH", anaMember, map[string]string{"rol": "miembro"}); r.status != http.StatusConflict || r.str("error") != "last_admin" {
+		t.Fatalf("last admin demotes self: %d %s", r.status, r.raw)
+	}
+	if r := e.do(t, ana, "DELETE", anaMember, nil); r.status != http.StatusConflict {
+		t.Fatalf("last admin removes self: %d %s", r.status, r.raw)
+	}
+	if m := member(t, e.do(t, ana, "GET", famPath(id, ""), nil), "Ana"); m["rol"] != "admin" {
+		t.Fatalf("ana lost admin: %v", m)
+	}
+}
+
+func TestAdminHandsOverThenLeaves(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	d := e.do(t, ana, "GET", famPath(id, ""), nil)
+	beaMember := famPath(id, "/miembros/"+strconv.FormatInt(perfilID(member(t, d, "Bea")), 10))
+
+	// A miembro cannot promote anyone.
+	if r := e.do(t, bea, "PATCH", beaMember, map[string]string{"rol": "admin"}); r.status != http.StatusForbidden {
+		t.Fatalf("miembro promotes self: %d", r.status)
+	}
+	e.mustStatus(t, e.do(t, ana, "PATCH", beaMember, map[string]string{"rol": "admin"}), http.StatusOK)
+	e.mustStatus(t, e.do(t, ana, "POST", famPath(id, "/salir"), nil), http.StatusNoContent)
+
+	if r := e.do(t, ana, "GET", famPath(id, ""), nil); r.status != http.StatusNotFound {
+		t.Fatalf("ana after leaving: %d, want 404", r.status)
+	}
+	d = e.mustStatus(t, e.do(t, bea, "GET", famPath(id, ""), nil), http.StatusOK)
+	if n := len(d.list("miembros")); n != 1 || member(t, d, "Bea")["rol"] != "admin" {
+		t.Fatalf("after hand-over: %s", d.raw)
+	}
+}
+
+func TestSoleMemberLeavingDeletesTheFamily(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, "Ruiz")
+	code := e.invite(t, ana, id)
+	e.mustStatus(t, e.do(t, ana, "POST", famPath(id, "/salir"), nil), http.StatusNoContent)
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM familias WHERE id = ?`, id).Scan(&n)
+	if n != 0 {
+		t.Fatal("family survived its last member")
+	}
+	if r := e.do(t, 0, "GET", "/api/invitaciones/"+code, nil); r.status != http.StatusNotFound {
+		t.Fatalf("invite of deleted family: %d", r.status)
+	}
+}
+
+func TestConcurrentDemotionsKeepOneAdmin(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	d := e.do(t, ana, "GET", famPath(id, ""), nil)
+	anaP, beaP := perfilID(member(t, d, "Ana")), perfilID(member(t, d, "Bea"))
+	e.mustStatus(t, e.do(t, ana, "PATCH", famPath(id, "/miembros/"+strconv.FormatInt(beaP, 10)), map[string]string{"rol": "admin"}), http.StatusOK)
+
+	// Both admins demote themselves at once: one must be refused.
+	var wg sync.WaitGroup
+	statuses := make([]int, 2)
+	for i, c := range []struct{ cuenta, perfil int64 }{{ana, anaP}, {bea, beaP}} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			statuses[i] = e.do(t, c.cuenta, "PATCH", famPath(id, "/miembros/"+strconv.FormatInt(c.perfil, 10)), map[string]string{"rol": "miembro"}).status
+		}()
+	}
+	wg.Wait()
+	slices.Sort(statuses)
+	if statuses[0] != http.StatusOK || statuses[1] != http.StatusConflict {
+		t.Fatalf("statuses = %v, want one 200 and one 409", statuses)
+	}
+	var admins int
+	e.db.QueryRow(`SELECT count(*) FROM miembros WHERE familia_id = ? AND rol = 'admin'`, id).Scan(&admins)
+	if admins != 1 {
+		t.Fatalf("admins = %d, want 1", admins)
+	}
+}
+
+// --- Members and managed perfiles -------------------------------------------
+
+func TestManagedPerfilJoinsAndLeavesWithItsManager(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+
+	kid := e.mustStatus(t, e.do(t, bea, "POST", "/api/perfiles", map[string]string{"nombre": "Pilar"}), http.StatusCreated).num("id")
+	e.mustStatus(t, e.do(t, bea, "POST", famPath(id, "/perfiles"), map[string]int64{"perfilId": kid}), http.StatusOK)
+
+	d := e.mustStatus(t, e.do(t, ana, "GET", famPath(id, ""), nil), http.StatusOK)
+	pilar := member(t, d, "Pilar")
+	if pilar["gestionado"] != true || pilar["tuyo"] != false || pilar["gestor"] != "Bea" {
+		t.Fatalf("managed member seen by ana = %v", pilar)
+	}
+	if m := member(t, e.do(t, bea, "GET", famPath(id, ""), nil), "Pilar"); m["tuyo"] != true {
+		t.Fatalf("managed member seen by bea = %v", m)
+	}
+	// A managed perfil cannot be admin.
+	if r := e.do(t, ana, "PATCH", famPath(id, "/miembros/"+strconv.FormatInt(kid, 10)), map[string]string{"rol": "admin"}); r.status != http.StatusBadRequest {
+		t.Fatalf("promote managed perfil: %d, want 400", r.status)
+	}
+	// Ana cannot add Bea's perfil anywhere: not hers.
+	if r := e.do(t, ana, "POST", famPath(id, "/perfiles"), map[string]int64{"perfilId": kid}); r.status != http.StatusNotFound {
+		t.Fatalf("add someone else's perfil: %d, want 404", r.status)
+	}
+
+	e.mustStatus(t, e.do(t, bea, "POST", famPath(id, "/salir"), nil), http.StatusNoContent)
+	d = e.mustStatus(t, e.do(t, ana, "GET", famPath(id, ""), nil), http.StatusOK)
+	if n := len(d.list("miembros")); n != 1 {
+		t.Fatalf("members after bea left = %s", d.raw)
+	}
+}
+
+func TestAdminRemovesMemberAndTheirManagedPerfiles(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	cris := e.cuenta(t, "cris@x.es", "Cris")
+	id := e.createFamily(t, ana, "Ruiz")
+	code := e.invite(t, ana, id)
+	e.mustStatus(t, e.join(t, bea, code), http.StatusOK)
+	e.mustStatus(t, e.join(t, cris, code), http.StatusOK)
+	kid := e.mustStatus(t, e.do(t, bea, "POST", "/api/perfiles", map[string]string{"nombre": "Pilar"}), http.StatusCreated).num("id")
+	e.mustStatus(t, e.do(t, bea, "POST", famPath(id, "/perfiles"), map[string]int64{"perfilId": kid}), http.StatusOK)
+	d := e.do(t, ana, "GET", famPath(id, ""), nil)
+	beaMember := famPath(id, "/miembros/"+strconv.FormatInt(perfilID(member(t, d, "Bea")), 10))
+
+	// A miembro cannot remove someone else.
+	if r := e.do(t, cris, "DELETE", beaMember, nil); r.status != http.StatusForbidden {
+		t.Fatalf("miembro removes other: %d, want 403", r.status)
+	}
+	e.mustStatus(t, e.do(t, ana, "DELETE", beaMember, nil), http.StatusNoContent)
+	d = e.mustStatus(t, e.do(t, ana, "GET", famPath(id, ""), nil), http.StatusOK)
+	if n := len(d.list("miembros")); n != 2 {
+		t.Fatalf("after removing bea: %s", d.raw)
+	}
+	if r := e.do(t, bea, "GET", famPath(id, ""), nil); r.status != http.StatusNotFound {
+		t.Fatalf("removed bea: %d, want 404", r.status)
+	}
+}
+
+func TestManagerRemovesOwnManagedPerfilFromFamily(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	kid := e.mustStatus(t, e.do(t, bea, "POST", "/api/perfiles", map[string]string{"nombre": "Pilar"}), http.StatusCreated).num("id")
+	e.mustStatus(t, e.do(t, bea, "POST", famPath(id, "/perfiles"), map[string]int64{"perfilId": kid}), http.StatusOK)
+	e.mustStatus(t, e.do(t, bea, "DELETE", famPath(id, "/miembros/"+strconv.FormatInt(kid, 10)), nil), http.StatusNoContent)
+	if n := len(e.do(t, ana, "GET", famPath(id, ""), nil).list("miembros")); n != 2 {
+		t.Fatalf("members = %d, want 2", n)
+	}
+}
+
+func TestPerfiles(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana.gil@x.es", "")
+	l := e.mustStatus(t, e.do(t, ana, "GET", "/api/perfiles", nil), http.StatusOK)
+	ps := l.list("perfiles")
+	if len(ps) != 1 || ps[0]["propio"] != true || ps[0]["nombre"] != "ana.gil" {
+		t.Fatalf("own perfil = %s", l.raw)
+	}
+	own := int64(ps[0]["id"].(float64))
+	kid := e.mustStatus(t, e.do(t, ana, "POST", "/api/perfiles", map[string]string{"nombre": "Pilar"}), http.StatusCreated).num("id")
+	e.mustStatus(t, e.do(t, ana, "PATCH", "/api/perfiles/"+strconv.FormatInt(own, 10), map[string]string{"nombre": "Ana"}), http.StatusOK)
+	if r := e.do(t, ana, "DELETE", "/api/perfiles/"+strconv.FormatInt(own, 10), nil); r.status != http.StatusBadRequest {
+		t.Fatalf("delete own perfil: %d, want 400", r.status)
+	}
+	e.mustStatus(t, e.do(t, ana, "DELETE", "/api/perfiles/"+strconv.FormatInt(kid, 10), nil), http.StatusNoContent)
+	l = e.mustStatus(t, e.do(t, ana, "GET", "/api/perfiles", nil), http.StatusOK)
+	if ps := l.list("perfiles"); len(ps) != 1 || ps[0]["nombre"] != "Ana" {
+		t.Fatalf("after edits = %s", l.raw)
+	}
+}
