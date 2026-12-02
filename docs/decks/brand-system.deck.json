@@ -64,13 +64,13 @@
       {"title": "Privacidad de las reservas", "text": "El riesgo principal del producto; tiene su test."},
       {"title": "Marca registrada", "text": "Búsqueda en OEPM y EUIPO sin hacer.", "tone": "warn"}
     ]},
-    {"layout": "steps", "eyebrow": "El camino", "title": "Doce tareas, un commit por tarea", "items": [
-      {"title": "Arranque", "text": "git, package.json y el kit de logo dentro.", "tone": "warn"},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Quince tareas, un commit por tarea", "items": [
       {"title": "Fundamentos, color, letras y tokens", "text": "T2 a T5, con el test de contraste."},
       {"title": "Iconos, ilustraciones y componentes", "text": "T6 a T8, publicados como artifact."},
       {"title": "Correos, redes y manual", "text": "T9 a T11, con el test de privacidad."},
+      {"title": "Go, fondos y README", "text": "T13 a T15, en paralelo."},
       {"title": "Revisión final", "text": "Todo renderizado y abierto en Vista Previa.", "tone": "good"}
     ]},
-    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Elegir las letras de la interfaz", "lede": "Cuatro muestras en Vista Previa; con eso arrancan los tokens."}
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Pasar los generadores a Go y dibujar los fondos", "lede": "A la vez: el README del repositorio y los tokens."}
   ]
 }
