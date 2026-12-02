@@ -4,9 +4,11 @@ import (
 	"encoding/xml"
 	"github.com/alvaroofernaandez/familista/brand/tools/tokens"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -115,29 +117,80 @@ func TestSafeZoneInkStaysUnderLimit(t *testing.T) {
 	})
 }
 
-// minEdgeInk is the share of pixels each edge strip must carry: the frame is there on
-// every side that has room for it.
-const minEdgeInk = .02
+// heroMin is the smallest bounding radius (canvas px at scale k = 1) of a scene's hero.
+const heroMin = 52.0
 
-// The frame must be present on every side: no empty edge band.
-func TestEveryEdgeBandHasInk(t *testing.T) {
+// Each wallpaper is a composed scene (F7): one hero clearly bigger than anything
+// else, and no big motif repeated right next to itself.
+func TestSceneHasOneHeroAndNoTwinMotifs(t *testing.T) {
+	eachWallpaper(t, func(t *testing.T, s screen, th theme, f format) {
+		_, placed := render(s, th, f)
+		var near []placement
+		for _, p := range placed {
+			if p.near {
+				near = append(near, p)
+			}
+		}
+		sort.Slice(near, func(i, j int) bool { return near[i].r > near[j].r })
+		if len(near) < 2 {
+			t.Fatalf("%d near motifs, want a hero and supporting motifs", len(near))
+		}
+		if hero := near[0]; hero.r < heroMin*f.k {
+			t.Errorf("biggest motif %q r%.0f, want a hero of at least r%.0f", hero.id, hero.r, heroMin*f.k)
+		}
+		if near[0].r < 1.3*near[1].r {
+			t.Errorf("hero %q r%.0f is not clearly bigger than %q r%.0f (want 1.3x)", near[0].id, near[0].r, near[1].id, near[1].r)
+		}
+		for i, a := range near {
+			for _, b := range near[i+1:] {
+				if a.id == b.id && b.r >= 36*f.k && math.Hypot(a.x-b.x, a.y-b.y) < 2.5*(a.r+b.r) {
+					t.Errorf("twin %q motifs side by side at (%.0f,%.0f) and (%.0f,%.0f)", a.id, a.x, a.y, b.x, b.y)
+				}
+			}
+		}
+	})
+}
+
+// Around the content there is drawing, but also deliberate empty stretches: at least
+// a third of the 96 px tiles outside the safe zone carry (almost) no ink.
+func TestInkOutsideSafeZoneWithNegativeSpace(t *testing.T) {
 	eachWallpaper(t, func(t *testing.T, s screen, th theme, f format) {
 		t.Parallel()
-		safe := s.safe(f)
-		strips := map[string]rect{
-			"top":    {0, 0, f.W, safe.Y},
-			"bottom": {0, safe.Y + safe.H, f.W, f.H - safe.Y - safe.H},
-			"left":   {0, 0, safe.X, f.H},
-			"right":  {safe.X + safe.W, 0, f.W - safe.X - safe.W, f.H},
-		}
+		safe := half(s.safe(f))
 		png := raster(t, s, th, f)
-		for side, r := range strips {
-			if r.W < 24 || r.H < 24 {
-				continue
+		_, at := inkMap(png, th.ground, th.line)
+		const tile = 48
+		var tiles, empty, on, all int
+		for ty := 0; ty+tile <= int(f.H/2); ty += tile {
+			for tx := 0; tx+tile <= int(f.W/2); tx += tile {
+				r := rect{float64(tx), float64(ty), tile, tile}
+				if r.X < safe.X+safe.W && r.X+r.W > safe.X && r.Y < safe.Y+safe.H && r.Y+r.H > safe.Y {
+					continue
+				}
+				tiles++
+				ink := 0
+				for y := ty; y < ty+tile; y++ {
+					for x := tx; x < tx+tile; x++ {
+						if at(x, y) >= .1 {
+							ink++
+						}
+					}
+				}
+				on += ink
+				all += tile * tile
+				if ink < tile*tile/200 {
+					empty++
+				}
 			}
-			if got := inked(png, half(r), th.ground, th.line); got < minEdgeInk {
-				t.Errorf("%s band %+v has %.2f%% ink, want at least %.0f%%", side, r, got*100, minEdgeInk*100)
-			}
+		}
+		if tiles == 0 {
+			t.Fatal("no tiles outside the safe zone")
+		}
+		if got := float64(on) / float64(all); got < .01 {
+			t.Errorf("%.2f%% of the pixels outside the safe zone carry ink, want at least 1%%", got*100)
+		}
+		if got := float64(empty) / float64(tiles); got < 1.0/3 {
+			t.Errorf("%.0f%% of the tiles outside the safe zone are empty, want at least a third (negative space)", got*100)
 		}
 	})
 }

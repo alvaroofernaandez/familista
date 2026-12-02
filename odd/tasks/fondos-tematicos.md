@@ -23,4 +23,4 @@ wedding, baby and secret-santa themes for the matching occasion.
 - [x] F-2 Theme scenes: `navidad`, `cumpleanos`, `boda`, `bebe`, `amigo-invisible` (light, dark, hc; desktop, mobile), same tests.
 - [x] F-3 App, RED first: `themeFor` helper and tests; `--wp-*` CSS vars for themes; layouts apply navidad by date and occasion themes on the ocasiones screen.
 - [x] F-4 Verify: screenshots 375 and 1440, light and dark, of inicio, carta, familia, ocasiones and acceso, normal and with navidad forced; no content over drawing, no horizontal or page scroll; `make test`, `make build`.
-- [ ] F-5 Recompose F7: replace the random frame fill with composed scenes for the 10 screens and 5 themes (acceso first); keep the safe-zone and edge tests green; review each wallpaper alone and under the UI.
+- [x] F-5 Recompose F7: replace the random frame fill with composed scenes for the 10 screens and 5 themes (acceso first); keep the safe-zone and edge tests green; review each wallpaper alone and under the UI.

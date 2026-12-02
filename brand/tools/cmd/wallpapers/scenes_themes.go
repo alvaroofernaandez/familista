@@ -147,11 +147,6 @@ func init() {
 	} {
 		motifs[id] = m
 	}
-	frames["navidad"] = frameSet{[]string{"tr", "gf", "cr", "ho", "cc"}, []string{"bl", "tg", "st", "ho"}, []string{"sn", "so", "sp", "dt", "hh", "bl"}}
-	frames["cumpleanos"] = frameSet{[]string{"ck", "ba", "bg", "gf", "cd"}, []string{"ba", "bg", "cf", "cg", "st"}, []string{"cf", "cg", "dt", "sp", "hh", "wv"}}
-	frames["boda"] = frameSet{[]string{"rg", "be", "fw", "hr"}, []string{"fw", "hr", "lf", "st"}, []string{"lf", "so", "sp", "rn", "dt", "hh"}}
-	frames["bebe"] = frameSet{[]string{"cl", "ra", "sk", "mn", "st"}, []string{"cl", "hr", "st", "sk"}, []string{"so", "sp", "rn", "dt", "wv", "hh"}}
-	frames["amigo-invisible"] = frameSet{[]string{"eq", "mb", "gf", "en"}, []string{"qm", "eq", "st"}, []string{"qm", "sp", "so", "dt", "hh", "rn"}}
 }
 
 func balloon(t theme, c, seed string) string {
@@ -161,49 +156,138 @@ func balloon(t theme, c, seed string) string {
 		path(line(pts(-7, -12, -5, -6), seed+"g", .2, 3), ` stroke-width="2"`)
 }
 
-// hero puts motif id centred at (x, y) so that it spans a radius of rpx canvas pixels.
-func (d *doc) hero(id string, x, y, rpx, rot float64) {
-	d.put(true, id, x, y, rpx/(motifs[id].r*d.f.k), rot)
-}
-
-type heroAt struct {
-	id           string
-	x, y, r, rot float64
-}
-
-func themeScene(name, concept, bunting string, desk, mob []heroAt) screen {
-	return screen{
-		name: name, concept: concept, position: "center top", calm: 1,
-		desk: themeDesk, mob: themeMob,
-		draw: func(d *doc) {
-			list := mob
-			if d.isDesk() {
-				list = desk
-				d.bunting(0, 1920, 14, 34, 12, bunting)
-			}
-			for _, a := range list {
-				d.hero(a.id, a.x, a.y, a.r, a.rot)
-			}
-		},
-	}
+func themeScene(name, concept string, draw func(d *doc)) screen {
+	return screen{name: name, concept: concept, position: "center top", calm: 1, desk: themeDesk, mob: themeMob, draw: draw}
 }
 
 var themeScreens = []screen{
-	themeScene("navidad", "Navidad (1 dic - 6 ene): abetos con bolas, acebo, bastones, regalos y etiquetas, copos de nieve y las tres coronas de los Reyes al pie; guirnalda de bolas arriba.", "bl",
-		[]heroAt{{"tr", 105, 880, 75, -4}, {"tr", 1815, 860, 80, 4}, {"gf", 105, 330, 40, -6}, {"cc", 105, 600, 45, -12}, {"ho", 1815, 340, 40, 8}, {"tg", 1815, 580, 40, 12}, {"cr", 780, 1018, 28, -6}, {"cr", 960, 1012, 30, 0}, {"cr", 1140, 1018, 28, 6}},
-		[]heroAt{{"tr", 170, 250, 90, -4}, {"gf", 540, 270, 70, 4}, {"tr", 910, 250, 90, 4}, {"cr", 200, 2268, 55, -6}, {"cr", 540, 2262, 58, 0}, {"cr", 880, 2268, 55, 6}}),
-	themeScene("cumpleanos", "Cumpleaños: tarta con vela, globos rojos y dorados, velas y regalos, con confeti; banderines arriba.", "cg",
-		[]heroAt{{"ck", 105, 890, 70, -3}, {"ba", 105, 330, 52, -8}, {"bg", 170, 520, 46, 8}, {"ck", 1815, 880, 75, 3}, {"ba", 1815, 330, 52, 8}, {"bg", 1760, 560, 46, -6}, {"gf", 960, 1015, 36, 0}},
-		[]heroAt{{"ba", 170, 250, 80, -8}, {"bg", 540, 230, 80, 4}, {"ba", 910, 250, 80, 8}, {"ck", 220, 2262, 62, -3}, {"gf", 600, 2268, 50, 4}, {"gf", 900, 2262, 50, -4}}),
-	themeScene("boda", "Boda: anillos entrelazados, campanas con lazo, flores y corazones; guirnalda de corazones arriba.", "hr",
-		[]heroAt{{"rg", 105, 880, 62, -6}, {"fw", 105, 330, 50, 8}, {"be", 1815, 340, 55, 6}, {"fw", 1815, 880, 52, -8}, {"hr", 150, 600, 36, -10}, {"hr", 1780, 610, 36, 10}},
-		[]heroAt{{"be", 200, 250, 85, -6}, {"fw", 540, 260, 75, 4}, {"be", 880, 250, 85, 6}, {"rg", 250, 2262, 62, -4}, {"fw", 580, 2268, 52, 6}, {"hr", 880, 2262, 45, 8}}),
-	themeScene("bebe", "Bebé: sonajero, nubes, calcetines y luna con estrellas; guirnalda de estrellas arriba.", "st",
-		[]heroAt{{"cl", 105, 300, 70, 0}, {"sk", 105, 890, 56, -10}, {"ra", 1815, 320, 62, 12}, {"mn", 1815, 880, 52, 10}, {"cl", 1800, 600, 60, 0}, {"st", 130, 600, 34, -8}},
-		[]heroAt{{"cl", 200, 250, 90, 0}, {"ra", 560, 270, 80, 10}, {"mn", 900, 250, 70, 10}, {"sk", 220, 2262, 55, -8}, {"cl", 600, 2262, 80, 0}, {"st", 900, 2262, 40, 6}}),
-	themeScene("amigo-invisible", "Amigo invisible: sobres y cajas misteriosas con su interrogación, regalos envueltos y preguntas sueltas; guirnalda de sobres arriba.", "eq",
-		[]heroAt{{"eq", 105, 330, 60, -8}, {"mb", 105, 880, 55, 6}, {"eq", 1815, 340, 60, 8}, {"mb", 1815, 880, 55, -6}, {"qm", 130, 600, 30, -8}, {"qm", 1790, 600, 30, 8}},
-		[]heroAt{{"eq", 200, 250, 85, -8}, {"mb", 540, 260, 75, 4}, {"eq", 880, 250, 85, 8}, {"mb", 250, 2262, 60, -4}, {"qm", 560, 2262, 40, 6}, {"eq", 860, 2268, 62, 6}}),
+	themeScene("navidad", "Navidad (1 dic - 6 ene): un abeto con bolas y estrella en la esquina de abajo (protagonista) y una tira de luces que cruza el borde de arriba; regalo y bastón al otro lado, acebo y copos de nieve sueltos.", drawNavidad),
+	themeScene("cumpleanos", "Cumpleaños: globos que suben desde la tarta (protagonista, esquina de abajo), banderines arriba a la derecha, un regalo y confeti en racimos.", drawCumpleanos),
+	themeScene("boda", "Boda: una cinta cruza el borde de arriba hasta un lazo del que cuelga una campana (protagonista); anillos, flores y corazones abajo.", drawBoda),
+	themeScene("bebe", "Bebé: un móvil de cuna cuelga de arriba con la luna (protagonista), una estrella y una nube; una brisa punteada, nubes y sonajero abajo.", drawBebe),
+	themeScene("amigo-invisible", "Amigo invisible: sobres con interrogación viajan por una estela desde un regalo hasta la caja misteriosa (protagonista); interrogaciones sueltas.", drawAmigoInvisible),
+}
+
+func drawNavidad(d *doc) {
+	if d.isDesk() {
+		d.hill(-60, 600, 140, 1010, "navidad")
+		d.px("tr", 95, 950, 122, -3)
+		d.lights(pts(-20, 8, 300, 60, 650, 86, 1000, 64, 1300, 18, 1420, -14), 10, "navidad")
+		d.px("ho", 60, 60, 36, 10)
+		d.px("gf", 1830, 1000, 52, 6)
+		d.px("cc", 1850, 800, 36, -12)
+		d.accents(1810, 330, 130, 4, []string{"sn", "sn", "sp", "dt"}, "nieve")
+		d.accents(110, 560, 110, 3, []string{"sn", "so", "sn"}, "arbol")
+		return
+	}
+	d.lights(pts(-20, 60, 250, 170, 520, 150, 790, 130), 8, "navidad")
+	d.px("tr", 870, 238, 64, 3)
+	d.px("gf", 200, 2268, 32, -6)
+	d.px("ho", 420, 2290, 18, 10)
+	d.accents(170, 310, 120, 3, []string{"sn", "sn", "dt"}, "nieve")
+	d.accents(760, 2280, 90, 2, []string{"sn", "sp"}, "suelo")
+}
+
+func drawCumpleanos(d *doc) {
+	if d.isDesk() {
+		d.px("ck", 110, 985, 104, -3)
+		// Balloons rise from the cake: their strings gather at its candle.
+		for _, s := range [][]float64{{120, 880, 150, 800, 125, 722}, {105, 880, 55, 680, 98, 452}, {130, 880, 190, 560, 172, 380, 158, 206}} {
+			d.strokeW(h.Catmull(pts(s...), false, 1), 2.2, "")
+		}
+		d.px("ba", 125, 640, 70, -4)
+		d.px("bg", 98, 380, 56, 6)
+		d.px("ba", 158, 170, 30, -10)
+		d.pennants(pts(1080, 16, 1440, 92, 1780, 44, 1940, 70), 8, "cumpleanos")
+		d.px("gf", 1820, 990, 58, 6)
+		d.accents(300, 960, 90, 4, []string{"cf", "cg", "dt", "cf"}, "tarta")
+		d.accents(1800, 260, 110, 4, []string{"cg", "cf", "sp", "cf"}, "banderas")
+		return
+	}
+	d.px("ba", 860, 200, 70, 8)
+	d.px("bg", 610, 140, 40, -6)
+	d.px("ba", 420, 90, 22, 4)
+	d.pennants(pts(-20, 60, 160, 170, 330, 140), 4, "cumpleanos")
+	d.px("ck", 200, 2265, 30, -3)
+	d.px("gf", 880, 2270, 26, 6)
+	d.accents(560, 2270, 110, 3, []string{"cf", "cg", "dt"}, "tarta")
+	d.accents(300, 300, 100, 3, []string{"cg", "cf", "sp"}, "globos")
+}
+
+func drawBoda(d *doc) {
+	if d.isDesk() {
+		d.ribbonAlong(pts(-20, 50, 450, 95, 950, 45, 1450, 90, 1770, 70), 7, 4, "boda")
+		d.px("bw", 1805, 76, 40, 0)
+		d.hang(1810, 108, 222)
+		d.px("be", 1810, 300, 95, 4)
+		d.px("rg", 110, 960, 66, -8)
+		d.px("fw", 1830, 900, 50, 10)
+		d.px("fw", 175, 790, 26, -12)
+		d.accents(300, 1000, 90, 3, []string{"hr", "sp", "dt"}, "anillos")
+		d.accents(1760, 520, 90, 3, []string{"hr", "so", "sp"}, "campana")
+		return
+	}
+	d.ribbonAlong(pts(-20, 60, 300, 130, 600, 80, 760, 110), 6, 2.5, "boda")
+	d.px("bw", 820, 100, 26, 0)
+	d.hang(830, 140, 164)
+	d.px("be", 830, 270, 52, 4)
+	d.px("rg", 200, 2265, 30, -8)
+	d.px("fw", 880, 2270, 24, 10)
+	d.accents(560, 2275, 90, 2, []string{"hr", "sp"}, "anillos")
+	d.accents(300, 280, 100, 3, []string{"hr", "so", "dt"}, "cinta")
+}
+
+func drawBebe(d *doc) {
+	if d.isDesk() {
+		d.hang(1800, -10, 86)
+		d.stroke(line(pts(1712, 100, 1800, 84, 1892, 98), "bar"+d.f.name, .6, 20), "")
+		d.hang(1722, 100, 194)
+		d.hang(1800, 88, 284)
+		d.hang(1884, 98, 190)
+		d.px("st", 1735, 220, 26, -8)
+		d.px("mn", 1805, 360, 76, 10)
+		d.px("cl", 1876, 214, 30, 0)
+		d.trail(pts(-20, 300, 120, 160, 400, 70, 900, 45, 1400, 70, 1690, 30))
+		d.px("cl", 130, 975, 54, 0)
+		d.px("cl", 330, 1045, 28, 0)
+		d.px("ra", 1830, 980, 48, 14)
+		d.accents(1760, 560, 100, 3, []string{"so", "sp", "dt"}, "luna")
+		d.accents(500, 1030, 80, 2, []string{"so", "dt"}, "nubes")
+		return
+	}
+	d.hang(800, -10, 80)
+	d.stroke(line(pts(600, 104, 800, 84, 1000, 100), "bar"+d.f.name, 1.2, 40), "")
+	d.hang(620, 104, 170)
+	d.hang(800, 86, 150)
+	d.hang(980, 100, 150)
+	d.px("st", 620, 220, 22, -8)
+	d.px("mn", 800, 265, 54, 10)
+	d.px("cl", 980, 200, 24, 0)
+	d.trail(pts(-20, 300, 200, 170, 420, 110, 580, 104))
+	d.px("cl", 200, 2270, 30, 0)
+	d.px("sk", 900, 2270, 26, -10)
+	d.accents(560, 2280, 90, 2, []string{"so", "dt"}, "nubes")
+}
+
+func drawAmigoInvisible(d *doc) {
+	if d.isDesk() {
+		d.px("gf", 110, 110, 55, -8)
+		path := pts(200, 70, 600, 50, 1100, 90, 1550, 50, 1830, 160, 1860, 480, 1810, 820)
+		d.trail(path)
+		d.on(path, .3, "eq", 44, -4, true)
+		d.on(path, .76, "eq", 30, 8, true)
+		d.px("mb", 1810, 975, 100, 6)
+		d.accents(1620, 1010, 100, 3, []string{"qm", "sp", "qm"}, "caja")
+		d.accents(1450, 140, 110, 2, []string{"qm", "dt"}, "camino")
+		return
+	}
+	d.px("gf", 170, 170, 34, -8)
+	path := pts(260, 140, 450, 300, 650, 180, 760, 240)
+	d.trail(path)
+	d.on(path, .45, "eq", 24, -4, true)
+	d.px("mb", 880, 230, 60, 6)
+	d.px("eq", 200, 2265, 26, 8)
+	d.accents(700, 2270, 110, 3, []string{"qm", "sp", "qm"}, "suelo")
 }
 
 // allScreens is the ten app screens followed by the theme wallpapers.

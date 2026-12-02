@@ -101,118 +101,36 @@ func init() {
 	}
 	screens = append(screens, screen{
 		name:     "familia",
-		concept:  "Una cadena de muñecos de papel cogidos de la mano entre dos casas, con corazones que flotan y una guirnalda de corazones arriba; el centro queda libre para las tarjetas.",
+		concept:  "Volver a casa: la casa en la colina es la protagonista abajo a la derecha; una cadena de muñecos de papel cogidos de la mano camina hacia ella por el suelo, con una guirnalda de corazones arriba y un corazón grande en la esquina.",
 		position: "center bottom",
 		calm:     .9,
 		desk:     rect{140, 110, 1640, 740},
 		mob:      rect{48, 330, 984, 1760},
-		draw: func(d *doc) {
-			if d.isDesk() {
-				d.chain(8, 470, 1450, 975, .95)
-				d.put(true, "hs", 230, 960, 1.2, 0)
-				d.put(true, "hs", 1700, 960, 1.2, 0)
-				d.bunting(0, 1920, 14, 34, 10, "hr")
-				d.put(true, "st", 80, 400, .9, -8)
-				d.put(true, "hr", 1860, 330, 1.2, 14)
-				d.put(true, "hr", 70, 620, 1, -12)
-				d.sky(34, 90, rect{0, 880, 1920, 200})
-				return
-			}
-			d.chain(5, 160, 920, 2215, .55)
-			d.put(true, "hs", 200, 200, .55, 0)
-			d.bunting(380, 1100, 40, 90, 6, "hr")
-			d.put(true, "hr", 900, 280, .8, 12)
-			d.put(true, "st", 480, 2290, .5, 6)
-			d.sky(22, 70, rect{0, 2120, 1080, 220})
-		},
+		draw:     drawFamilia,
 	}, screen{
 		name:     "perfil",
-		concept:  "Polaroids inclinadas con una estrella por foto, una insignia de estrella con lazo y una cinta ondulada al pie; todo en los márgenes, el centro queda libre.",
+		concept:  "Tu álbum: una polaroid grande abajo a la izquierda es la protagonista; una cinta ondulada corre por el pie hasta la derecha, con la insignia con lazo arriba y una polaroid pequeña que responde en la otra esquina.",
 		position: "center top",
 		calm:     .9,
 		desk:     rect{300, 120, 1320, 840},
 		mob:      rect{48, 380, 984, 1560},
-		draw: func(d *doc) {
-			if d.isDesk() {
-				d.put(true, "po", 150, 190, 1.5, -10)
-				d.put(true, "po", 110, 520, 1.2, 8)
-				d.put(true, "po", 170, 810, 1.35, -6)
-				d.put(true, "bd", 1780, 200, 1.7, 8)
-				d.put(true, "po", 1800, 540, 1.3, 9)
-				d.put(true, "po", 1740, 840, 1.2, -8)
-				d.ribbon(300, 1040, 1620, 1034, 9)
-				d.put(true, "st", 220, 1000, .8, 8)
-				d.put(true, "st", 1700, 1010, .7, -10)
-				d.sky(30, 90, rect{0, 1000, 1920, 80})
-				return
-			}
-			d.put(true, "po", 200, 210, .9, -10)
-			d.put(true, "po", 540, 130, .65, 7)
-			d.put(true, "bd", 860, 200, .85, 8)
-			d.put(true, "po", 190, 2150, .9, -8)
-			d.put(true, "bd", 560, 2170, .7, -6)
-			d.put(true, "po", 880, 2140, .85, 7)
-			d.ribbon(60, 2300, 1020, 2290, 14)
-			d.sky(22, 70, rect{0, 2280, 1080, 60})
-		},
+		draw:     drawPerfil,
 	}, screen{
 		name:     "sugerencias",
-		concept:  "Globos de diálogo con puntos y corazones, bombillas encendidas y un sobre con su estela; ideas que van y vienen por los márgenes.",
+		concept:  "Una idea que viaja: la bombilla encendida arriba a la izquierda es la protagonista; su estela baja por el borde, cruza el pie con un sobre y sube a dos globos de diálogo a la derecha.",
 		position: "center top",
 		calm:     .9,
 		desk:     rect{240, 110, 1440, 840},
 		mob:      rect{48, 360, 984, 1700},
-		draw: func(d *doc) {
-			if d.isDesk() {
-				d.put(true, "lb", 130, 240, 1.8, -8)
-				d.put(true, "bb", 110, 620, 1.4, -6)
-				d.put(true, "b2", 150, 880, 1.2, 6)
-				d.put(true, "b2", 1790, 200, 1.5, 8)
-				d.put(true, "en", 1790, 560, 1.5, 10)
-				d.put(true, "lb", 1770, 860, 1.5, 6)
-				d.trail(pts(400, 1035, 700, 1005, 1100, 1040, 1500, 1010))
-				d.put(true, "bb", 1000, 1020, .8, 0)
-				d.sky(30, 90, rect{0, 970, 1920, 110})
-				return
-			}
-			d.put(true, "lb", 200, 180, .85, -8)
-			d.put(true, "bb", 560, 150, .7, 5)
-			d.put(true, "b2", 880, 210, .7, 8)
-			d.put(true, "en", 190, 2200, .8, -8)
-			d.put(true, "bb", 560, 2220, .75, -4)
-			d.put(true, "lb", 890, 2190, .7, 6)
-			d.trail(pts(60, 2315, 400, 2285, 760, 2318, 1040, 2290))
-			d.sky(20, 70, rect{0, 2250, 1080, 90})
-		},
+		draw:     drawSugerencias,
 	}, screen{
 		name:     "ocasiones",
-		concept:  "Páginas de calendario, velas de cumpleaños, regalos y coronas en los lados, con confeti por todo el borde; el centro queda libre.",
+		concept:  "Una fecha marcada: el calendario arriba a la izquierda es el protagonista; una cinta cruza el borde superior hasta la vela, y el regalo espera abajo a la derecha entre un poco de confeti.",
 		position: "center top",
 		calm:     .9,
 		desk:     rect{240, 110, 1440, 840},
 		mob:      rect{48, 360, 984, 1700},
-		draw: func(d *doc) {
-			if d.isDesk() {
-				d.put(true, "ca", 130, 210, 1.6, -6)
-				d.put(true, "cd", 80, 540, 1.5, 0)
-				d.put(true, "cd", 180, 565, 1.2, 4)
-				d.put(true, "cr", 140, 860, 1.5, -8)
-				d.put(true, "cr", 1780, 190, 1.6, 8)
-				d.put(true, "ca", 1800, 540, 1.5, 7)
-				d.put(true, "gf", 1790, 930, 1.5, 6)
-				d.put(true, "cd", 1850, 730, 1.3, -3)
-				d.confetti(46, 1920, 1080)
-				return
-			}
-			d.put(true, "ca", 200, 200, .85, -6)
-			d.put(true, "cr", 560, 150, .7, 6)
-			d.put(true, "cd", 860, 200, .8, 0)
-			d.put(true, "cd", 960, 215, .65, 4)
-			d.put(true, "gf", 200, 2190, .75, -6)
-			d.put(true, "ca", 560, 2200, .7, 5)
-			d.put(true, "cr", 890, 2190, .7, 8)
-			d.confetti(32, 1080, 2340)
-		},
+		draw:     drawOcasiones,
 	})
 }
 
