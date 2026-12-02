@@ -868,6 +868,35 @@ func TestInviteByEmailIsRateLimitedPerCuenta(t *testing.T) {
 	}
 }
 
+func TestInviteByEmailIsRateLimitedPerRecipient(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	for i, addr := range []string{"victima@x.es", "Victima@x.es", "victima+" + "a@x.es"} {
+		if r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": addr}); r.status != http.StatusNoContent {
+			t.Fatalf("invite %d to %q: %d", i, addr, r.status)
+		}
+	}
+	for _, c := range []int64{ana, bea} {
+		r := e.do(t, c, "POST", invitePath(id), map[string]string{"email": "victima+b@x.es"})
+		if r.status != http.StatusTooManyRequests || r.header.Get("Retry-After") == "" {
+			t.Errorf("cuenta %d over the recipient limit: %d retry-after=%q", c, r.status, r.header.Get("Retry-After"))
+		}
+	}
+	if n := len(e.mail.messages()); n != 3 {
+		t.Errorf("emails sent = %d, want 3", n)
+	}
+	if r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": "otra@x.es"}); r.status != http.StatusNoContent {
+		t.Errorf("another recipient: %d", r.status)
+	}
+	e.clock.Advance(25 * time.Hour)
+	if r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": "victima@x.es"}); r.status != http.StatusNoContent {
+		t.Errorf("after the window: %d", r.status)
+	}
+}
+
 func TestInviteByEmailReportsADeliveryFailure(t *testing.T) {
 	e := newEnv(t)
 	ana := e.cuenta(t, "ana@x.es", "Ana")

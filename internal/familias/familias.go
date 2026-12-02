@@ -38,6 +38,9 @@ const (
 	maxBody = 4 << 10
 	// EmailInvitesPerHour bounds the invitation emails one cuenta may send.
 	EmailInvitesPerHour = 10
+	// EmailInvitesPerRecipientPerDay bounds the invitation emails any address
+	// may receive, whoever sends them.
+	EmailInvitesPerRecipientPerDay = 3
 )
 
 // Viewer is the signed-in account, as the composition root resolves it.
@@ -70,6 +73,7 @@ type Service struct {
 	log  *slog.Logger
 	// mailLimit caps invitation emails per cuenta.
 	mailLimit *ratelimit.Limiter
+	toLimit   *ratelimit.Limiter // per recipient address
 }
 
 // New builds the service.
@@ -81,7 +85,8 @@ func New(d *db.DB, auth Authenticator, cfg Config) *Service {
 		cfg.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
-	return &Service{db: d, auth: auth, cfg: cfg, log: cfg.Log, mailLimit: ratelimit.New(EmailInvitesPerHour, time.Hour)}
+	return &Service{db: d, auth: auth, cfg: cfg, log: cfg.Log, mailLimit: ratelimit.New(EmailInvitesPerHour, time.Hour),
+		toLimit: ratelimit.New(EmailInvitesPerRecipientPerDay, 24*time.Hour)}
 }
 
 // Routes registers the families API and the invite page on mux.
@@ -420,10 +425,16 @@ func (s *Service) handleEmailInvite(w http.ResponseWriter, r *http.Request, v Vi
 		writeError(w, http.StatusServiceUnavailable, "mail_unavailable")
 		return
 	}
-	if allowed, wait := s.mailLimit.Allow(strconv.FormatInt(v.CuentaID, 10), s.cfg.Now()); !allowed {
-		w.Header().Set("Retry-After", strconv.Itoa(int(wait/time.Second)+1))
-		writeError(w, http.StatusTooManyRequests, "rate_limited")
-		return
+	now := s.cfg.Now()
+	for _, l := range []struct {
+		l   *ratelimit.Limiter
+		key string
+	}{{s.mailLimit, strconv.FormatInt(v.CuentaID, 10)}, {s.toLimit, recipientKey(to)}} {
+		if allowed, wait := l.l.Allow(l.key, now); !allowed {
+			w.Header().Set("Retry-After", strconv.Itoa(int(wait/time.Second)+1))
+			writeError(w, http.StatusTooManyRequests, "rate_limited")
+			return
+		}
 	}
 	var inv invite
 	var inviter, family string
@@ -456,6 +467,13 @@ func (s *Service) handleEmailInvite(w http.ResponseWriter, r *http.Request, v Vi
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// recipientKey drops a +tag from the local part, so aliases of one mailbox share a limit.
+func recipientKey(addr string) string {
+	local, domain, _ := strings.Cut(addr, "@")
+	local, _, _ = strings.Cut(local, "+")
+	return local + "@" + domain
 }
 
 // cleanEmail trims and lower-cases a bare address and validates it.
