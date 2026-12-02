@@ -128,3 +128,14 @@ func TestLoadConfigPruebasIsOffByDefaultAndParsesBooleans(t *testing.T) {
 		t.Error("Pruebas is on by default")
 	}
 }
+
+func TestLoadConfigProximamenteIsOffByDefaultAndParsesBooleans(t *testing.T) {
+	for v, want := range map[string]bool{"": false, "0": false, "false": false, "nope": false, "1": true, "true": true} {
+		if got := app.LoadConfig(env(map[string]string{"PROXIMAMENTE": v})).Proximamente; got != want {
+			t.Errorf("PROXIMAMENTE=%q -> %v, want %v", v, got, want)
+		}
+	}
+	if app.LoadConfig(env(nil)).Proximamente {
+		t.Error("Proximamente is on by default")
+	}
+}

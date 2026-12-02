@@ -30,6 +30,10 @@ type Config struct {
 	// Pruebas turns on the test accounts and test members of preprod
 	// (PRUEBAS=true). Off by default; production never sets it.
 	Pruebas bool
+
+	// Proximamente locks the site behind a coming-soon page (PROXIMAMENTE=true):
+	// no API, no sign-in. Off by default; launching means removing it.
+	Proximamente bool
 }
 
 // ErrMetricsToken is returned by Validate when ADMIN_ADDR has no METRICS_TOKEN.
@@ -46,6 +50,7 @@ const (
 func LoadConfig(getenv func(string) string) Config {
 	dev, _ := strconv.ParseBool(getenv("DEV"))
 	pruebas, _ := strconv.ParseBool(getenv("PRUEBAS"))
+	proximamente, _ := strconv.ParseBool(getenv("PROXIMAMENTE"))
 	c := Config{
 		Addr:               or(getenv("ADDR"), ":8080"),
 		PublicURL:          strings.TrimRight(getenv("PUBLIC_URL"), "/"),
@@ -60,6 +65,7 @@ func LoadConfig(getenv func(string) string) Config {
 		AdminAddr:          getenv("ADMIN_ADDR"),
 		MetricsToken:       getenv("METRICS_TOKEN"),
 		Pruebas:            pruebas,
+		Proximamente:       proximamente,
 	}
 	if dev {
 		c.PublicURL = or(c.PublicURL, "http://localhost:4321")
