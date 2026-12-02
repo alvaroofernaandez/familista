@@ -61,6 +61,7 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 | D13 | Tokens compile to plain CSS custom properties (no Tailwind, no `@theme` blocks); supersedes the Tailwind part of D5. Web assets live in `web/static/` (`css/tokens.css`, `fonts/`) for `embed` | Decided 2026-12-02 |
 
 - [x] T16 Port T2–T5 tooling to Go: token builder (`brand/tools/cmd/tokens`), contrast and build tests as `go test` with the same 48 pairs and thresholds (RED first by mutating a token), specimens renderer; move `src/styles/tokens.css` → `web/static/css/tokens.css` and `public/fonts/` → `web/static/fonts/`; delete `package.json`, `pnpm-lock.yaml`, `scripts/`, `tests/`, `src/`, `public/`.
+- [x] T17 Status icons: hand-drawn icons for badge, notice, toast and dialog variants (info, success, warning, danger, highlight, count-free roles and states), wired into components and screens, artifact republished.
 - T9 now uses Go templates (D12); its RED tests become `go test`.
 
 ## Additions 2026-12-02 (licence)

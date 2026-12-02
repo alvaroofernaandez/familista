@@ -89,13 +89,13 @@ body { overflow-x: clip; }
     <div class="stack">
       <div class="field"><label class="field__label" for="d1">Nombre del deseo</label><input class="input" id="d1" placeholder="Por ejemplo, unas zapatillas"></div>
       <div class="field"><label class="field__label" for="d2">Correo <small>(lo usamos para avisarte)</small></label><input class="input" id="d2" type="email" value="lucia@ejemplo.es"><span class="field__hint">Solo para cosas de tu familia.</span></div>
-      <div class="field"><label class="field__label" for="d3">Nombre del deseo</label><input class="input" id="d3" aria-invalid="true" aria-describedby="d3e"><span class="field__error" id="d3e">{{i:cerrar}} Pon un nombre para continuar.</span></div>
+      <div class="field"><label class="field__label" for="d3">Nombre del deseo</label><input class="input" id="d3" aria-invalid="true" aria-describedby="d3e"><span class="field__error" id="d3e">{{i:peligro}} Pon un nombre para continuar.</span></div>
       <div class="field"><label class="field__label" for="d4">Familia</label><input class="input" id="d4" value="Familia Ruiz" disabled></div>
     </div>
     <div class="stack">
       <div class="field"><label class="field__label" for="s1">Ocasión</label><div class="select-wrap"><select class="select" id="s1"><option>Reyes Magos</option><option>Navidad</option><option>Cumpleaños</option></select></div></div>
       <div class="field"><label class="field__label" for="t1">Nota <small>(opcional)</small></label><textarea class="textarea" id="t1" placeholder="Talla, color, dónde lo has visto…"></textarea></div>
-      <div class="field"><label class="field__label" for="t2">Nota</label><textarea class="textarea" id="t2" aria-invalid="true" aria-describedby="t2e">Demasiado corto</textarea><span class="field__error" id="t2e">{{i:cerrar}} Cuéntanos un poco más.</span></div>
+      <div class="field"><label class="field__label" for="t2">Nota</label><textarea class="textarea" id="t2" aria-invalid="true" aria-describedby="t2e">Demasiado corto</textarea><span class="field__error" id="t2e">{{i:peligro}} Cuéntanos un poco más.</span></div>
     </div>
     <div class="stack stack--tight">
       <label class="check"><input type="checkbox" checked><span>Es el que más ilusión me hace</span></label>
@@ -117,13 +117,13 @@ body { overflow-x: clip; }
     <a class="card card--link" href="#"><h3 class="card__title">Tarjeta pulsable</h3><p class="card__meta">Se levanta al pasar el cursor.</p></a>
     <div class="card card--sunken"><h3 class="card__title">Tarjeta hundida</h3><p class="card__meta">Para zonas de apoyo.</p></div>
     <div class="stack stack--tight">
-      <div class="notice">{{i:nota}}<span>Tu carta se puede cambiar cuando quieras.</span></div>
-      <div class="notice notice--success">{{i:carta}}<span>Deseo guardado.</span></div>
-      <div class="notice notice--warning">{{i:ocasion}}<span>La invitación caduca dentro de 2 días.</span></div>
-      <div class="notice notice--danger">{{i:cerrar}}<span>No hemos podido guardar el deseo. Inténtalo de nuevo en un momento.</span></div>
+      <div class="notice">{{i:info}}<span>Tu carta se puede cambiar cuando quieras.</span></div>
+      <div class="notice notice--success">{{i:exito}}<span>Deseo guardado.</span></div>
+      <div class="notice notice--warning">{{i:aviso}}<span>La invitación caduca dentro de 2 días.</span></div>
+      <div class="notice notice--danger">{{i:peligro}}<span>No hemos podido guardar el deseo. Inténtalo de nuevo en un momento.</span></div>
     </div>
     <div class="stack">
-      <div class="row row--wrap"><span class="badge">Neutra</span><span class="badge badge--accent">Administradora</span><span class="badge badge--success">Ya está hecha</span><span class="badge badge--warning">Caduca pronto</span><span class="badge badge--danger">Caducada</span><span class="badge badge--info">La estamos mirando</span><span class="badge badge--highlight">Reyes Magos</span><span class="badge badge--accent badge--count">3</span></div>
+      <div class="row row--wrap"><span class="badge">{{i:nota}} Neutra</span><span class="badge badge--accent">{{i:admin}} Administradora</span><span class="badge badge--success">{{i:exito}} Ya está hecha</span><span class="badge badge--warning">{{i:reloj}} Caduca pronto</span><span class="badge badge--danger">{{i:peligro}} Caducada</span><span class="badge badge--info">{{i:ojo}} La estamos mirando</span><span class="badge badge--highlight">{{i:corona}} Reyes Magos</span><span class="badge badge--accent badge--count">3</span></div>
       <div class="row row--wrap"><button class="chip" aria-pressed="true">Todos</button><button class="chip" aria-pressed="false">Libres</button><button class="chip" aria-pressed="false">Reservados</button></div>
     </div>
   </div>
@@ -177,14 +177,14 @@ body { overflow-x: clip; }
   <h2>Avisos y diálogos</h2>
   <div class="demo demo--wide">
     <div class="stack"><div class="toast-region toast-region--inline">
-      <div class="toast toast--success" role="status"><span class="toast__text">Reservado. Nadie de la carta lo sabrá, solo tú.</span></div>
-      <div class="toast" role="status"><span class="toast__text">Enlace copiado.</span><button class="btn btn--ghost">Deshacer</button></div>
-      <div class="toast toast--error" role="alert"><span class="toast__text">No hemos podido guardar el deseo. Inténtalo de nuevo en un momento.</span></div></div>
+      <div class="toast toast--success" role="status">{{i:exito}}<span class="toast__text">Reservado. Nadie de la carta lo sabrá, solo tú.</span></div>
+      <div class="toast" role="status">{{i:enlace}}<span class="toast__text">Enlace copiado.</span><button class="btn btn--ghost">Deshacer</button></div>
+      <div class="toast toast--error" role="alert">{{i:peligro}}<span class="toast__text">No hemos podido guardar el deseo. Inténtalo de nuevo en un momento.</span></div></div>
       <div class="row row--wrap"><button class="btn btn--secondary" id="show-toast">Mostrar aviso</button><button class="btn btn--secondary" id="show-dialog">Abrir diálogo</button></div></div>
-    <div class="dialog-scrim"><div class="dialog dialog--static" role="dialog" aria-labelledby="dg1"><h3 class="dialog__title" id="dg1">¿Cancelar tu reserva?</h3><p class="dialog__body">El deseo quedará libre para el resto de la familia.</p><div class="dialog__actions"><button class="btn btn--secondary">Mantener reserva</button><button class="btn btn--danger">Cancelar reserva</button></div></div></div>
+    <div class="dialog-scrim"><div class="dialog dialog--static" role="dialog" aria-labelledby="dg1"><h3 class="dialog__title" id="dg1">{{i:reservado}} ¿Cancelar tu reserva?</h3><p class="dialog__body">El deseo quedará libre para el resto de la familia.</p><div class="dialog__actions"><button class="btn btn--secondary">Mantener reserva</button><button class="btn btn--danger">Cancelar reserva</button></div></div></div>
   </div>
   <div class="toast-region" id="toasts" aria-live="polite"></div>
-  <dialog class="dialog" id="dlg" aria-labelledby="dg2"><h3 class="dialog__title" id="dg2">¿Quitar este deseo?</h3><p class="dialog__body">Dejará de aparecer en tu carta.</p><div class="dialog__actions"><button class="btn btn--secondary" data-close>Cancelar</button><button class="btn btn--danger" data-close>{{i:borrar}} Quitar deseo</button></div></dialog>
+  <dialog class="dialog" id="dlg" aria-labelledby="dg2"><h3 class="dialog__title" id="dg2">{{i:borrar}} ¿Quitar este deseo?</h3><p class="dialog__body">Dejará de aparecer en tu carta.</p><div class="dialog__actions"><button class="btn btn--secondary" data-close>Cancelar</button><button class="btn btn--danger" data-close>{{i:borrar}} Quitar deseo</button></div></dialog>
 </section>
 
 <section class="section" id="navegacion">
@@ -276,7 +276,7 @@ body { overflow-x: clip; }
     <div class="frame wallpaper" style="--wallpaper:var(--wp-inicio);--wallpaper-pos:center top;--top:19%">
       <div class="topbar"><span class="topbar__title">Familia Ruiz</span><span class="avatar-stack"><span class="avatar avatar--sm">L</span><span class="avatar avatar--sm" data-tone="2">M</span><span class="avatar avatar--sm" data-tone="3">J</span></span></div>
       <div class="frame__body">
-        <div class="card card--accent"><span class="badge badge--highlight" style="align-self:flex-start">Reyes Magos</span><h1 class="title-screen" style="color:var(--accent-soft-fg)">6 de enero de 2027</h1><p>Faltan 35 días para los Reyes. Quizá quieras mirar las cartas.</p></div>
+        <div class="card card--accent"><span class="badge badge--highlight" style="align-self:flex-start">{{i:corona}} Reyes Magos</span><h1 class="title-screen" style="color:var(--accent-soft-fg)">6 de enero de 2027</h1><p>Faltan 35 días para los Reyes. Quizá quieras mirar las cartas.</p></div>
         <h2 class="card__title">Cartas de la familia</h2>
         <ul class="list">
           <li><a class="row-item" href="#"><span class="avatar">L</span><span class="row-item__body"><span class="row-item__title">Tu carta</span><span class="row-item__sub">4 deseos</span></span></a></li>
@@ -299,7 +299,7 @@ body { overflow-x: clip; }
       <div class="frame__body">
         <ul class="list">
           <li class="row-item"><span class="avatar">L</span><span class="row-item__body"><span class="row-item__title">Lucía (tú)</span><span class="row-item__sub">4 deseos</span></span></li>
-          <li class="row-item"><span class="avatar" data-tone="2">M</span><span class="row-item__body"><span class="row-item__title">Marta</span><span class="row-item__sub">8 deseos</span></span><span class="badge badge--accent">Administradora</span></li>
+          <li class="row-item"><span class="avatar" data-tone="2">M</span><span class="row-item__body"><span class="row-item__title">Marta</span><span class="row-item__sub">8 deseos</span></span><span class="badge badge--accent">{{i:admin}} Administradora</span></li>
           <li class="row-item"><span class="avatar" data-tone="4">J</span><span class="row-item__body"><span class="row-item__title">Javier</span><span class="row-item__sub">6 deseos</span></span></li>
           <li class="row-item"><span class="avatar avatar--managed" data-tone="3">P</span><span class="row-item__body"><span class="row-item__title">Pilar (lo gestionas tú)</span><span class="row-item__sub">5 deseos</span></span><button class="btn btn--ghost btn--icon" aria-label="Editar carta de Pilar">{{i:editar}}</button></li>
           <li class="row-item"><span class="avatar avatar--managed" data-tone="2">H</span><span class="row-item__body"><span class="row-item__title">Hugo (lo gestionas tú)</span><span class="row-item__sub">3 deseos</span></span><button class="btn btn--ghost btn--icon" aria-label="Editar carta de Hugo">{{i:editar}}</button></li>
@@ -319,7 +319,7 @@ body { overflow-x: clip; }
     <div class="frame wallpaper" style="--wallpaper:var(--wp-carta);--wallpaper-pos:left top;--top:15%">
       <div class="topbar"><span class="topbar__title">Tu carta</span><button class="btn">{{i:anadir}} Añadir</button></div>
       <div class="frame__body">
-        <div class="row row--wrap"><span class="badge badge--highlight">Reyes Magos</span><span class="text-small text-muted">Tu familia podrá ver tu carta.</span></div>
+        <div class="row row--wrap"><span class="badge badge--highlight">{{i:corona}} Reyes Magos</span><span class="text-small text-muted">Tu familia podrá ver tu carta.</span></div>
         <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Zapatillas de correr</h3><p class="wish__note">Talla 38, las azules.</p></div><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div><div class="wish__meta"><span class="wish__price">64,90 €</span><a href="#">Ver en la tienda</a></div></article>
         <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Set de acuarelas</h3><p class="wish__note">Con pinceles incluidos.</p></div><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div><div class="wish__meta"><span class="wish__price">24,50 €</span></div></article>
         <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Cascos inalámbricos</h3><p class="wish__note">Mejor si son negros.</p></div><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div><div class="wish__meta"><span class="wish__price">89,00 €</span></div></article>
@@ -342,7 +342,7 @@ body { overflow-x: clip; }
         <article class="wish" data-reservation="mine"><div class="wish__head"><div class="wish__thumb">{{i:regalo}}</div><div class="wish__main"><h3 class="wish__title">Set de acuarelas</h3><p class="wish__note">Con pinceles incluidos.</p></div></div><div class="wish__meta"><span class="wish__price">24,50 €</span></div><div class="wish__reservation"><span class="badge badge--success">{{i:reservado}} Reservado por ti</span><button class="btn btn--ghost">Cancelar reserva</button></div></article>
         <article class="wish" data-reservation="other"><div class="wish__head"><div class="wish__thumb">{{i:regalo}}</div><div class="wish__main"><h3 class="wish__title">Cascos inalámbricos</h3><p class="wish__note">Mejor si son negros.</p></div></div><div class="wish__meta"><span class="wish__price">89,00 €</span></div><div class="wish__reservation"><span class="badge">{{i:reservado}} Reservado por otra persona</span></div></article>
       </div>
-      <div class="toast-region toast-region--abs"><div class="toast toast--success" role="status"><span class="toast__text">Reservado. Nadie de la carta lo sabrá, solo tú.</span></div></div>
+      <div class="toast-region toast-region--abs"><div class="toast toast--success" role="status">{{i:exito}}<span class="toast__text">Reservado. Nadie de la carta lo sabrá, solo tú.</span></div></div>
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia</a>
         <a class="tabbar__item" href="#">{{i:carta}}Mi carta</a>
@@ -385,7 +385,7 @@ body { overflow-x: clip; }
           <button class="btn btn--ghost btn--block">{{i:invitar}} Invitar</button>
         </div>
       </div>
-      <div class="toast-region toast-region--abs"><div class="toast toast--success" role="status"><span class="toast__text">Enlace copiado.</span></div></div>
+      <div class="toast-region toast-region--abs"><div class="toast toast--success" role="status">{{i:exito}}<span class="toast__text">Enlace copiado.</span></div></div>
     </div></div>
 
     <!-- Unirse -->
@@ -461,9 +461,9 @@ body { overflow-x: clip; }
         </div>
         <h2 class="card__title">Tus sugerencias</h2>
         <ul class="list">
-          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Avisos antes de los Reyes</span><span class="row-item__sub">Hace 2 días</span></span><span class="badge">Recibida</span></li>
-          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Carta en papel</span><span class="row-item__sub">Hace 1 semana</span></span><span class="badge badge--info">La estamos mirando</span></li>
-          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Tema oscuro</span><span class="row-item__sub">Hace 3 semanas</span></span><span class="badge badge--success">Ya está hecha</span></li>
+          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Avisos antes de los Reyes</span><span class="row-item__sub">Hace 2 días</span></span><span class="badge">{{i:recibida}} Recibida</span></li>
+          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Carta en papel</span><span class="row-item__sub">Hace 1 semana</span></span><span class="badge badge--info">{{i:ojo}} La estamos mirando</span></li>
+          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Tema oscuro</span><span class="row-item__sub">Hace 3 semanas</span></span><span class="badge badge--success">{{i:exito}} Ya está hecha</span></li>
         </ul>
       </div>
       <nav class="tabbar" aria-label="Principal">
@@ -521,7 +521,7 @@ body { overflow-x: clip; }
     if (chip) { chip.parentNode.querySelectorAll('.chip').forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); }); }
     if (e.target.closest('#show-toast')) {
       var t = document.createElement('div'); t.className = 'toast toast--success'; t.setAttribute('role', 'status');
-      t.innerHTML = '<span class="toast__text">Deseo guardado.</span>';
+      t.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg><span class="toast__text">Deseo guardado.</span>';
       document.getElementById('toasts').appendChild(t); setTimeout(function () { t.remove(); }, 3500);
     }
     if (e.target.closest('#show-dialog')) document.getElementById('dlg').showModal();
