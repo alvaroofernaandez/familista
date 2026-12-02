@@ -1,0 +1,516 @@
+// Package listas is the cartas feature: each perfil has a carta (wish list)
+// of deseos that the members of its families can read.
+//
+// Privacy: a carta answers 404 to whoever shares no family with its perfil,
+// exactly as if it did not exist. Members of a shared family can read it;
+// only the perfil's cuenta (the owner, or the manager of a managed perfil)
+// can change it, anyone else who can see it gets 403.
+package listas
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/alvaroofernaandez/familista/internal/db"
+)
+
+const (
+	maxTitle = 120
+	maxNote  = 1000
+	maxLink  = 2048
+	maxJSON  = 8 << 10
+	// maxDeseos bounds one carta.
+	maxDeseos = 200
+)
+
+// Viewer is the signed-in account, as the composition root resolves it.
+type Viewer struct{ CuentaID int64 }
+
+// Authenticator resolves the signed-in account of a request.
+type Authenticator func(http.ResponseWriter, *http.Request) (Viewer, bool)
+
+// Previewer fetches the preview of a link.
+type Previewer func(ctx context.Context, rawURL string) (Preview, error)
+
+// Config configures the service.
+type Config struct {
+	Preview Previewer        // default FetchPreview
+	Now     func() time.Time // default time.Now
+	Log     *slog.Logger     // default slog.Default
+}
+
+// Service holds the cartas feature.
+type Service struct {
+	db   *db.DB
+	auth Authenticator
+	cfg  Config
+}
+
+// New builds the service.
+func New(d *db.DB, auth Authenticator, cfg Config) *Service {
+	if cfg.Preview == nil {
+		cfg.Preview = FetchPreview
+	}
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	if cfg.Log == nil {
+		cfg.Log = slog.Default()
+	}
+	return &Service{db: d, auth: auth, cfg: cfg}
+}
+
+// Routes registers the cartas API on mux.
+func (s *Service) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/perfiles/{perfil}/carta", s.signedIn(s.handleCarta))
+	mux.HandleFunc("POST /api/perfiles/{perfil}/deseos", s.signedIn(s.handleCreate))
+	mux.HandleFunc("PUT /api/perfiles/{perfil}/deseos/orden", s.signedIn(s.handleReorder))
+	mux.HandleFunc("PATCH /api/deseos/{id}", s.signedIn(s.handleUpdate))
+	mux.HandleFunc("DELETE /api/deseos/{id}", s.signedIn(s.handleDelete))
+}
+
+func (s *Service) signedIn(h func(http.ResponseWriter, *http.Request, Viewer)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		v, ok := s.auth(w, r)
+		if !ok {
+			writeError(w, http.StatusUnauthorized, "unauthenticated")
+			return
+		}
+		h(w, r, v)
+	}
+}
+
+var (
+	errNotFound  = errors.New("listas: not found")
+	errForbidden = errors.New("listas: only the owner or manager edits")
+)
+
+type querier interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// carta is what a viewer may do with a perfil's carta.
+type carta struct {
+	PerfilID int64
+	Nombre   string
+	Editable bool
+}
+
+// cartaOf resolves a perfil for a viewer: errNotFound unless the viewer owns
+// or manages it, or shares a family with it.
+func cartaOf(ctx context.Context, q querier, perfilID, cuentaID int64) (carta, error) {
+	c := carta{PerfilID: perfilID}
+	var owner int64
+	var shared bool
+	err := q.QueryRowContext(ctx,
+		`SELECT p.nombre, p.cuenta_id, EXISTS (
+		   SELECT 1 FROM miembros t JOIN miembros m ON m.familia_id = t.familia_id
+		   JOIN perfiles me ON me.id = m.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
+		   WHERE t.perfil_id = p.id)
+		 FROM perfiles p WHERE p.id = ?`, cuentaID, perfilID).Scan(&c.Nombre, &owner, &shared)
+	if errors.Is(err, sql.ErrNoRows) {
+		return carta{}, errNotFound
+	}
+	if err != nil {
+		return carta{}, err
+	}
+	c.Editable = owner == cuentaID
+	if !c.Editable && !shared {
+		return carta{}, errNotFound
+	}
+	return c, nil
+}
+
+// editableCarta is cartaOf that also requires edit rights.
+func editableCarta(ctx context.Context, q querier, perfilID, cuentaID int64) error {
+	c, err := cartaOf(ctx, q, perfilID, cuentaID)
+	if err == nil && !c.Editable {
+		err = errForbidden
+	}
+	return err
+}
+
+// --- Views -------------------------------------------------------------------
+
+type previewView struct {
+	Titulo string `json:"titulo"`
+	Imagen string `json:"imagen"`
+	Sitio  string `json:"sitio"`
+}
+
+type deseoView struct {
+	ID          int64        `json:"id"`
+	Titulo      string       `json:"titulo"`
+	Enlace      string       `json:"enlace"`
+	Nota        string       `json:"nota"`
+	PrecioCents *int64       `json:"precioCents"`
+	Preview     *previewView `json:"preview"`
+}
+
+func scanDeseo(row interface{ Scan(...any) error }) (deseoView, error) {
+	var d deseoView
+	var pv previewView
+	if err := row.Scan(&d.ID, &d.Titulo, &d.Enlace, &d.Nota, &d.PrecioCents, &pv.Titulo, &pv.Imagen, &pv.Sitio); err != nil {
+		return d, err
+	}
+	if pv != (previewView{}) {
+		d.Preview = &pv
+	}
+	return d, nil
+}
+
+const deseoColumns = `id, titulo, enlace, nota, precio_cents, prev_titulo, prev_imagen, prev_sitio`
+
+func (s *Service) handleCarta(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "perfil")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	c, err := cartaOf(ctx, s.db, id, v.CuentaID)
+	if err != nil {
+		s.answer(w, "carta", err)
+		return
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+deseoColumns+` FROM deseos WHERE perfil_id = ? ORDER BY posicion, id`, id)
+	if err != nil {
+		s.fail(w, "list deseos", err)
+		return
+	}
+	defer rows.Close()
+	out := []deseoView{}
+	for rows.Next() {
+		d, err := scanDeseo(rows)
+		if err != nil {
+			s.fail(w, "scan deseo", err)
+			return
+		}
+		out = append(out, d)
+	}
+	if err := rows.Err(); err != nil {
+		s.fail(w, "list deseos", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"perfil": map[string]any{"id": c.PerfilID, "nombre": c.Nombre, "editable": c.Editable},
+		"deseos": out,
+	})
+}
+
+// --- Writes ------------------------------------------------------------------
+
+type deseoInput struct {
+	Titulo      string `json:"titulo"`
+	Enlace      string `json:"enlace"`
+	Nota        string `json:"nota"`
+	PrecioCents *int64 `json:"precioCents"`
+}
+
+// clean validates and normalises the input; ok is false when it is invalid.
+func (in deseoInput) clean() (deseoInput, bool) {
+	in.Titulo = strings.TrimSpace(in.Titulo)
+	in.Enlace = strings.TrimSpace(in.Enlace)
+	in.Nota = strings.TrimSpace(in.Nota)
+	switch {
+	case in.Titulo == "", utf8.RuneCountInString(in.Titulo) > maxTitle, hasControl(in.Titulo, false):
+		return in, false
+	case utf8.RuneCountInString(in.Nota) > maxNote, hasControl(in.Nota, true):
+		return in, false
+	case in.PrecioCents != nil && (*in.PrecioCents < 0 || *in.PrecioCents > 1_000_000_000):
+		return in, false
+	case in.Enlace != "" && !validLink(in.Enlace):
+		return in, false
+	}
+	return in, true
+}
+
+// hasControl reports control characters (and invalid UTF-8); newlines and
+// tabs are fine in a note.
+func hasControl(s string, allowNewline bool) bool {
+	if !utf8.ValidString(s) {
+		return true
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) && !(allowNewline && (r == '\n' || r == '\t')) {
+			return true
+		}
+	}
+	return false
+}
+
+func validLink(raw string) bool {
+	if len(raw) > maxLink || hasControl(raw, false) {
+		return false
+	}
+	u, err := url.Parse(raw)
+	return err == nil && checkURL(u) == nil
+}
+
+// fetchPreview never fails: a link without a preview is still a link.
+func (s *Service) fetchPreview(ctx context.Context, link string) Preview {
+	if link == "" {
+		return Preview{}
+	}
+	p, err := s.cfg.Preview(ctx, link)
+	if err != nil {
+		s.cfg.Log.Info("link preview failed", "err", err)
+		return Preview{}
+	}
+	return p
+}
+
+func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer) {
+	perfil, ok := pathID(w, r, "perfil")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	if err := editableCarta(ctx, s.db, perfil, v.CuentaID); err != nil {
+		s.answer(w, "create deseo", err)
+		return
+	}
+	var raw deseoInput
+	if !readJSON(w, r, &raw) {
+		return
+	}
+	in, ok := raw.clean()
+	if !ok {
+		writeError(w, http.StatusBadRequest, "invalid_deseo")
+		return
+	}
+	pv := s.fetchPreview(ctx, in.Enlace)
+	now := s.cfg.Now().Unix()
+	var id int64
+	err := s.db.QueryRowContext(ctx,
+		`INSERT INTO deseos (perfil_id, titulo, enlace, nota, precio_cents, posicion, prev_titulo, prev_imagen, prev_sitio, created_at, updated_at)
+		 SELECT ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ?, ? FROM deseos WHERE perfil_id = ?
+		 HAVING count(*) < ? RETURNING id`,
+		perfil, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, pv.Title, pv.Image, pv.SiteName, now, now, perfil, maxDeseos).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusConflict, "carta_full")
+		return
+	}
+	if err != nil {
+		s.fail(w, "create deseo", err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
+}
+
+func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	perfil, oldLink, err := deseoOwner(ctx, s.db, id)
+	if err == nil {
+		err = editableCarta(ctx, s.db, perfil, v.CuentaID)
+	}
+	if err != nil {
+		s.answer(w, "update deseo", err)
+		return
+	}
+	var raw deseoInput
+	if !readJSON(w, r, &raw) {
+		return
+	}
+	in, ok := raw.clean()
+	if !ok {
+		writeError(w, http.StatusBadRequest, "invalid_deseo")
+		return
+	}
+	now := s.cfg.Now().Unix()
+	if in.Enlace == oldLink {
+		_, err = s.db.ExecContext(ctx,
+			`UPDATE deseos SET titulo = ?, nota = ?, precio_cents = ?, updated_at = ? WHERE id = ?`,
+			in.Titulo, in.Nota, in.PrecioCents, now, id)
+	} else {
+		pv := s.fetchPreview(ctx, in.Enlace)
+		_, err = s.db.ExecContext(ctx,
+			`UPDATE deseos SET titulo = ?, enlace = ?, nota = ?, precio_cents = ?,
+			   prev_titulo = ?, prev_imagen = ?, prev_sitio = ?, updated_at = ? WHERE id = ?`,
+			in.Titulo, in.Enlace, in.Nota, in.PrecioCents, pv.Title, pv.Image, pv.SiteName, now, id)
+	}
+	if err != nil {
+		s.fail(w, "update deseo", err)
+		return
+	}
+	d, err := scanDeseo(s.db.QueryRowContext(ctx, `SELECT `+deseoColumns+` FROM deseos WHERE id = ?`, id))
+	if err != nil {
+		s.fail(w, "read deseo", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, d)
+}
+
+func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	perfil, _, err := deseoOwner(ctx, s.db, id)
+	if err == nil {
+		err = editableCarta(ctx, s.db, perfil, v.CuentaID)
+	}
+	if err != nil {
+		s.answer(w, "delete deseo", err)
+		return
+	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM deseos WHERE id = ?`, id); err != nil {
+		s.fail(w, "delete deseo", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// deseoOwner returns the perfil a deseo belongs to and its current link.
+func deseoOwner(ctx context.Context, q querier, id int64) (perfil int64, link string, err error) {
+	err = q.QueryRowContext(ctx, `SELECT perfil_id, enlace FROM deseos WHERE id = ?`, id).Scan(&perfil, &link)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = errNotFound
+	}
+	return
+}
+
+// handleReorder sets the order of a carta: ids must be exactly its deseos.
+func (s *Service) handleReorder(w http.ResponseWriter, r *http.Request, v Viewer) {
+	perfil, ok := pathID(w, r, "perfil")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	if err := editableCarta(ctx, s.db, perfil, v.CuentaID); err != nil {
+		s.answer(w, "reorder", err)
+		return
+	}
+	var in struct {
+		IDs []int64 `json:"ids"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		s.fail(w, "reorder", err)
+		return
+	}
+	defer tx.Rollback()
+	// Writing first takes the write lock, so the set check below cannot race.
+	if _, err := tx.ExecContext(ctx, `UPDATE perfiles SET id = id WHERE id = ?`, perfil); err != nil {
+		s.fail(w, "reorder", err)
+		return
+	}
+	have, err := deseoIDs(ctx, tx, perfil)
+	if err != nil {
+		s.fail(w, "reorder", err)
+		return
+	}
+	if !sameSet(have, in.IDs) {
+		writeError(w, http.StatusBadRequest, "invalid_order")
+		return
+	}
+	for pos, id := range in.IDs {
+		if _, err := tx.ExecContext(ctx, `UPDATE deseos SET posicion = ? WHERE id = ? AND perfil_id = ?`, pos, id, perfil); err != nil {
+			s.fail(w, "reorder", err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		s.fail(w, "reorder", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func deseoIDs(ctx context.Context, q querier, perfil int64) (map[int64]bool, error) {
+	rows, err := q.QueryContext(ctx, `SELECT id FROM deseos WHERE perfil_id = ?`, perfil)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]bool{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
+func sameSet(have map[int64]bool, ids []int64) bool {
+	if len(have) != len(ids) {
+		return false
+	}
+	seen := map[int64]bool{}
+	for _, id := range ids {
+		if !have[id] || seen[id] {
+			return false
+		}
+		seen[id] = true
+	}
+	return true
+}
+
+// --- HTTP helpers --------------------------------------------------------------
+
+// answer maps a store error to a response.
+func (s *Service) answer(w http.ResponseWriter, what string, err error) {
+	switch {
+	case errors.Is(err, errNotFound):
+		writeError(w, http.StatusNotFound, "not_found")
+	case errors.Is(err, errForbidden):
+		writeError(w, http.StatusForbidden, "forbidden")
+	default:
+		s.fail(w, what, err)
+	}
+}
+
+func (s *Service) fail(w http.ResponseWriter, what string, err error) {
+	s.cfg.Log.Error("listas: "+what, "err", err)
+	writeError(w, http.StatusInternalServerError, "internal")
+}
+
+func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue(name), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusNotFound, "not_found")
+		return 0, false
+	}
+	return id, true
+}
+
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSON)).Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, code string) {
+	writeJSON(w, status, map[string]string{"error": code})
+}

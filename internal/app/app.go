@@ -15,6 +15,7 @@ import (
 	"github.com/alvaroofernaandez/familista/internal/db"
 	"github.com/alvaroofernaandez/familista/internal/email"
 	"github.com/alvaroofernaandez/familista/internal/familias"
+	"github.com/alvaroofernaandez/familista/internal/listas"
 	"github.com/alvaroofernaandez/familista/internal/mail"
 	"github.com/alvaroofernaandez/familista/internal/sugerencias"
 	"github.com/alvaroofernaandez/familista/web"
@@ -72,12 +73,17 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return familias.Viewer{CuentaID: c.ID, Name: c.Name, Email: c.Email}, ok
 	}, familias.Config{PublicURL: cfg.PublicURL, Site: web.Dist(), Log: log})
 
+	cartas := listas.New(database, func(w http.ResponseWriter, r *http.Request) (listas.Viewer, bool) {
+		c, ok := accounts.Authenticate(w, r)
+		return listas.Viewer{CuentaID: c.ID}, ok
+	}, listas.Config{Log: log})
+
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 	srv := &http.Server{
-		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes),
+		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, cartas.Routes),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
