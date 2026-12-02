@@ -2,75 +2,340 @@
   "title": "Sistema de marca de Familista",
   "lang": "es",
   "slides": [
-    {"layout": "cover", "eyebrow": "plan · sistema de marca", "title": "Todo lo que Familista enseña, con reglas cerradas", "lede": "Del logo pasamos a un sistema completo: colores, letras, iconos, pantallas, correos y redes. Así cada pantalla nueva sale bien a la primera.", "note": "El logo ya está; ahora fijamos todo lo demás."},
-    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Un token es una decisión de diseño con nombre", "lede": "«color-texto-principal = azul tinta». El código usa el nombre, nunca el valor. Si cambia la decisión, cambia en un solo sitio."},
-    {"layout": "cards", "eyebrow": "El problema", "title": "Con solo un logo, cada pantalla es una apuesta", "items": [
-      {"title": "Colores a ojo", "text": "Cada pantalla elige su azul y su gris; el contraste no se comprueba.", "tone": "warn"},
-      {"title": "Correos sin cara", "text": "La invitación a la familia llegaría como un texto plano genérico.", "tone": "warn"},
-      {"title": "Correcciones sin fin", "text": "Sin reglas escritas, cada revisión reabre decisiones ya tomadas.", "tone": "warn"}
-    ]},
-    {"layout": "compare", "eyebrow": "La idea", "title": "De un logo suelto a un sistema que se aplica solo", "items": [
-      {"tag": "hoy", "title": "Kit de logo v1", "text": "Logo, favicon, 3 láminas y una guía corta.", "tone": "muted"},
-      {"tag": "con este plan", "title": "Sistema de marca", "text": "Fundamentos, tokens con test de contraste, iconos, ilustraciones, componentes, pantallas, correos, redes y manual.", "tone": "good"}
-    ]},
-    {"layout": "steps", "eyebrow": "Cómo se construye", "title": "De dentro hacia fuera, cada capa usa la anterior", "items": [
-      {"title": "Fundamentos", "text": "Propósito, personalidad, voz y palabras propias."},
-      {"title": "Tokens", "text": "Colores, letras, espacios y movimiento con nombre."},
-      {"title": "Piezas", "text": "Iconos, ilustraciones y componentes hechos con tokens."},
-      {"title": "Aplicaciones", "text": "Pantallas, correos, imágenes para redes y README."},
-      {"title": "Manual", "text": "Todo junto, con lo permitido y lo prohibido.", "tone": "good"}
-    ]},
-    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Lucía invita a su abuela", "items": [
-      {"tag": "18:02", "title": "Lucía copia el enlace de invitación", "text": "Pantalla «Invitar», hecha con los componentes del sistema."},
-      {"tag": "18:03", "title": "La abuela lo ve en WhatsApp", "text": "La vista previa usa la imagen de invitación de marca."},
-      {"tag": "18:05", "title": "Entra y recibe el correo de bienvenida", "text": "Mismo azul, misma letra, mismo tono.", "tone": "good"}
-    ]},
-    {"layout": "checklist", "eyebrow": "Lo que queda garantizado", "title": "Reglas que el sistema hace cumplir", "items": [
-      {"title": "Contraste AA en todo texto", "text": "Un test falla si una pareja de colores no llega a 4,5:1."},
-      {"title": "La sorpresa no se filtra por correo", "text": "Un test falla si un correo al dueño de la carta menciona reservas."},
-      {"title": "Solo fuentes con licencia libre", "text": "OFL, alojadas en nuestro servidor."},
-      {"title": "Un solo origen de verdad", "text": "Los tokens se escriben una vez y generan CSS y Tailwind."}
-    ]},
-    {"layout": "groups", "eyebrow": "Qué cubre", "title": "Todo lo que una persona de la familia llega a ver", "items": [
-      {"title": "En la app", "text": "Pantallas y componentes.", "chips": ["Alta", "Familia", "Carta", "Invitar", "Ajustes", "Sugerencias"], "tone": "good"},
-      {"title": "En su correo", "text": "Ocho correos y los de acceso de Clerk.", "chips": ["Bienvenida", "Invitación", "Reserva", "Recordatorio"]},
-      {"title": "Fuera de la app", "text": "Lo que se comparte.", "chips": ["Vista previa de enlace", "Redes", "README"]}
-    ]},
-    {"layout": "section", "eyebrow": "Parte dos", "title": "Dentro: cómo se construye", "lede": "Dónde vive cada pieza, qué se prueba y qué falta por decidir."},
-    {"layout": "flow", "eyebrow": "Las piezas", "title": "Un archivo de tokens alimenta todo lo demás", "items": [
-      {"title": "tokens.json", "text": "Las decisiones, en formato estándar DTCG.", "tone": "good"},
-      {"title": "tokens.css", "text": "Variables CSS y el tema de Tailwind v4."},
-      {"title": "App y correos", "text": "Componentes y plantillas react-email leen los mismos valores."}
-    ]},
-    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
-      ["Correos con react-email, renderizados en el servidor", "Componentes y vista previa locales; React no llega al navegador", "HTML de correo escrito a mano"],
-      ["Tokens en JSON DTCG", "Un origen para CSS, Tailwind y correos", "Valores copiados en cada sitio"],
-      ["Test de contraste sobre los tokens", "La accesibilidad no depende de revisar a ojo", "Comprobarlo pantalla a pantalla"],
-      ["Proveedor de envío de correo, más tarde", "No bloquea el diseño; se decide con la app", "Elegirlo ahora sin datos"]
-    ]},
-    {"layout": "table", "eyebrow": "Pendiente de decidir", "title": "Dos decisiones antes de empezar", "columns": ["Decisión", "Cómo la tomamos"], "rows": [
-      ["Letras de la interfaz (texto y titulares)", "Muestras visuales en Vista Previa"],
-      ["Tema oscuro en la primera versión", "Pregunta directa"]
-    ]},
-    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada cosa", "columns": ["Pieza", "Carpeta"], "rows": [
-      ["Logo, iconos, ilustraciones, redes", "brand/"],
-      ["Tokens fuente", "brand/tokens/tokens.json"],
-      ["CSS y tema Tailwind", "src/styles/tokens.css"],
-      ["Correos", "emails/"],
-      ["Manual", "brand/manual/"]
-    ]},
-    {"layout": "checklist", "eyebrow": "Riesgos", "title": "Lo que vigilamos", "items": [
-      {"title": "Tiempo", "text": "Objetivo: 1 a 1,5 días; es una estimación, no una medida.", "tone": "warn"},
-      {"title": "Privacidad de las reservas", "text": "El riesgo principal del producto; tiene su test."},
-      {"title": "Marca registrada", "text": "Búsqueda en OEPM y EUIPO sin hacer.", "tone": "warn"}
-    ]},
-    {"layout": "steps", "eyebrow": "El camino", "title": "Quince tareas, un commit por tarea", "items": [
-      {"title": "Fundamentos, color, letras y tokens", "text": "T2 a T5, con el test de contraste."},
-      {"title": "Iconos, ilustraciones y componentes", "text": "T6 a T8, publicados como artifact."},
-      {"title": "Correos, redes y manual", "text": "T9 a T11, con el test de privacidad."},
-      {"title": "Go, fondos y README", "text": "T13 a T15, en paralelo."},
-      {"title": "Revisión final", "text": "Todo renderizado y abierto en Vista Previa.", "tone": "good"}
-    ]},
-    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Pasar los generadores a Go y dibujar los fondos", "lede": "A la vez: el README del repositorio y los tokens."}
+    {
+      "layout": "cover",
+      "eyebrow": "plan · sistema de marca",
+      "title": "Todo lo que Familista enseña, con reglas cerradas",
+      "lede": "Del logo pasamos a un sistema completo: colores, letras, iconos, pantallas, correos y redes. Así cada pantalla nueva sale bien a la primera.",
+      "note": "El logo ya está; ahora fijamos todo lo demás."
+    },
+    {
+      "layout": "statement",
+      "eyebrow": "Primero, una palabra",
+      "title": "Un token es una decisión de diseño con nombre",
+      "lede": "«color-texto-principal = azul tinta». El código usa el nombre, nunca el valor. Si cambia la decisión, cambia en un solo sitio."
+    },
+    {
+      "layout": "cards",
+      "eyebrow": "El problema",
+      "title": "Con solo un logo, cada pantalla es una apuesta",
+      "items": [
+        {
+          "title": "Colores a ojo",
+          "text": "Cada pantalla elige su azul y su gris; el contraste no se comprueba.",
+          "tone": "warn"
+        },
+        {
+          "title": "Correos sin cara",
+          "text": "La invitación a la familia llegaría como un texto plano genérico.",
+          "tone": "warn"
+        },
+        {
+          "title": "Correcciones sin fin",
+          "text": "Sin reglas escritas, cada revisión reabre decisiones ya tomadas.",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "layout": "compare",
+      "eyebrow": "La idea",
+      "title": "De un logo suelto a un sistema que se aplica solo",
+      "items": [
+        {
+          "tag": "hoy",
+          "title": "Kit de logo v1",
+          "text": "Logo, favicon, 3 láminas y una guía corta.",
+          "tone": "muted"
+        },
+        {
+          "tag": "con este plan",
+          "title": "Sistema de marca",
+          "text": "Fundamentos, tokens con test de contraste, iconos, ilustraciones, componentes, pantallas, correos, redes y manual.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "steps",
+      "eyebrow": "Cómo se construye",
+      "title": "De dentro hacia fuera, cada capa usa la anterior",
+      "items": [
+        {
+          "title": "Fundamentos",
+          "text": "Propósito, personalidad, voz y palabras propias."
+        },
+        {
+          "title": "Tokens",
+          "text": "Colores, letras, espacios y movimiento con nombre."
+        },
+        {
+          "title": "Piezas",
+          "text": "Iconos, ilustraciones y componentes hechos con tokens."
+        },
+        {
+          "title": "Aplicaciones",
+          "text": "Pantallas, correos, imágenes para redes y README."
+        },
+        {
+          "title": "Manual",
+          "text": "Todo junto, con lo permitido y lo prohibido.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "timeline",
+      "eyebrow": "Un ejemplo",
+      "title": "Lucía invita a su abuela",
+      "items": [
+        {
+          "tag": "18:02",
+          "title": "Lucía copia el enlace de invitación",
+          "text": "Pantalla «Invitar», hecha con los componentes del sistema."
+        },
+        {
+          "tag": "18:03",
+          "title": "La abuela lo ve en WhatsApp",
+          "text": "La vista previa usa la imagen de invitación de marca."
+        },
+        {
+          "tag": "18:05",
+          "title": "Entra y recibe el correo de bienvenida",
+          "text": "Mismo azul, misma letra, mismo tono.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "checklist",
+      "eyebrow": "Lo que queda garantizado",
+      "title": "Reglas que el sistema hace cumplir",
+      "items": [
+        {
+          "title": "Contraste AA en todo texto",
+          "text": "Un test falla si una pareja de colores no llega a 4,5:1."
+        },
+        {
+          "title": "La sorpresa no se filtra por correo",
+          "text": "Un test falla si un correo al dueño de la carta menciona reservas."
+        },
+        {
+          "title": "Solo fuentes con licencia libre",
+          "text": "OFL, alojadas en nuestro servidor."
+        },
+        {
+          "title": "Un solo origen de verdad",
+          "text": "Los tokens se escriben una vez y generan CSS y Tailwind."
+        }
+      ]
+    },
+    {
+      "layout": "groups",
+      "eyebrow": "Qué cubre",
+      "title": "Todo lo que una persona de la familia llega a ver",
+      "items": [
+        {
+          "title": "En la app",
+          "text": "Pantallas y componentes.",
+          "chips": [
+            "Alta",
+            "Familia",
+            "Carta",
+            "Invitar",
+            "Ajustes",
+            "Sugerencias"
+          ],
+          "tone": "good"
+        },
+        {
+          "title": "En su correo",
+          "text": "Ocho correos y los de acceso de Clerk.",
+          "chips": [
+            "Bienvenida",
+            "Invitación",
+            "Reserva",
+            "Recordatorio"
+          ]
+        },
+        {
+          "title": "Fuera de la app",
+          "text": "Lo que se comparte.",
+          "chips": [
+            "Vista previa de enlace",
+            "Redes",
+            "README"
+          ]
+        }
+      ]
+    },
+    {
+      "layout": "section",
+      "eyebrow": "Parte dos",
+      "title": "Dentro: cómo se construye",
+      "lede": "Dónde vive cada pieza, qué se prueba y qué falta por decidir."
+    },
+    {
+      "layout": "flow",
+      "eyebrow": "Las piezas",
+      "title": "Un archivo de tokens alimenta todo lo demás",
+      "items": [
+        {
+          "title": "tokens.json",
+          "text": "Las decisiones, en formato estándar DTCG.",
+          "tone": "good"
+        },
+        {
+          "title": "tokens.css",
+          "text": "Variables CSS simples, sin Tailwind."
+        },
+        {
+          "title": "App y correos",
+          "text": "Las plantillas de Go leen los mismos valores."
+        }
+      ]
+    },
+    {
+      "layout": "table",
+      "eyebrow": "Decisiones",
+      "title": "Por qué se hace así",
+      "columns": [
+        "Decidimos",
+        "Porque",
+        "En vez de"
+      ],
+      "rows": [
+        [
+          "Todo en Go, un solo programa",
+          "Más ligero, menos dependencias, como pen y aval",
+          "Astro con Node"
+        ],
+        [
+          "Tokens en JSON DTCG",
+          "Un origen para CSS, Tailwind y correos",
+          "Valores copiados en cada sitio"
+        ],
+        [
+          "Test de contraste sobre los tokens",
+          "La accesibilidad no depende de revisar a ojo",
+          "Comprobarlo pantalla a pantalla"
+        ],
+        [
+          "Proveedor de envío de correo, más tarde",
+          "No bloquea el diseño; se decide con la app",
+          "Elegirlo ahora sin datos"
+        ],
+        [
+          "Correos con plantillas de Go",
+          "Sin React ni Node en ningún sitio",
+          "react-email"
+        ]
+      ]
+    },
+    {
+      "layout": "table",
+      "eyebrow": "Pendiente de decidir",
+      "title": "Dos decisiones antes de empezar",
+      "columns": [
+        "Decisión",
+        "Cómo la tomamos"
+      ],
+      "rows": [
+        [
+          "Letras de la interfaz (texto y titulares)",
+          "Muestras visuales en Vista Previa"
+        ],
+        [
+          "Tema oscuro en la primera versión",
+          "Pregunta directa"
+        ]
+      ]
+    },
+    {
+      "layout": "table",
+      "eyebrow": "Mapa",
+      "title": "Dónde vive cada cosa",
+      "columns": [
+        "Pieza",
+        "Carpeta"
+      ],
+      "rows": [
+        [
+          "Logo, iconos, ilustraciones, redes",
+          "brand/"
+        ],
+        [
+          "Tokens fuente",
+          "brand/tokens/tokens.json"
+        ],
+        [
+          "Variables CSS y letras",
+          "web/static/"
+        ],
+        [
+          "Correos",
+          "emails/"
+        ],
+        [
+          "Manual",
+          "brand/manual/"
+        ]
+      ]
+    },
+    {
+      "layout": "checklist",
+      "eyebrow": "Riesgos",
+      "title": "Lo que vigilamos",
+      "items": [
+        {
+          "title": "Tiempo",
+          "text": "Objetivo: 1 a 1,5 días; es una estimación, no una medida.",
+          "tone": "warn"
+        },
+        {
+          "title": "Privacidad de las reservas",
+          "text": "El riesgo principal del producto; tiene su test."
+        },
+        {
+          "title": "Marca registrada",
+          "text": "Búsqueda en OEPM y EUIPO sin hacer.",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "layout": "steps",
+      "eyebrow": "El camino",
+      "title": "Dieciséis tareas, un commit por tarea",
+      "items": [
+        {
+          "title": "Fundamentos, color, letras y tokens",
+          "text": "T2 a T5, con el test de contraste."
+        },
+        {
+          "title": "Iconos, ilustraciones y componentes",
+          "text": "T6 a T8, publicados como artifact."
+        },
+        {
+          "title": "Correos, redes y manual",
+          "text": "T9 a T11, con el test de privacidad."
+        },
+        {
+          "title": "Go, fondos, README y tokens en Go",
+          "text": "T13 a T16; Node desaparece del repositorio."
+        },
+        {
+          "title": "Revisión final",
+          "text": "Todo renderizado y abierto en Vista Previa.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "closing",
+      "eyebrow": "Siguiente paso",
+      "title": "Pasar los tokens y sus tests a Go",
+      "lede": "Después, borrar todo lo de Node y seguir con componentes."
+    }
   ]
 }

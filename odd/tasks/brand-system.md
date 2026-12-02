@@ -51,3 +51,14 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 - [ ] T13 Go tooling: port every `brand/tools/*.py` to Go, regenerate all outputs, delete the Python; redraw the `reservado` icon so it reads at 16 px.
 - [ ] T14 Wallpapers: decorative backgrounds for sign-in, family home, list, invite/join, settings and empty pages; light, dark and high contrast; desktop and mobile; calm behind content.
 - [ ] T15 Repository and README: create the GitHub repo, README hero and cards composed from brand assets.
+
+## Additions 2026-12-02 (stack)
+
+| ID | Decision | Status |
+|---|---|---|
+| D11 | All-Go app, no Node anywhere: one Go binary, `html/template` server rendering, htmx or plain JS for interactivity, SQLite/libSQL, Clerk and Anthropic Go SDKs. Supersedes the Astro plan | Decided 2026-12-02 |
+| D12 | Emails are Go `html/template` + plain-text templates rendered by the app; supersedes D4 (react-email) | Decided 2026-12-02 |
+| D13 | Tokens compile to plain CSS custom properties (no Tailwind, no `@theme` blocks); supersedes the Tailwind part of D5. Web assets live in `web/static/` (`css/tokens.css`, `fonts/`) for `embed` | Decided 2026-12-02 |
+
+- [ ] T16 Port T2–T5 tooling to Go: token builder (`brand/tools/cmd/tokens`), contrast and build tests as `go test` with the same 48 pairs and thresholds (RED first by mutating a token), specimens renderer; move `src/styles/tokens.css` → `web/static/css/tokens.css` and `public/fonts/` → `web/static/fonts/`; delete `package.json`, `pnpm-lock.yaml`, `scripts/`, `tests/`, `src/`, `public/`.
+- T9 now uses Go templates (D12); its RED tests become `go test`.
