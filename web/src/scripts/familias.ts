@@ -24,6 +24,16 @@ export type Detalle = {
   miembros: Miembro[];
   invitacion: Invitacion | null;
 };
+export type Ocasion = {
+  id: number;
+  nombre: string;
+  fecha: string;
+  anual: boolean;
+  perfilId?: number;
+  proxima: string;
+  dias: number;
+  pasada?: boolean;
+};
 export type Perfil = { id: number; nombre: string; propio: boolean };
 
 const messages: Record<string, string> = {
@@ -34,6 +44,7 @@ const messages: Record<string, string> = {
   own_perfil: 'Tu propio perfil no se puede borrar.',
   invalid_deseo: 'Revisa el deseo: necesita un título, un enlace completo (https://…) y un precio como 19,90.',
   carta_full: 'La carta está llena: borra algún deseo antes de añadir más.',
+  invalid_occasion: 'Revisa la ocasión: pon un nombre de hasta 60 letras y una fecha válida.',
   not_found: 'No encontramos eso. Puede que ya no exista.',
   invite_not_found: 'Esta invitación ya no vale. Pide un enlace nuevo a tu familia.',
 };

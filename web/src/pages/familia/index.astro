@@ -74,6 +74,12 @@ import Confirm from '../../components/Confirm.astro';
       </div>
     </section>
 
+    <section class="card stack" aria-labelledby="occasions-title">
+      <h2 class="card__title" id="occasions-title">Ocasiones</h2>
+      <p class="text-muted">Cumpleaños, Navidad y otras fechas. Os avisamos por correo con tiempo para preparar los regalos.</p>
+      <a class="btn btn--secondary" id="occasions-link" href="/familia/ocasiones">Ver las ocasiones</a>
+    </section>
+
     <section class="stack" aria-labelledby="members-title">
       <h2 class="card__title" id="members-title">Personas de la familia</h2>
       <ul class="list" id="members"></ul>
@@ -162,6 +168,7 @@ import Confirm from '../../components/Confirm.astro';
     $('#summary').textContent =
       family.rol === 'admin' ? `${people(family.miembros.length)} · La administras tú` : people(family.miembros.length);
     $('#rename-open').hidden = family.rol !== 'admin';
+    $<HTMLAnchorElement>('#occasions-link').href = `/familia/ocasiones?id=${id}`;
     renderInvite();
     renderMembers();
     renderManaged(p.ok ? p.data.perfiles : []);
@@ -372,3 +379,26 @@ import Confirm from '../../components/Confirm.astro';
 
   load();
 </script>
+
+<style>
+  /* Wide screens: members on the left, invite and managed people on the right. */
+  @media (min-width: 64rem) {
+    #page {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+      grid-auto-flow: dense;
+      gap: var(--stack-gap) var(--space-6);
+      align-items: start;
+    }
+    #page > * {
+      grid-column: 1 / -1;
+    }
+    #page > #invite,
+    #page > [aria-labelledby='managed-title'] {
+      grid-column: 2;
+    }
+    #page > [aria-labelledby='members-title'] {
+      grid-column: 1;
+    }
+  }
+</style>
