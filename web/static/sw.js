@@ -9,12 +9,12 @@
 //    cached page (the query string is ignored: /carta?perfil=3 is the same static page) and then to /sin-conexion.
 //  - Static assets (css, js, fonts, images, icons): stale-while-revalidate.
 // Bump VERSION to drop every old cache on the next activate.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'familista-' + VERSION;
 const OFFLINE = '/sin-conexion';
 const SHELLS = ['/', '/entrar', '/inicio', '/familia', '/carta', '/sugerencias', '/ajustes', OFFLINE];
 const CORE = [
-  '/css/tokens.css', '/css/components.css', '/css/layout.css', '/js/preferences.js',
+  '/css/tokens.css', '/css/components.css', '/css/layout.css', '/js/preferences.js', '/js/seasons.js',
   '/icons/sprite.svg', '/img/horizontal.svg', '/img/horizontal-reversed.svg',
   '/img/sin-conexion.svg', '/img/sin-conexion-dark.svg',
   '/fonts/AtkinsonHyperlegibleNext.woff2', '/fonts/SchibstedGrotesk.woff2', '/fonts/Gluten.woff2',

@@ -68,6 +68,7 @@ import Confirm from '../../components/Confirm.astro';
   import { api, busy, showAlert } from '../../scripts/api';
   import { showToast } from '../../scripts/toast';
   import { avatar, confirmAction, el, icon, longDate, message, type Detalle, type Ocasion } from '../../scripts/familias';
+  import { OCCASION_WINDOW_DAYS, occasionTheme } from '../../lib/themes';
 
   const id = Number(new URLSearchParams(location.search).get('id'));
   const base = `/api/familias/${id}/ocasiones`;
@@ -121,6 +122,17 @@ import Confirm from '../../components/Confirm.astro';
     return li;
   }
 
+  // The wallpaper of the next occasion (the subject of this screen) wins over the season that
+  // static/js/seasons.js set before the first paint.
+  const season = document.documentElement.getAttribute('data-wp-theme');
+  function dress(next: Ocasion | undefined) {
+    const theme = next ? occasionTheme(next) : null;
+    const within = next && !next.pasada && next.dias >= 0 && next.dias <= OCCASION_WINDOW_DAYS;
+    const apply = (within && theme) || season;
+    if (apply) document.documentElement.setAttribute('data-wp-theme', apply);
+    else document.documentElement.removeAttribute('data-wp-theme');
+  }
+
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
     const [r, f] = await Promise.all([
@@ -133,6 +145,7 @@ import Confirm from '../../components/Confirm.astro';
     document.querySelector('.topbar a[aria-label="Cerrar"]')?.setAttribute('href', `/familia/personas?id=${id}`);
     const { ocasiones, puedeEditar } = r.data;
     const upcoming = ocasiones.filter((o) => !o.pasada);
+    dress(upcoming[0]);
     const past = ocasiones.filter((o) => o.pasada);
     $('#summary').textContent = puedeEditar
       ? 'Las administras tú. La familia recibe un correo 14 y 3 días antes.'

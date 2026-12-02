@@ -157,3 +157,82 @@
 .wp-page--brand { background-color: var(--tinta-950); }
 .wp-page--brand > .wp-body { justify-content: center; padding-top: var(--space-6); }
 .auth-logo { align-self: center; width: min(16rem, 70%); height: auto; margin: 0 0 var(--space-4); }
+
+/* ---------- Theme wallpapers (navidad by date, occasion themes on the ocasiones screen) ----------
+   One set per theme, same theme/contrast rules as the --wp-<screen> block above. A theme applies when
+   <html data-wp-theme="..."> is set (static/js/seasons.js before the first paint, the ocasiones page
+   for its occasion); !important beats the per-screen inline --wallpaper. The sign-in screen keeps its
+   own brand art (.wp-page--brand). Never causes scroll: it is a background-image, not an element. */
+:root {
+  --wp-navidad: url("/wallpapers/navidad-light-desktop.svg");
+  --wp-cumpleanos: url("/wallpapers/cumpleanos-light-desktop.svg");
+  --wp-boda: url("/wallpapers/boda-light-desktop.svg");
+  --wp-bebe: url("/wallpapers/bebe-light-desktop.svg");
+  --wp-amigo-invisible: url("/wallpapers/amigo-invisible-light-desktop.svg");
+}
+@media (max-aspect-ratio: 4/5) {
+  :root {
+    --wp-navidad: url("/wallpapers/navidad-light-mobile.svg");
+    --wp-cumpleanos: url("/wallpapers/cumpleanos-light-mobile.svg");
+    --wp-boda: url("/wallpapers/boda-light-mobile.svg");
+    --wp-bebe: url("/wallpapers/bebe-light-mobile.svg");
+    --wp-amigo-invisible: url("/wallpapers/amigo-invisible-light-mobile.svg");
+  }
+}
+[data-theme="dark"] {
+  --wp-navidad: url("/wallpapers/navidad-dark-desktop.svg");
+  --wp-cumpleanos: url("/wallpapers/cumpleanos-dark-desktop.svg");
+  --wp-boda: url("/wallpapers/boda-dark-desktop.svg");
+  --wp-bebe: url("/wallpapers/bebe-dark-desktop.svg");
+  --wp-amigo-invisible: url("/wallpapers/amigo-invisible-dark-desktop.svg");
+}
+@media (max-aspect-ratio: 4/5) {
+  [data-theme="dark"] {
+    --wp-navidad: url("/wallpapers/navidad-dark-mobile.svg");
+    --wp-cumpleanos: url("/wallpapers/cumpleanos-dark-mobile.svg");
+    --wp-boda: url("/wallpapers/boda-dark-mobile.svg");
+    --wp-bebe: url("/wallpapers/bebe-dark-mobile.svg");
+    --wp-amigo-invisible: url("/wallpapers/amigo-invisible-dark-mobile.svg");
+  }
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    --wp-navidad: url("/wallpapers/navidad-dark-desktop.svg");
+    --wp-cumpleanos: url("/wallpapers/cumpleanos-dark-desktop.svg");
+    --wp-boda: url("/wallpapers/boda-dark-desktop.svg");
+    --wp-bebe: url("/wallpapers/bebe-dark-desktop.svg");
+    --wp-amigo-invisible: url("/wallpapers/amigo-invisible-dark-desktop.svg");
+  }
+}
+@media (prefers-color-scheme: dark) and (max-aspect-ratio: 4/5) {
+  [data-theme="system"] {
+    --wp-navidad: url("/wallpapers/navidad-dark-mobile.svg");
+    --wp-cumpleanos: url("/wallpapers/cumpleanos-dark-mobile.svg");
+    --wp-boda: url("/wallpapers/boda-dark-mobile.svg");
+    --wp-bebe: url("/wallpapers/bebe-dark-mobile.svg");
+    --wp-amigo-invisible: url("/wallpapers/amigo-invisible-dark-mobile.svg");
+  }
+}
+[data-contrast="more"] {
+  --wp-navidad: url("/wallpapers/navidad-hc-desktop.svg");
+  --wp-cumpleanos: url("/wallpapers/cumpleanos-hc-desktop.svg");
+  --wp-boda: url("/wallpapers/boda-hc-desktop.svg");
+  --wp-bebe: url("/wallpapers/bebe-hc-desktop.svg");
+  --wp-amigo-invisible: url("/wallpapers/amigo-invisible-hc-desktop.svg");
+}
+@media (max-aspect-ratio: 4/5) {
+  [data-contrast="more"] {
+    --wp-navidad: url("/wallpapers/navidad-hc-mobile.svg");
+    --wp-cumpleanos: url("/wallpapers/cumpleanos-hc-mobile.svg");
+    --wp-boda: url("/wallpapers/boda-hc-mobile.svg");
+    --wp-bebe: url("/wallpapers/bebe-hc-mobile.svg");
+    --wp-amigo-invisible: url("/wallpapers/amigo-invisible-hc-mobile.svg");
+  }
+}
+[data-theme="dark"][data-contrast="more"] { --wp-navidad: none; --wp-cumpleanos: none; --wp-boda: none; --wp-bebe: none; --wp-amigo-invisible: none; }
+@media (prefers-color-scheme: dark) { [data-theme="system"][data-contrast="more"] { --wp-navidad: none; --wp-cumpleanos: none; --wp-boda: none; --wp-bebe: none; --wp-amigo-invisible: none; } }
+[data-wp-theme="navidad"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-navidad) !important; --wallpaper-pos: center top !important; }
+[data-wp-theme="cumpleanos"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-cumpleanos) !important; --wallpaper-pos: center top !important; }
+[data-wp-theme="boda"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-boda) !important; --wallpaper-pos: center top !important; }
+[data-wp-theme="bebe"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-bebe) !important; --wallpaper-pos: center top !important; }
+[data-wp-theme="amigo-invisible"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-amigo-invisible) !important; --wallpaper-pos: center top !important; }
