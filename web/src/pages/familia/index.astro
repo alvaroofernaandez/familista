@@ -3,6 +3,7 @@ import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
 import PhotoCrop from '../../components/PhotoCrop.astro';
+import BirthdaySheet from '../../components/BirthdaySheet.astro';
 ---
 
 <App title="Tu familia · Familista" wallpaper="familia">
@@ -48,16 +49,20 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
       </button>
     </div>
     <form class="stack" id="form" novalidate>
+      <div class="field" id="presets-field">
+        <span class="field__label" id="presets-label">Empieza por una</span>
+        <div class="row row--wrap" role="group" aria-labelledby="presets-label" id="presets"></div>
+      </div>
       <div class="field">
         <label class="field__label" for="nombre">Nombre</label>
         <input class="input" id="nombre" maxlength="60" autocomplete="off" required aria-describedby="nombre-error" placeholder="Navidad 2026" />
         <span class="field__error" id="nombre-error" hidden>Escribe un nombre de hasta 60 letras.</span>
       </div>
       <div class="field">
-        <label class="field__label" for="fecha">Fecha</label>
-        <div class="date-wrap">
-          <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" required aria-describedby="fecha-error" />
-        </div>
+        <span class="field__label" id="fecha-label">Fecha</span>
+        <button class="input date-field" type="button" id="fecha" data-empty aria-haspopup="dialog" aria-labelledby="fecha-label fecha-value" aria-describedby="fecha-error">
+          <span class="date-field__value" id="fecha-value">Elige el día</span>
+        </button>
         <span class="field__error" id="fecha-error" hidden>Elige una fecha.</span>
       </div>
       <fieldset class="field" style="border:0;padding:0;margin:0;min-width:0">
@@ -80,6 +85,7 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
   </dialog>
   <Confirm />
   <PhotoCrop />
+  <BirthdaySheet />
 </App>
 
 <script>
@@ -87,6 +93,9 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
   import { canSetCover } from '../../lib/foto';
   import { COVER_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import { showToast } from '../../scripts/toast';
+  import { pickBirthday } from '../../scripts/birthday';
+  import { birthdayOccasion, occasionPresets } from '../../lib/occasions';
+  import type { Day } from '../../lib/calendar';
   import {
     avatar,
     confirmAction,
@@ -158,7 +167,9 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
   const sheet = $<HTMLDialogElement>('#occasion-sheet');
   const form = $<HTMLFormElement>('#form');
   const nameInput = $<HTMLInputElement>('#nombre');
-  const dateInput = $<HTMLInputElement>('#fecha');
+  const dateButton = $<HTMLButtonElement>('#fecha');
+  // The chosen day as YYYY-MM-DD, "" until picked.
+  let fecha = '';
   const perfilSelect = $<HTMLSelectElement>('#perfil');
   const tipoInput = (v: string) => form.querySelector<HTMLInputElement>(`input[name="tipo"][value="${v}"]`)!;
   const tipo = () => (tipoInput('cumple').checked ? 'cumple' : 'grupo');
@@ -168,7 +179,7 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
     if (o.pasada) return `Fue el ${longDate(o.proxima)}`;
     if (o.dias === 0) return 'Es hoy';
     if (o.dias === 1) return 'Mañana';
-    return `Dentro de ${o.dias} días · ${longDate(o.proxima)}`;
+    return `${longDate(o.proxima)} · dentro de ${o.dias} días`;
   }
 
   function who(o: Ocasion): string {
@@ -182,7 +193,7 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
     link.href = `/familia/ocasion?id=${id}&ocasion=${o.id}`;
     const body = el('span', 'row-item__body');
     const title = el('span', 'row-item__title', o.nombre);
-    body.append(title, el('span', 'row-item__sub', `${when(o)} · ${who(o)}`));
+    body.append(title, el('span', 'row-item__sub', when(o)), el('span', 'row-item__sub', who(o)));
     const owner = members.find((m) => m.perfilId === o.perfilId);
     link.append(owner ? avatar(owner.nombre, owner.perfilId, owner.gestionado, '', owner) : avatar(o.nombre, o.id), body);
     if (next) link.append(el('span', 'badge badge--highlight', 'Próxima'));
@@ -243,16 +254,91 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
   function syncTipo() {
     const cumple = tipo() === 'cumple';
     $('#perfil-field').hidden = !cumple;
-    $('#tipo-hint').textContent = cumple ? 'Solo esa persona tiene carta.' : 'Cada persona de la familia tiene su carta.';
+    $('#tipo-hint').textContent = cumple ? 'Es el cumpleaños de una sola persona.' : 'Cada persona de la familia tiene su carta.';
   }
+
+  function setFecha(iso: string) {
+    fecha = iso;
+    $('#fecha-value').textContent = iso ? longDate(iso) : 'Elige el día';
+    dateButton.toggleAttribute('data-empty', !iso);
+    if (iso) {
+      dateButton.removeAttribute('aria-invalid');
+      $('#fecha-error').hidden = true;
+    }
+  }
+
+  dateButton.addEventListener('click', async () => {
+    const [y, m, d] = fecha ? fecha.split('-').map(Number) : [0, 0, 0];
+    const year = new Date().getFullYear();
+    const picked = await pickBirthday(fecha ? { dia: d, mes: m, anio: y } : null, dateButton, {
+      title: 'Fecha de la ocasión',
+      yearRequired: true,
+      minYear: Math.min(year - 1, fecha ? y : year),
+      maxYear: Math.max(year + 5, fecha ? y : year),
+    });
+    if (picked?.anio) setFecha(`${picked.anio}-${String(picked.mes).padStart(2, '0')}-${String(picked.dia).padStart(2, '0')}`);
+  });
+
+  // A person's birthday, read once; null when they have not set it.
+  const birthdays = new Map<number, Day | null>();
+  async function birthdayOf(perfil: number): Promise<Day | null> {
+    if (!birthdays.has(perfil)) {
+      const r = await api<{ cumple: Day | null }>('GET', `/api/perfiles/${perfil}/perfil`);
+      birthdays.set(perfil, r.ok ? r.data.cumple : null);
+    }
+    return birthdays.get(perfil) ?? null;
+  }
+
+  /** Fills name and date for the birthday of the person chosen in the select (add mode only). */
+  async function fillBirthday() {
+    const perfil = Number(perfilSelect.value);
+    const who = members.find((m) => m.perfilId === perfil);
+    if (!who) return;
+    const o = birthdayOccasion(who.nombre, await birthdayOf(perfil), new Date());
+    if (perfil !== Number(perfilSelect.value) || tipo() !== 'cumple') return;
+    nameInput.value = o.nombre;
+    nameInput.dispatchEvent(new Event('input'));
+    setFecha(o.fecha);
+  }
+
+  function renderPresets() {
+    const chips = occasionPresets(new Date()).map((p) => {
+      const chip = el('button', 'chip', p.label);
+      chip.type = 'button';
+      chip.addEventListener('click', () => {
+        tipoInput('grupo').checked = true;
+        syncTipo();
+        nameInput.value = p.nombre;
+        nameInput.dispatchEvent(new Event('input'));
+        setFecha(p.fecha);
+        (p.fecha ? nameInput : dateButton).focus();
+      });
+      return chip;
+    });
+    const cumple = el('button', 'chip', 'Cumpleaños de…');
+    cumple.type = 'button';
+    cumple.addEventListener('click', () => {
+      tipoInput('cumple').checked = true;
+      syncTipo();
+      fillBirthday();
+      perfilSelect.focus();
+    });
+    $('#presets').replaceChildren(...chips, cumple);
+  }
+
   form.addEventListener('change', (e) => {
-    if ((e.target as HTMLInputElement).name === 'tipo') syncTipo();
+    const t = e.target as HTMLInputElement;
+    if (t.name === 'tipo') syncTipo();
+    if (editing === null && tipo() === 'cumple' && (t.name === 'tipo' || (t as Element) === perfilSelect)) fillBirthday();
   });
 
   function openForm(o?: Ocasion) {
     editing = o?.id ?? null;
     form.reset();
-    for (const [input, errorId] of [[nameInput, '#nombre-error'], [dateInput, '#fecha-error']] as const) {
+    setFecha('');
+    $('#presets-field').hidden = o !== undefined;
+    if (!o) renderPresets();
+    for (const [input, errorId] of [[nameInput, '#nombre-error']] as const) {
       input.removeAttribute('aria-invalid');
       $(errorId).hidden = true;
     }
@@ -267,7 +353,7 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
     $('#occasion-title').textContent = o ? 'Editar la ocasión' : 'Añadir una ocasión';
     if (o) {
       nameInput.value = o.nombre;
-      dateInput.value = o.fecha;
+      setFecha(o.fecha);
       tipoInput(o.tipo).checked = true;
       if (o.perfilId) perfilSelect.value = String(o.perfilId);
     }
@@ -282,7 +368,7 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
     const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     if (!inside) sheet.close();
   });
-  for (const [input, errorId] of [[nameInput, '#nombre-error'], [dateInput, '#fecha-error']] as const) {
+  for (const [input, errorId] of [[nameInput, '#nombre-error']] as const) {
     input.addEventListener('input', () => {
       input.removeAttribute('aria-invalid');
       $(errorId).hidden = true;
@@ -292,9 +378,8 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const nombre = nameInput.value.trim();
-    const fecha = dateInput.value;
-    let invalid: HTMLInputElement | null = null;
-    for (const [input, ok, errorId] of [[nameInput, nombre !== '', '#nombre-error'], [dateInput, fecha !== '', '#fecha-error']] as const) {
+    let invalid: HTMLElement | null = null;
+    for (const [input, ok, errorId] of [[nameInput, nombre !== '', '#nombre-error'], [dateButton, fecha !== '', '#fecha-error']] as const) {
       if (ok) input.removeAttribute('aria-invalid');
       else input.setAttribute('aria-invalid', 'true');
       $(errorId).hidden = ok;

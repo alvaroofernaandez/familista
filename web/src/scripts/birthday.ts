@@ -5,6 +5,15 @@ import { monthGrid, moveDay, type Day } from '../lib/calendar';
 import { maxDay } from '../lib/foto';
 
 const MIN_YEAR = 1900;
+
+/** What the same sheet picks: a birthday (optional year, the past) or, with `yearRequired`, a plain date. */
+export interface PickOptions {
+  title?: string;
+  /** No "Sin año" and no "Quitar la fecha": the result always has a year. */
+  yearRequired?: boolean;
+  minYear?: number;
+  maxYear?: number;
+}
 /** Dragging the sheet down further than this closes it. */
 const CLOSE_DRAG_PX = 96;
 /** Upper bound for the closing animation when animationend never comes. */
@@ -15,7 +24,7 @@ const monthName = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString('es
 const dayLabel = (d: Day) => `${d.dia} de ${monthName(d.mes)}${d.anio ? ` de ${d.anio}` : ''}`;
 const same = (a: Day | null, b: Day) => !!a && a.dia === b.dia && a.mes === b.mes && a.anio === b.anio;
 
-export function pickBirthday(initial: Day | null, trigger: HTMLElement): Promise<Day | null | undefined> {
+export function pickBirthday(initial: Day | null, trigger: HTMLElement, opts: PickOptions = {}): Promise<Day | null | undefined> {
   const sheet = document.querySelector<HTMLDialogElement>('#cumple-sheet')!;
   const q = <T extends HTMLElement>(sel: string) => sheet.querySelector<T>(sel)!;
   const days = q<HTMLTableSectionElement>('#cal-days');
@@ -24,16 +33,19 @@ export function pickBirthday(initial: Day | null, trigger: HTMLElement): Promise
   const prev = q<HTMLButtonElement>('#cal-prev');
   const next = q<HTMLButtonElement>('#cal-next');
   const now = new Date();
-  const maxYear = now.getFullYear();
-  const today: Day = { dia: now.getDate(), mes: now.getMonth() + 1, anio: maxYear };
+  const minYear = opts.minYear ?? MIN_YEAR;
+  const maxYear = opts.maxYear ?? now.getFullYear();
+  const required = opts.yearRequired ?? false;
+  const today: Day = { dia: now.getDate(), mes: now.getMonth() + 1, anio: now.getFullYear() };
 
-  if (year.options.length === 1) {
-    const years = [];
-    for (let y = maxYear; y >= MIN_YEAR; y--) years.push(new Option(String(y), String(y)));
-    year.append(...years);
-  }
+  // The sheet is shared, so its title, year list and "Quitar la fecha" follow the caller each time.
+  q('#cumple-sheet-title').textContent = opts.title ?? 'Tu cumpleaños';
+  q('.sheet__actions').hidden = required;
+  const years = [];
+  for (let y = maxYear; y >= minYear; y--) years.push(new Option(String(y), String(y)));
+  year.replaceChildren(...(required ? [] : [new Option('Sin año', '')]), ...years);
 
-  let focus: Day = initial ? { ...initial } : { dia: 1, mes: today.mes, anio: null };
+  let focus: Day = initial ? { ...initial } : required ? { ...today, dia: 1 } : { dia: 1, mes: today.mes, anio: null };
   let shown = '';
   const ac = new AbortController();
   const on = { signal: ac.signal };
@@ -47,7 +59,7 @@ export function pickBirthday(initial: Day | null, trigger: HTMLElement): Promise
       year.value = focus.anio ? String(focus.anio) : '';
       q('#cal-weekdays').hidden = focus.anio === null;
       q('#cal-hint').hidden = focus.anio !== null;
-      prev.disabled = focus.anio === MIN_YEAR && focus.mes === 1;
+      prev.disabled = focus.anio === minYear && focus.mes === 1;
       next.disabled = focus.anio === maxYear && focus.mes === 12;
       days.replaceChildren(
         ...monthGrid(focus.anio, focus.mes).map((week) => {
@@ -104,15 +116,15 @@ export function pickBirthday(initial: Day | null, trigger: HTMLElement): Promise
       }
       if (!GRID_KEYS.has(e.key)) return;
       e.preventDefault();
-      focus = moveDay(focus, e.key, e.shiftKey, MIN_YEAR, maxYear);
+      focus = moveDay(focus, e.key, e.shiftKey, minYear, maxYear);
       render(true);
     }, on);
     days.addEventListener('click', (e) => {
       const td = (e.target as Element).closest<HTMLElement>('.cal__day');
       if (td) finish({ ...focus, dia: Number(td.dataset.dia) });
     }, on);
-    prev.addEventListener('click', () => { focus = moveDay(focus, 'PageUp', false, MIN_YEAR, maxYear); render(false); }, on);
-    next.addEventListener('click', () => { focus = moveDay(focus, 'PageDown', false, MIN_YEAR, maxYear); render(false); }, on);
+    prev.addEventListener('click', () => { focus = moveDay(focus, 'PageUp', false, minYear, maxYear); render(false); }, on);
+    next.addEventListener('click', () => { focus = moveDay(focus, 'PageDown', false, minYear, maxYear); render(false); }, on);
     year.addEventListener('change', () => {
       const anio = year.value ? Number(year.value) : null;
       focus = { mes: focus.mes, anio, dia: Math.min(focus.dia, maxDay(focus.mes, anio ?? undefined)) };
