@@ -1,0 +1,55 @@
+---
+// "Instala Familista" banner for phones (every screen, public ones too) plus the service worker
+// registration. Shown from the first visit until the app is installed. The script decides:
+//  - hidden in standalone mode, once installed (localStorage) and, when closed, for the session;
+//  - Android/Chromium: "Instalar" calls the saved beforeinstallprompt event;
+//  - iOS: the "Compartir -> Añadir a pantalla de inicio" steps (no install API there).
+// It sits above the phone tab bar (when there is one) and the safe-area inset.
+const icon = (name: string) => `/icons/sprite.svg#i-${name}`;
+---
+
+<section class="install" id="install" role="region" aria-label="Instalar Familista" hidden>
+  <img class="install__logo" src="/icon-192.png" alt="" width="40" height="40" />
+  <div class="install__body">
+    <p class="install__title">Instala Familista</p>
+    <p class="install__text" id="install-android" hidden>Ábrela como una app, también sin conexión.</p>
+    <p class="install__text" id="install-ios" hidden>
+      Toca Compartir
+      <svg class="icon install__glyph" aria-hidden="true"><use href={icon('compartir')}></use></svg>
+      y luego «Añadir a pantalla de inicio».
+    </p>
+  </div>
+  <button class="btn btn--ghost btn--icon install__close" type="button" id="install-close" aria-label="Cerrar aviso de instalación">
+    <svg class="icon" aria-hidden="true"><use href={icon('cerrar')}></use></svg>
+  </button>
+  <button class="btn install__go" type="button" id="install-go" hidden>
+    <svg class="icon" aria-hidden="true"><use href={icon('anadir')}></use></svg>Instalar
+  </button>
+</section>
+
+<script>
+  import { setupInstall } from '../scripts/install';
+  setupInstall();
+</script>
+
+<style is:global>
+  .install {
+    position: fixed; inset-inline: var(--space-3); inset-block-end: max(var(--space-3), env(safe-area-inset-bottom, 0px));
+    z-index: calc(var(--z-nav) + 1); max-width: 28rem; margin-inline: auto;
+    display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: var(--space-2) var(--space-3); padding: var(--space-3);
+    background: var(--surface); color: var(--ink); border: var(--border-width-base) solid var(--border);
+    border-radius: var(--radius-md); box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  }
+  /* Room for the banner at the end of the page container: only scrolls if the content needs it. */
+  .install-open .app-content::after, .install-open .wp-page::after { content: ""; flex: none; block-size: var(--install-room, 0px); }
+  .install__logo { flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); }
+  .install__body { min-width: 0; }
+  .install__title { font-weight: var(--weight-bold); line-height: 1.2; }
+  .install__text { font-size: var(--fs-small); color: var(--ink-muted); }
+  .install__glyph { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.3em; color: var(--accent); }
+  .install[hidden], .install [hidden] { display: none !important; }
+  .install__close { min-width: var(--tap); min-height: var(--tap); margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0 0; }
+  .install__go { grid-column: 1 / -1; min-height: var(--tap); width: 100%; }
+  @media (min-width: 48rem) and (pointer: fine) { .install { display: none !important; } }
+  @media print { .install { display: none !important; } }
+</style>

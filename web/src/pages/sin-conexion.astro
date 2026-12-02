@@ -1,0 +1,19 @@
+---
+// Offline fallback: the service worker answers with this page when a navigation fails and the
+// page asked for is not cached. Same look as the "Parece que no hay conexión" state of the carta.
+import Auth from '../layouts/Auth.astro';
+---
+
+<Auth title="Sin conexión · Familista" logo={false}>
+  <div class="empty">
+    <img class="empty__art ill-light" src="/img/sin-conexion.svg" alt="" width="320" height="240" />
+    <img class="empty__art ill-dark" src="/img/sin-conexion-dark.svg" alt="" width="320" height="240" />
+    <h1 class="empty__title">Parece que no hay conexión</h1>
+    <p class="empty__text">Cuando vuelva, lo intentamos de nuevo.</p>
+    <button class="btn" type="button" id="retry">Intentar otra vez</button>
+  </div>
+</Auth>
+
+<script>
+  document.getElementById('retry')?.addEventListener('click', () => location.reload());
+</script>

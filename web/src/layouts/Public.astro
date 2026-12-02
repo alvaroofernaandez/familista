@@ -1,6 +1,7 @@
 ---
 // Shared shell for the public pages (landing, privacy, terms, 404): the brand topbar, a wallpaper and
 // opaque cards in the safe zone. Own head (SEO tags), so it does not use Base.astro.
+import InstallBanner from '../components/InstallBanner.astro';
 import { wallpaperStyle, type Wallpaper } from '../lib/wallpapers';
 interface Props {
   title: string;
@@ -50,7 +51,11 @@ const links = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#2D4E9C" />
+    <meta name="theme-color" content="#2D4E9C" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#081431" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Familista" />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/components.css" />
     <link rel="stylesheet" href="/css/layout.css" />
@@ -85,5 +90,6 @@ const links = [
         </div>
       </footer>
     </div>
+    <InstallBanner />
   </body>
 </html>
