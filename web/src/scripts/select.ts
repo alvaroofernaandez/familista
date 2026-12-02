@@ -153,6 +153,8 @@ function enhance(select: HTMLSelectElement) {
     return { minY: 0, maxY };
   }
 
+  const self: OpenSelect = { contains: (n) => wrap!.contains(n), close: () => close(), position: () => position() };
+
   function position() {
     const { minY, maxY } = band();
     let r = combo.getBoundingClientRect();
@@ -174,6 +176,7 @@ function enhance(select: HTMLSelectElement) {
     if (open || select.disabled) return;
     if (rows.length !== select.options.length) build();
     open = true;
+    openSelects.add(self);
     wrap!.setAttribute('data-open', '');
     combo.setAttribute('aria-expanded', 'true');
     position();
@@ -184,6 +187,7 @@ function enhance(select: HTMLSelectElement) {
   function close() {
     if (!open) return;
     open = false;
+    openSelects.delete(self);
     wrap!.removeAttribute('data-open');
     combo.setAttribute('aria-expanded', 'false');
     rows[active]?.classList.remove('is-active');
@@ -254,10 +258,6 @@ function enhance(select: HTMLSelectElement) {
     close();
     combo.focus();
   });
-  document.addEventListener('pointerdown', (e) => {
-    if (open && !wrap.contains(e.target as Node)) close();
-  });
-  window.addEventListener('resize', () => open && position());
 
   // Something focusing the native select (validation, a script) lands on the combobox.
   select.addEventListener('focus', () => combo.focus());
@@ -283,6 +283,14 @@ function enhance(select: HTMLSelectElement) {
 
   build();
 }
+
+// One pointerdown and one resize listener serve every select; only the open ones are in the set.
+type OpenSelect = { contains: (n: Node) => boolean; close: () => void; position: () => void };
+const openSelects = new Set<OpenSelect>();
+document.addEventListener('pointerdown', (e) => {
+  for (const s of [...openSelects]) if (!s.contains(e.target as Node)) s.close();
+});
+window.addEventListener('resize', () => openSelects.forEach((s) => s.position()));
 
 export function enhanceSelects(root: ParentNode = document) {
   root.querySelectorAll<HTMLSelectElement>('.select-wrap > select.select').forEach(enhance);
