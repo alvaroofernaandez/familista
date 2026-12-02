@@ -114,6 +114,7 @@ type VerificationCode struct {
 // MagicLink carries the enlace to enter without a password.
 type MagicLink struct {
 	EntryURL string
+	Code     string // optional 6-digit fallback, to enter on another device
 	Minutes  int
 }
 

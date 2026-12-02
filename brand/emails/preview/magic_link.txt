@@ -5,7 +5,11 @@ Entra en Familista
 
 Abre este enlace para entrar, sin contraseña. Vale durante 15 minutos y solo se puede usar una vez:
 
-https://familista.app/entrar/abc
+https://familista.app/entrar/enlace?t=abc
+
+¿Estás en otro dispositivo? Escribe este código en Familista:
+
+  482913
 
 Si no has pedido este enlace, puedes ignorar este correo.
 

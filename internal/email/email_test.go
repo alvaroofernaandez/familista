@@ -227,3 +227,22 @@ func TestDateInWords(t *testing.T) {
 		t.Errorf("singular not handled: %s", one.Text)
 	}
 }
+
+func TestMagicLinkCarriesCodeFallback(t *testing.T) {
+	with, err := Render(KindMagicLink, MagicLink{EntryURL: "https://familista.test/entrar/enlace?t=x", Code: "482913", Minutes: 15})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, v := range map[string]string{"html": with.HTML, "text": with.Text} {
+		if !strings.Contains(v, "482913") {
+			t.Errorf("%s lacks the code", name)
+		}
+	}
+	without, err := Render(KindMagicLink, MagicLink{EntryURL: "https://familista.test/entrar/enlace?t=x", Minutes: 15})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(without.Text, "código") {
+		t.Error("text mentions a code although none was given")
+	}
+}
