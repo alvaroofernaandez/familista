@@ -115,9 +115,24 @@ func (e *env) familia(t *testing.T, perfiles ...int64) {
 	}
 }
 
+// general is the "Lista general" occasion of the first family of the perfil,
+// created on first use.
+func (e *env) general(t *testing.T, perfil int64) int64 {
+	t.Helper()
+	var fam int64
+	if err := e.db.QueryRow(`SELECT min(familia_id) FROM miembros WHERE perfil_id = ?`, perfil).Scan(&fam); err != nil {
+		t.Fatal(err)
+	}
+	var id int64
+	if err := e.db.QueryRow(`SELECT id FROM ocasiones WHERE familia_id = ? AND nombre = 'Lista general'`, fam).Scan(&id); err == nil {
+		return id
+	}
+	return e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, 'Lista general', '2026-01-01', 'grupo', 0)`, fam)
+}
+
 func (e *env) deseo(t *testing.T, perfil int64, titulo string) int64 {
-	return e.exec(t, `INSERT INTO deseos (perfil_id, titulo, posicion, created_at, updated_at)
-		VALUES (?, ?, (SELECT count(*) FROM deseos WHERE perfil_id = ?), 0, 0)`, perfil, titulo, perfil)
+	return e.exec(t, `INSERT INTO deseos (perfil_id, ocasion_id, titulo, posicion, created_at, updated_at)
+		VALUES (?, ?, ?, (SELECT count(*) FROM deseos WHERE perfil_id = ?), 0, 0)`, perfil, e.general(t, perfil), titulo, perfil)
 }
 
 type resp struct {

@@ -186,8 +186,12 @@ func (e *env) occasion(t *testing.T, fam int64, name, date string, yearly bool, 
 	if perfil != 0 {
 		p = perfil
 	}
-	return e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, created_at) VALUES (?, ?, ?, ?, ?, 0)`,
-		fam, name, date, yearly, p)
+	tipo := "grupo"
+	if perfil != 0 {
+		tipo = "cumple"
+	}
+	return e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, tipo, created_at) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+		fam, name, date, yearly, p, tipo)
 }
 
 func path(fam int64, rest ...string) string {
@@ -421,8 +425,8 @@ func TestMembersViewButOnlyAdminsChange(t *testing.T) {
 	var name string
 	var yearly bool
 	e.db.QueryRow(`SELECT nombre, anual FROM ocasiones WHERE id = ?`, oc).Scan(&name, &yearly)
-	if name != "Renombrada" || !yearly {
-		t.Errorf("after patch: %q yearly=%v", name, yearly)
+	if name != "Renombrada" || yearly {
+		t.Errorf("after patch: %q yearly=%v (O3: an update never makes an occasion anual)", name, yearly)
 	}
 	if r := e.do(t, ana.cuenta, "DELETE", one, nil); r.status != 204 {
 		t.Fatalf("admin delete = %d", r.status)
@@ -512,5 +516,77 @@ func TestDeletingTheFamilyDropsOccasionsAndSentRecords(t *testing.T) {
 	e.db.QueryRow(`SELECT (SELECT count(*) FROM ocasiones) + (SELECT count(*) FROM recordatorios_enviados)`).Scan(&n)
 	if n != 0 {
 		t.Errorf("%d rows left", n)
+	}
+}
+
+func TestTipoRulesOnCreateAndUpdate(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+
+	bad := map[string]map[string]any{
+		"cumple without perfil": {"nombre": "X", "fecha": "2027-01-01", "tipo": "cumple"},
+		"grupo with perfil":     {"nombre": "X", "fecha": "2027-01-01", "tipo": "grupo", "perfilId": ben.perfil},
+		"unknown tipo":          {"nombre": "X", "fecha": "2027-01-01", "tipo": "boda"},
+	}
+	for name, body := range bad {
+		if r := e.do(t, ana.cuenta, "POST", path(fam), body); r.status != 400 {
+			t.Errorf("create %s: status %d, want 400", name, r.status)
+		}
+	}
+	r := e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "Cumple Ben 2026", "fecha": "2026-12-20", "tipo": "cumple", "perfilId": ben.perfil, "anual": true})
+	if r.status != 201 {
+		t.Fatalf("create cumple = %d %v", r.status, r.body)
+	}
+	cumple := int64(r.body["id"].(float64))
+	r = e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "Navidad 2026", "fecha": "2026-12-25", "tipo": "grupo", "anual": true})
+	if r.status != 201 {
+		t.Fatalf("create grupo = %d %v", r.status, r.body)
+	}
+	grupo := int64(r.body["id"].(float64))
+
+	items := e.do(t, ana.cuenta, "GET", path(fam), nil).list("ocasiones")
+	got := map[string]map[string]any{}
+	for _, it := range items {
+		got[it["nombre"].(string)] = it
+	}
+	if got["Cumple Ben 2026"]["tipo"] != "cumple" || got["Navidad 2026"]["tipo"] != "grupo" {
+		t.Errorf("tipo in list = %v / %v", got["Cumple Ben 2026"]["tipo"], got["Navidad 2026"]["tipo"])
+	}
+	// O3: a new occasion is a one-off even when the client asks for anual.
+	if got["Cumple Ben 2026"]["anual"] == true || got["Navidad 2026"]["anual"] == true {
+		t.Errorf("new occasions must not be anual: %v", got)
+	}
+
+	one := func(id int64) string { return path(fam, "/", strconv.FormatInt(id, 10)) }
+	for name, c := range map[string]struct {
+		id   int64
+		body map[string]any
+	}{
+		"cumple to grupo keeping perfil": {cumple, map[string]any{"nombre": "X", "fecha": "2027-01-01", "tipo": "grupo", "perfilId": ben.perfil}},
+		"grupo to cumple without perfil": {grupo, map[string]any{"nombre": "X", "fecha": "2027-01-01", "tipo": "cumple"}},
+		"unknown tipo":                   {grupo, map[string]any{"nombre": "X", "fecha": "2027-01-01", "tipo": "otro"}},
+	} {
+		if r := e.do(t, ana.cuenta, "PATCH", one(c.id), c.body); r.status != 400 {
+			t.Errorf("update %s: status %d, want 400", name, r.status)
+		}
+	}
+	if r := e.do(t, ana.cuenta, "PATCH", one(grupo), map[string]any{"nombre": "Fiesta", "fecha": "2027-01-01", "tipo": "cumple", "perfilId": ana.perfil}); r.status != 200 {
+		t.Errorf("update grupo to cumple = %d %v", r.status, r.body)
+	}
+}
+
+func TestTipoIsInferredFromPerfilWhenOmitted(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "Cumple de Ana", "fecha": "2027-05-04", "perfilId": ana.perfil})
+	e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "Cena", "fecha": "2027-05-05"})
+	tipos := map[any]any{}
+	for _, it := range e.do(t, ana.cuenta, "GET", path(fam), nil).list("ocasiones") {
+		tipos[it["nombre"]] = it["tipo"]
+	}
+	if tipos["Cumple de Ana"] != "cumple" || tipos["Cena"] != "grupo" {
+		t.Errorf("tipos = %v", tipos)
 	}
 }

@@ -717,8 +717,12 @@ func TestMembersCarryTheirWishCount(t *testing.T) {
 		t.Fatalf("empty carta count = %v, want 0 (%s)", m["deseos"], d.raw)
 	}
 	ana1 := perfilID(member(t, d, "Ana"))
+	var oc int64
+	if err := e.db.QueryRow(`INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, 'Lista general', '2026-01-01', 'grupo', 0) RETURNING id`, id).Scan(&oc); err != nil {
+		t.Fatal(err)
+	}
 	for _, titulo := range []string{"Libro", "Bici"} {
-		if _, err := e.db.Exec(`INSERT INTO deseos (perfil_id, titulo, posicion, created_at, updated_at) VALUES (?, ?, 0, 0, 0)`, ana1, titulo); err != nil {
+		if _, err := e.db.Exec(`INSERT INTO deseos (perfil_id, ocasion_id, titulo, posicion, created_at, updated_at) VALUES (?, ?, ?, 0, 0, 0)`, ana1, oc, titulo); err != nil {
 			t.Fatal(err)
 		}
 	}

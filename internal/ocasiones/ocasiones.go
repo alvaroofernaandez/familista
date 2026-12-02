@@ -122,8 +122,31 @@ func (s *Service) adminRole(ctx context.Context, familiaID, cuentaID int64) erro
 type input struct {
 	Nombre   string `json:"nombre"`
 	Fecha    string `json:"fecha"`
-	Anual    bool   `json:"anual"`
+	Anual    bool   `json:"anual"` // ignored: occasions are one-offs (O3), legacy rows keep their value
 	PerfilID int64  `json:"perfilId"`
+	Tipo     string `json:"tipo"` // "grupo" or "cumple"; inferred from perfilId when empty
+}
+
+const (
+	tipoGrupo  = "grupo"
+	tipoCumple = "cumple"
+)
+
+// tipo is the validated occasion type: a cumple needs the perfil it is about,
+// a grupo has none. An empty tipo is inferred from perfilId.
+func (in input) tipo() (string, error) {
+	t := in.Tipo
+	if t == "" {
+		t = tipoGrupo
+		if in.PerfilID != 0 {
+			t = tipoCumple
+		}
+	}
+	switch {
+	case t == tipoCumple && in.PerfilID != 0, t == tipoGrupo && in.PerfilID == 0:
+		return t, nil
+	}
+	return "", errInvalid
 }
 
 // clean validates the input and returns the trimmed name.
@@ -171,6 +194,7 @@ type view struct {
 	Nombre   string `json:"nombre"`
 	Fecha    string `json:"fecha"`
 	Anual    bool   `json:"anual"`
+	Tipo     string `json:"tipo"`
 	PerfilID int64  `json:"perfilId,omitempty"`
 	Proxima  string `json:"proxima"`          // next day it happens; the date itself when past
 	Dias     int    `json:"dias"`             // days from today to Proxima
@@ -198,7 +222,7 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 	for _, o := range occs {
 		next, upcoming := o.next(today)
 		out = append(out, view{
-			ID: o.ID, Nombre: o.Nombre, Fecha: o.Fecha.Format(dateFmt), Anual: o.Anual, PerfilID: o.PerfilID,
+			ID: o.ID, Nombre: o.Nombre, Fecha: o.Fecha.Format(dateFmt), Anual: o.Anual, Tipo: o.Tipo, PerfilID: o.PerfilID,
 			Proxima: next.Format(dateFmt), Dias: int(next.Sub(today).Hours() / 24), Pasada: !upcoming,
 		})
 	}
@@ -229,6 +253,10 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	name, err := in.clean()
+	tipo := ""
+	if err == nil {
+		tipo, err = in.tipo()
+	}
 	if err == nil {
 		err = s.checkPerfil(ctx, id, in)
 	}
@@ -238,8 +266,8 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 	}
 	var oid int64
 	if err := s.db.QueryRowContext(ctx,
-		`INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
-		id, name, in.Fecha, in.Anual, in.perfilArg(), s.cfg.Now().Unix()).Scan(&oid); err != nil {
+		`INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, tipo, created_at) VALUES (?, ?, ?, 0, ?, ?, ?) RETURNING id`,
+		id, name, in.Fecha, in.perfilArg(), tipo, s.cfg.Now().Unix()).Scan(&oid); err != nil {
 		s.fail(w, "create occasion", err)
 		return
 	}
@@ -269,6 +297,10 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	name, err := in.clean()
+	tipo := ""
+	if err == nil {
+		tipo, err = in.tipo()
+	}
 	if err == nil {
 		err = s.checkPerfil(ctx, id, in)
 	}
@@ -277,8 +309,8 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	if _, err := s.db.ExecContext(ctx,
-		`UPDATE ocasiones SET nombre = ?, fecha = ?, anual = ?, perfil_id = ? WHERE id = ? AND familia_id = ?`,
-		name, in.Fecha, in.Anual, in.perfilArg(), oid, id); err != nil {
+		`UPDATE ocasiones SET nombre = ?, fecha = ?, perfil_id = ?, tipo = ? WHERE id = ? AND familia_id = ?`,
+		name, in.Fecha, in.perfilArg(), tipo, oid, id); err != nil {
 		s.fail(w, "update occasion", err)
 		return
 	}

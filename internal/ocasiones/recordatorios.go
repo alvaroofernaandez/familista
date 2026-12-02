@@ -20,11 +20,12 @@ type occasion struct {
 	Nombre    string
 	Fecha     time.Time // UTC midnight
 	Anual     bool
+	Tipo      string
 	PerfilID  int64
 }
 
 func (s *Service) load(ctx context.Context, familiaID int64) ([]occasion, error) {
-	return s.query(ctx, `SELECT id, familia_id, nombre, fecha, anual, coalesce(perfil_id, 0) FROM ocasiones WHERE familia_id = ?`, familiaID)
+	return s.query(ctx, `SELECT id, familia_id, nombre, fecha, anual, tipo, coalesce(perfil_id, 0) FROM ocasiones WHERE familia_id = ?`, familiaID)
 }
 
 func (s *Service) query(ctx context.Context, q string, args ...any) ([]occasion, error) {
@@ -37,7 +38,7 @@ func (s *Service) query(ctx context.Context, q string, args ...any) ([]occasion,
 	for rows.Next() {
 		var o occasion
 		var fecha string
-		if err := rows.Scan(&o.ID, &o.FamiliaID, &o.Nombre, &fecha, &o.Anual, &o.PerfilID); err != nil {
+		if err := rows.Scan(&o.ID, &o.FamiliaID, &o.Nombre, &fecha, &o.Anual, &o.Tipo, &o.PerfilID); err != nil {
 			return nil, err
 		}
 		if o.Fecha, err = time.Parse(dateFmt, fecha); err != nil {
@@ -90,7 +91,7 @@ func (s *Service) Tick(ctx context.Context) error {
 		return nil
 	}
 	today := s.today()
-	occs, err := s.query(ctx, `SELECT id, familia_id, nombre, fecha, anual, coalesce(perfil_id, 0) FROM ocasiones`)
+	occs, err := s.query(ctx, `SELECT id, familia_id, nombre, fecha, anual, tipo, coalesce(perfil_id, 0) FROM ocasiones`)
 	if err != nil {
 		return err
 	}

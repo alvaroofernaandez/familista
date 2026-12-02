@@ -363,12 +363,17 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	defer tx.Rollback()
+	oc, err := legacyOcasion(ctx, tx, perfil, s.cfg.Now())
+	if err != nil {
+		s.answer(w, "create deseo", err)
+		return
+	}
 	var id int64
 	err = tx.QueryRowContext(ctx,
-		`INSERT INTO deseos (perfil_id, titulo, enlace, nota, precio_cents, ilusion, ocasion, posicion, prev_titulo, prev_sitio, created_at, updated_at)
-		 SELECT ?, ?, ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ? FROM deseos WHERE perfil_id = ?
+		`INSERT INTO deseos (perfil_id, ocasion_id, titulo, enlace, nota, precio_cents, ilusion, ocasion, posicion, prev_titulo, prev_sitio, created_at, updated_at)
+		 SELECT ?, ?, ?, ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ? FROM deseos WHERE perfil_id = ?
 		 HAVING count(*) < ? RETURNING id`,
-		perfil, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, in.Ilusion != nil && *in.Ilusion, deref(in.Ocasion), pv.Title, pv.SiteName, now, now, perfil, maxDeseos).Scan(&id)
+		perfil, oc, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, in.Ilusion != nil && *in.Ilusion, deref(in.Ocasion), pv.Title, pv.SiteName, now, now, perfil, maxDeseos).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusConflict, "carta_full")
 		return
