@@ -36,7 +36,9 @@ type Authenticator func(http.ResponseWriter, *http.Request) (Viewer, bool)
 type Config struct {
 	Now  func() time.Time // default time.Now
 	Rand func(n int) int  // uniform in [0, n); default crypto/rand
-	Log  *slog.Logger     // default: discard
+	// Heartbeat is how often an idle live stream sends a comment so proxies keep it open; default 25 s.
+	Heartbeat time.Duration
+	Log       *slog.Logger // default: discard
 }
 
 // Service holds the amigo feature.
@@ -45,6 +47,7 @@ type Service struct {
 	auth Authenticator
 	cfg  Config
 	log  *slog.Logger
+	hub  *hub
 }
 
 // New builds the service.
@@ -55,10 +58,13 @@ func New(d *db.DB, auth Authenticator, cfg Config) *Service {
 	if cfg.Rand == nil {
 		cfg.Rand = cryptoRand
 	}
+	if cfg.Heartbeat <= 0 {
+		cfg.Heartbeat = defaultHeartbeat
+	}
 	if cfg.Log == nil {
 		cfg.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Service{db: d, auth: auth, cfg: cfg, log: cfg.Log}
+	return &Service{db: d, auth: auth, cfg: cfg, log: cfg.Log, hub: newHub()}
 }
 
 func cryptoRand(n int) int {
@@ -77,6 +83,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/ocasiones/{oid}/amigo/opciones", s.room(false, s.handleAddOption))
 	mux.HandleFunc("PUT /api/ocasiones/{oid}/amigo/votos", s.room(false, s.handleVote))
 	mux.HandleFunc("POST /api/ocasiones/{oid}/amigo/cerrar", s.room(true, s.handleClose))
+	mux.HandleFunc("GET /api/ocasiones/{oid}/directo", s.room(false, s.handleLive))
 	mux.HandleFunc("POST /api/ocasiones/{oid}/amigo/sorteo", s.room(true, s.handleDraw))
 }
 

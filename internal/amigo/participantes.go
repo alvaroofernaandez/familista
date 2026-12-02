@@ -37,6 +37,7 @@ func (s *Service) handleAddParticipant(w http.ResponseWriter, r *http.Request, a
 			return
 		}
 	}
+	s.notify(a.oid, "participantes")
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -50,5 +51,6 @@ func (s *Service) handleRemoveParticipant(w http.ResponseWriter, r *http.Request
 		s.fail(w, "remove participant", err)
 		return
 	}
+	s.notify(a.oid, "participantes")
 	w.WriteHeader(http.StatusNoContent)
 }

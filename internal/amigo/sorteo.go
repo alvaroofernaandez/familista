@@ -2,6 +2,7 @@ package amigo
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 )
 
@@ -41,6 +42,8 @@ func (s *Service) handleDraw(w http.ResponseWriter, r *http.Request, a roomAcces
 	case code != "":
 		writeError(w, http.StatusConflict, code)
 	default:
+		data, _ := json.Marshal(map[string]int64{"at": at})
+		s.hub.publish(a.oid, "sorteo", data)
 		writeJSON(w, http.StatusOK, map[string]int64{"at": at})
 	}
 }

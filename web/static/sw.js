@@ -2,7 +2,8 @@
 //
 // Caching rules:
 //  - Never touched: anything that is not a same-origin GET, /api/*, /i/* (invitation links),
-//    /health and this file. Personal data only ever travels through /api, so it is never stored.
+//    /health and this file. Personal data only ever travels through /api, so it is never stored;
+//    that includes the /api/ocasiones/{id}/directo event stream, which must never be cached or buffered.
 //  - Precached on install: the static HTML shells (they hold no personal data, the data comes
 //    from /api after load), the offline page and the CSS, fonts, scripts, icons and sprite they use.
 //  - Navigations: network first; a good answer refreshes the cache, a failure falls back to the

@@ -109,6 +109,7 @@ func (s *Service) handleAddOption(w http.ResponseWriter, r *http.Request, a room
 	case err != nil:
 		s.fail(w, "add option", err)
 	default:
+		s.notify(a.oid, "opciones")
 		writeJSON(w, http.StatusCreated, opcion{ID: id, Valor: valor})
 	}
 }
@@ -155,6 +156,7 @@ func (s *Service) handleVote(w http.ResponseWriter, r *http.Request, a roomAcces
 		s.fail(w, "vote", err)
 		return
 	}
+	s.notify(a.oid, "votos")
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -206,6 +208,7 @@ func (s *Service) handleClose(w http.ResponseWriter, r *http.Request, a roomAcce
 		s.fail(w, "close poll", err)
 		return
 	}
+	s.notify(a.oid, "cerrada")
 	writeJSON(w, http.StatusOK, map[string]int64{"ganadora": win})
 }
 

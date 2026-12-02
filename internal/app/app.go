@@ -158,6 +158,8 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		IdleTimeout:       120 * time.Second,
 	}
 
+	srv.RegisterOnShutdown(friends.CloseStreams) // live streams never go idle on their own
+
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("listening", "addr", ln.Addr().String(), "dev", cfg.Dev)
