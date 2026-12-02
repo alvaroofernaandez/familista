@@ -487,3 +487,54 @@ func TestImageFollowsTheLink(t *testing.T) {
 		t.Errorf("%d stored images remain", n)
 	}
 }
+
+func TestIlusionAndOcasion(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+
+	if r := e.do(t, w.ana, "POST", deseos(w.anaP), map[string]any{"titulo": "Libro"}); r.status != http.StatusCreated {
+		t.Fatalf("create = %d", r.status)
+	}
+	d := e.first(t, w.ana, w.anaP)
+	if d["ilusion"] != false || d["ocasion"] != "" {
+		t.Fatalf("defaults = ilusion %v ocasion %q, want false and empty", d["ilusion"], d["ocasion"])
+	}
+
+	if r := e.do(t, w.ana, "POST", deseos(w.anaP), map[string]any{"titulo": "Bici", "ilusion": true, "ocasion": "  Reyes Magos "}); r.status != http.StatusCreated {
+		t.Fatalf("create with fields = %d", r.status)
+	}
+	var bici map[string]any
+	for _, d := range e.do(t, w.bea, "GET", carta(w.anaP), nil).deseos() {
+		if d["titulo"] == "Bici" {
+			bici = d
+		}
+	}
+	if bici["ilusion"] != true || bici["ocasion"] != "Reyes Magos" {
+		t.Fatalf("created = %v", bici)
+	}
+	id := int64(bici["id"].(float64))
+
+	// Omitted fields are unchanged on PATCH.
+	if r := e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "Bici roja"}); r.status != http.StatusOK || r.body["ilusion"] != true || r.body["ocasion"] != "Reyes Magos" {
+		t.Fatalf("patch without fields = %d %v", r.status, r.body)
+	}
+	if r := e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "Bici roja", "ilusion": false, "ocasion": "Navidad"}); r.status != http.StatusOK || r.body["ilusion"] != false || r.body["ocasion"] != "Navidad" {
+		t.Fatalf("patch with fields = %d %v", r.status, r.body)
+	}
+	if r := e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "Bici roja", "ocasion": ""}); r.body["ocasion"] != "" {
+		t.Errorf("empty ocasion clears it, got %v", r.body)
+	}
+	if r := e.do(t, w.bea, "PATCH", deseo(id), map[string]any{"titulo": "x", "ilusion": true}); r.status != http.StatusForbidden {
+		t.Errorf("member patch = %d, want 403", r.status)
+	}
+	long := strings.Repeat("ñ", 41)
+	if r := e.do(t, w.ana, "POST", deseos(w.anaP), map[string]any{"titulo": "x", "ocasion": long}); r.status != http.StatusBadRequest {
+		t.Errorf("41-rune ocasion = %d, want 400", r.status)
+	}
+	if r := e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "x", "ocasion": long}); r.status != http.StatusBadRequest {
+		t.Errorf("41-rune ocasion patch = %d, want 400", r.status)
+	}
+	if r := e.do(t, w.ana, "POST", deseos(w.anaP), map[string]any{"titulo": "x", "ocasion": strings.Repeat("ñ", 40)}); r.status != http.StatusCreated {
+		t.Errorf("40-rune ocasion = %d, want 201", r.status)
+	}
+}

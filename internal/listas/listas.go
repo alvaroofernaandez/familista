@@ -28,10 +28,11 @@ import (
 )
 
 const (
-	maxTitle = 120
-	maxNote  = 1000
-	maxLink  = 2048
-	maxJSON  = 8 << 10
+	maxTitle   = 120
+	maxNote    = 1000
+	maxOcasion = 40
+	maxLink    = 2048
+	maxJSON    = 8 << 10
 	// maxDeseos bounds one carta.
 	maxDeseos = 200
 )
@@ -171,6 +172,8 @@ type deseoView struct {
 	Enlace      string       `json:"enlace"`
 	Nota        string       `json:"nota"`
 	PrecioCents *int64       `json:"precioCents"`
+	Ilusion     bool         `json:"ilusion"`
+	Ocasion     string       `json:"ocasion"`
 	Preview     *previewView `json:"preview"`
 }
 
@@ -182,7 +185,7 @@ func scanDeseo(row interface{ Scan(...any) error }) (deseoView, error) {
 	var d deseoView
 	var pv previewView
 	var hasImage bool
-	if err := row.Scan(&d.ID, &d.Titulo, &d.Enlace, &d.Nota, &d.PrecioCents, &pv.Titulo, &pv.Sitio, &hasImage); err != nil {
+	if err := row.Scan(&d.ID, &d.Titulo, &d.Enlace, &d.Nota, &d.PrecioCents, &d.Ilusion, &d.Ocasion, &pv.Titulo, &pv.Sitio, &hasImage); err != nil {
 		return d, err
 	}
 	if hasImage {
@@ -194,7 +197,7 @@ func scanDeseo(row interface{ Scan(...any) error }) (deseoView, error) {
 	return d, nil
 }
 
-const deseoColumns = `id, titulo, enlace, nota, precio_cents, prev_titulo, prev_sitio,
+const deseoColumns = `id, titulo, enlace, nota, precio_cents, ilusion, ocasion, prev_titulo, prev_sitio,
   EXISTS (SELECT 1 FROM deseo_imagenes i WHERE i.deseo_id = deseos.id)`
 
 func (s *Service) handleCarta(w http.ResponseWriter, r *http.Request, v Viewer) {
@@ -241,6 +244,9 @@ type deseoInput struct {
 	Enlace      string `json:"enlace"`
 	Nota        string `json:"nota"`
 	PrecioCents *int64 `json:"precioCents"`
+	// Nil means "not sent": unchanged on PATCH, the default on POST.
+	Ilusion *bool   `json:"ilusion"`
+	Ocasion *string `json:"ocasion"`
 }
 
 // clean validates and normalises the input; ok is false when it is invalid.
@@ -248,6 +254,13 @@ func (in deseoInput) clean() (deseoInput, bool) {
 	in.Titulo = strings.TrimSpace(in.Titulo)
 	in.Enlace = strings.TrimSpace(in.Enlace)
 	in.Nota = strings.TrimSpace(in.Nota)
+	if in.Ocasion != nil {
+		o := strings.TrimSpace(*in.Ocasion)
+		in.Ocasion = &o
+		if utf8.RuneCountInString(o) > maxOcasion || hasControl(o, false) {
+			return in, false
+		}
+	}
 	switch {
 	case in.Titulo == "", utf8.RuneCountInString(in.Titulo) > maxTitle, hasControl(in.Titulo, false):
 		return in, false
@@ -349,10 +362,10 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 	defer tx.Rollback()
 	var id int64
 	err = tx.QueryRowContext(ctx,
-		`INSERT INTO deseos (perfil_id, titulo, enlace, nota, precio_cents, posicion, prev_titulo, prev_sitio, created_at, updated_at)
-		 SELECT ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ? FROM deseos WHERE perfil_id = ?
+		`INSERT INTO deseos (perfil_id, titulo, enlace, nota, precio_cents, ilusion, ocasion, posicion, prev_titulo, prev_sitio, created_at, updated_at)
+		 SELECT ?, ?, ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ? FROM deseos WHERE perfil_id = ?
 		 HAVING count(*) < ? RETURNING id`,
-		perfil, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, pv.Title, pv.SiteName, now, now, perfil, maxDeseos).Scan(&id)
+		perfil, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, in.Ilusion != nil && *in.Ilusion, deref(in.Ocasion), pv.Title, pv.SiteName, now, now, perfil, maxDeseos).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusConflict, "carta_full")
 		return
@@ -396,8 +409,9 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 	now := s.cfg.Now().Unix()
 	if in.Enlace == oldLink {
 		_, err = s.db.ExecContext(ctx,
-			`UPDATE deseos SET titulo = ?, nota = ?, precio_cents = ?, updated_at = ? WHERE id = ?`,
-			in.Titulo, in.Nota, in.PrecioCents, now, id)
+			`UPDATE deseos SET titulo = ?, nota = ?, precio_cents = ?,
+			   ilusion = coalesce(?, ilusion), ocasion = coalesce(?, ocasion), updated_at = ? WHERE id = ?`,
+			in.Titulo, in.Nota, in.PrecioCents, in.Ilusion, in.Ocasion, now, id)
 	} else {
 		pv, img := s.fetchPreview(ctx, in.Enlace)
 		err = s.replaceLink(ctx, id, in, pv, img, now)
@@ -424,8 +438,9 @@ func (s *Service) replaceLink(ctx context.Context, id int64, in deseoInput, pv P
 	defer tx.Rollback()
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE deseos SET titulo = ?, enlace = ?, nota = ?, precio_cents = ?,
+		   ilusion = coalesce(?, ilusion), ocasion = coalesce(?, ocasion),
 		   prev_titulo = ?, prev_sitio = ?, updated_at = ? WHERE id = ?`,
-		in.Titulo, in.Enlace, in.Nota, in.PrecioCents, pv.Title, pv.SiteName, now, id); err != nil {
+		in.Titulo, in.Enlace, in.Nota, in.PrecioCents, in.Ilusion, in.Ocasion, pv.Title, pv.SiteName, now, id); err != nil {
 		return err
 	}
 	if err := storeImage(ctx, tx, id, img); err != nil {
@@ -632,4 +647,11 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 func writeError(w http.ResponseWriter, status int, code string) {
 	writeJSON(w, status, map[string]string{"error": code})
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
