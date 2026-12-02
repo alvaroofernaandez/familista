@@ -92,6 +92,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/ocasiones/{ocasion}/perfiles/{perfil}/carta", s.signedIn(s.scoped(s.handleCarta)))
 	mux.HandleFunc("POST /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos", s.signedIn(s.scoped(s.handleCreate)))
 	mux.HandleFunc("PUT /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos/orden", s.signedIn(s.scoped(s.handleReorder)))
+	mux.HandleFunc("POST /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos/copiar", s.signedIn(s.scoped(s.handleCopy)))
 	// Legacy: removed in O-6 with its frontend callers.
 	mux.HandleFunc("GET /api/perfiles/{perfil}/carta", s.signedIn(s.legacy(s.handleCarta)))
 	mux.HandleFunc("POST /api/perfiles/{perfil}/deseos", s.signedIn(s.legacy(s.handleCreate)))

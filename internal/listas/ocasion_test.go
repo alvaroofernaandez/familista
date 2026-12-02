@@ -237,3 +237,108 @@ func TestLegacyCartaRoutesAdaptToTheListaGeneral(t *testing.T) {
 		t.Errorf("legacy reorder = %d, want 204", r.status)
 	}
 }
+
+func copiarIn(o, p int64) string { return deseosIn(o, p) + "/copiar" }
+
+func TestCopyWishesFromAnotherOccasionHasNoReservations(t *testing.T) {
+	e := newEnv(t)
+	ana, bea := e.cuenta(t, "ana@x.es"), e.cuenta(t, "bea@x.es")
+	pa, pb := e.perfil(t, ana, "Ana", true), e.perfil(t, bea, "Bea", true)
+	fam := e.fam(t, pa, pb)
+	navidad, reyes := e.grupo(t, fam, "Navidad 2026"), e.grupo(t, fam, "Reyes 2027")
+	e.do(t, ana, "POST", deseosIn(navidad, pa), map[string]any{"titulo": "Libro", "enlace": "https://tienda.test/p/1", "nota": "azul", "precioCents": 1500, "ilusion": true})
+	e.do(t, ana, "POST", deseosIn(navidad, pa), map[string]any{"titulo": "Taza"})
+	first := e.firstIDIn(t, ana, navidad, pa)
+	e.exec(t, `INSERT INTO reservas (deseo_id, cuenta_id, created_at) VALUES (?, ?, 0)`, first, bea)
+	e.do(t, ana, "POST", deseosIn(reyes, pa), map[string]any{"titulo": "Ya estaba"})
+
+	r := e.do(t, ana, "POST", copiarIn(reyes, pa), map[string]any{"desde": navidad})
+	if r.status != http.StatusCreated || r.body["copiados"] != float64(2) {
+		t.Fatalf("copy = %d %v", r.status, r.body)
+	}
+	got := e.do(t, bea, "GET", cartaIn(reyes, pa), nil)
+	if strings.Join(got.titles(), ",") != "Ya estaba,Libro,Taza" {
+		t.Errorf("Reyes carta = %v, want the copies appended in order", got.titles())
+	}
+	libro := got.deseos()[1]
+	if libro["enlace"] != "https://tienda.test/p/1" || libro["nota"] != "azul" || libro["precioCents"] != float64(1500) || libro["ilusion"] != true {
+		t.Errorf("copy lost fields: %v", libro)
+	}
+	if pv, _ := libro["preview"].(map[string]any); pv == nil || pv["imagen"] == "" {
+		t.Errorf("copy lost its preview image: %v", libro)
+	}
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM reservas`).Scan(&n)
+	if n != 1 {
+		t.Errorf("reservations = %d, want 1: the copy is not reserved", n)
+	}
+	if got := strings.Join(e.do(t, bea, "GET", cartaIn(navidad, pa), nil).titles(), ","); got != "Libro,Taza" {
+		t.Errorf("source carta changed: %q", got)
+	}
+}
+
+func TestCopyChosenWishesAndTheRules(t *testing.T) {
+	e := newEnv(t)
+	ana, bea, cai := e.cuenta(t, "ana@x.es"), e.cuenta(t, "bea@x.es"), e.cuenta(t, "cai@x.es")
+	pa, pb, pc := e.perfil(t, ana, "Ana", true), e.perfil(t, bea, "Bea", true), e.perfil(t, cai, "Cai", true)
+	fam := e.fam(t, pa, pb)
+	e.fam(t, pc)
+	a, b := e.grupo(t, fam, "A"), e.grupo(t, fam, "B")
+	cumple := e.cumple(t, fam, "Cumple Bea", pb)
+	for _, title := range []string{"1", "2", "3"} {
+		e.do(t, ana, "POST", deseosIn(a, pa), map[string]any{"titulo": title})
+	}
+	e.do(t, bea, "POST", deseosIn(a, pb), map[string]any{"titulo": "de Bea"})
+	ids := []int64{}
+	for _, d := range e.do(t, ana, "GET", cartaIn(a, pa), nil).deseos() {
+		ids = append(ids, int64(d["id"].(float64)))
+	}
+	beaWish := e.firstIDIn(t, bea, a, pb)
+
+	if r := e.do(t, ana, "POST", copiarIn(b, pa), map[string]any{"desde": a, "ids": []int64{ids[2], ids[0]}}); r.status != http.StatusCreated || r.body["copiados"] != float64(2) {
+		t.Fatalf("copy chosen = %d %v", r.status, r.body)
+	}
+	if got := strings.Join(e.do(t, ana, "GET", cartaIn(b, pa), nil).titles(), ","); got != "3,1" {
+		t.Errorf("chosen copies = %q, want 3,1 in the order given", got)
+	}
+	for name, c := range map[string]struct {
+		who    int64
+		path   string
+		body   map[string]any
+		status int
+	}{
+		"same occasion":            {ana, copiarIn(a, pa), map[string]any{"desde": a}, http.StatusBadRequest},
+		"foreign wish":             {ana, copiarIn(b, pa), map[string]any{"desde": a, "ids": []int64{beaWish}}, http.StatusBadRequest},
+		"missing source":           {ana, copiarIn(b, pa), map[string]any{"desde": 9999}, http.StatusNotFound},
+		"no desde":                 {ana, copiarIn(b, pa), map[string]any{}, http.StatusBadRequest},
+		"member copies for ana":    {bea, copiarIn(b, pa), map[string]any{"desde": a}, http.StatusForbidden},
+		"outsider":                 {cai, copiarIn(b, pa), map[string]any{"desde": a}, http.StatusNotFound},
+		"into a birthday not hers": {ana, copiarIn(cumple, pa), map[string]any{"desde": a}, http.StatusNotFound},
+	} {
+		if r := e.do(t, c.who, "POST", c.path, c.body); r.status != c.status {
+			t.Errorf("%s = %d, want %d", name, r.status, c.status)
+		}
+	}
+	// The honoree copies into her birthday, never from somebody else's carta.
+	if r := e.do(t, bea, "POST", copiarIn(cumple, pb), map[string]any{"desde": a}); r.status != http.StatusCreated || r.body["copiados"] != float64(1) {
+		t.Errorf("honoree copy = %d %v", r.status, r.body)
+	}
+}
+
+func TestCopyNeverExceedsTheCap(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es")
+	pa := e.perfil(t, ana, "Ana", true)
+	fam := e.fam(t, pa)
+	a, b := e.grupo(t, fam, "A"), e.grupo(t, fam, "B")
+	for i := 0; i < 20; i++ {
+		e.do(t, ana, "POST", deseosIn(a, pa), map[string]any{"titulo": "a" + id(int64(i))})
+		e.do(t, ana, "POST", deseosIn(b, pa), map[string]any{"titulo": "b" + id(int64(i))})
+	}
+	if r := e.do(t, ana, "POST", copiarIn(b, pa), map[string]any{"desde": a}); r.status != http.StatusConflict || r.body["error"] != "carta_full" {
+		t.Errorf("over the cap = %d %v, want 409 carta_full", r.status, r.body)
+	}
+	if n := len(e.do(t, ana, "GET", cartaIn(b, pa), nil).deseos()); n != 20 {
+		t.Errorf("a refused copy left %d wishes, want 20 (all or nothing)", n)
+	}
+}

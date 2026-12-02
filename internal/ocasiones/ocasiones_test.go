@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -588,5 +589,102 @@ func TestTipoIsInferredFromPerfilWhenOmitted(t *testing.T) {
 	}
 	if tipos["Cumple de Ana"] != "cumple" || tipos["Cena"] != "grupo" {
 		t.Errorf("tipos = %v", tipos)
+	}
+}
+
+// --- Detail ----------------------------------------------------------------------
+
+func (e *env) wish(t *testing.T, oc, perfil int64, title string) {
+	t.Helper()
+	e.exec(t, `INSERT INTO deseos (perfil_id, ocasion_id, titulo, posicion, created_at, updated_at) VALUES (?, ?, ?, 0, 0, 0)`, perfil, oc, title)
+}
+
+func cartaOfPerfil(r resp, perfil int64) map[string]any {
+	for _, c := range r.list("cartas") {
+		if int64(c["perfilId"].(float64)) == perfil {
+			return c
+		}
+	}
+	return nil
+}
+
+func TestDetailOfAGroupOccasionListsEveryMembersCartaWithWishCounts(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+	abuela := e.exec(t, `INSERT INTO perfiles (cuenta_id, nombre, propio, created_at) VALUES (?, 'Abuela', 0, 0)`, ana.cuenta)
+	e.exec(t, `INSERT INTO miembros (familia_id, perfil_id, joined_at) VALUES (?, ?, 0)`, fam, abuela)
+	navidad := e.occasion(t, fam, "Navidad 2026", "2026-12-25", false, 0)
+	reyes := e.occasion(t, fam, "Reyes 2027", "2027-01-06", false, 0)
+	e.wish(t, navidad, ana.perfil, "Libro")
+	e.wish(t, navidad, ana.perfil, "Taza")
+	e.wish(t, navidad, ben.perfil, "Bici")
+	e.wish(t, reyes, ben.perfil, "Otra")
+	e.exec(t, `INSERT INTO reservas (deseo_id, cuenta_id, created_at) SELECT id, ?, 0 FROM deseos WHERE titulo = 'Bici'`, ana.cuenta)
+
+	r := e.do(t, ben.cuenta, "GET", path(fam, "/", strconv.FormatInt(navidad, 10)), nil)
+	if r.status != 200 {
+		t.Fatalf("detail = %d %v", r.status, r.body)
+	}
+	oc, _ := r.body["ocasion"].(map[string]any)
+	if oc["nombre"] != "Navidad 2026" || oc["tipo"] != "grupo" || oc["dias"] != float64(23) {
+		t.Errorf("ocasion = %v", oc)
+	}
+	if n := len(r.list("cartas")); n != 3 {
+		t.Fatalf("cartas = %d, want one per member (3)", n)
+	}
+	for perfil, want := range map[int64]float64{ana.perfil: 2, ben.perfil: 1, abuela: 0} {
+		c := cartaOfPerfil(r, perfil)
+		if c == nil || c["deseos"] != want {
+			t.Errorf("carta of %d = %v, want %v wishes (only this occasion's)", perfil, c, want)
+		}
+	}
+	if c := cartaOfPerfil(r, ben.perfil); c["editable"] != true {
+		t.Errorf("Ben's own carta is not editable for Ben: %v", c)
+	}
+	if c := cartaOfPerfil(r, ana.perfil); c["editable"] != false {
+		t.Errorf("Ana's carta is editable for Ben: %v", c)
+	}
+	if strings.Contains(fmt.Sprint(r.body), "reserv") {
+		t.Errorf("detail mentions reservations: %v", r.body)
+	}
+	if c := cartaOfPerfil(e.do(t, ana.cuenta, "GET", path(fam, "/", strconv.FormatInt(navidad, 10)), nil), abuela); c == nil || c["editable"] != true {
+		t.Errorf("the manager cannot edit Abuela's carta: %v", c)
+	}
+}
+
+func TestDetailOfABirthdayHasOnlyTheHonoreesCarta(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+	oc := e.occasion(t, fam, "Cumple Ben 2026", "2026-12-20", false, ben.perfil)
+	e.wish(t, oc, ben.perfil, "Bici")
+
+	r := e.do(t, ana.cuenta, "GET", path(fam, "/", strconv.FormatInt(oc, 10)), nil)
+	cartas := r.list("cartas")
+	if r.status != 200 || len(cartas) != 1 || int64(cartas[0]["perfilId"].(float64)) != ben.perfil || cartas[0]["deseos"] != float64(1) {
+		t.Errorf("detail = %d %v", r.status, r.body)
+	}
+}
+
+func TestDetailIsNotReachableOutsideTheFamily(t *testing.T) {
+	e := newEnv(t)
+	ana, zoe := e.person(t, "Ana"), e.person(t, "Zoe")
+	mine := e.family(t, ana)
+	other := e.family(t, zoe)
+	oc := e.occasion(t, other, "De Zoe", "2026-12-16", false, 0)
+	mineOc := e.occasion(t, mine, "Mía", "2026-12-16", false, 0)
+
+	for name, r := range map[string]resp{
+		"outsider":        e.do(t, zoe.cuenta, "GET", path(mine, "/", strconv.FormatInt(mineOc, 10)), nil),
+		"other family id": e.do(t, ana.cuenta, "GET", path(mine, "/", strconv.FormatInt(oc, 10)), nil),
+		"unknown":         e.do(t, ana.cuenta, "GET", path(mine, "/9999"), nil),
+	} {
+		if r.status != 404 {
+			t.Errorf("%s = %d, want 404", name, r.status)
+		}
+	}
+	if r := e.do(t, 0, "GET", path(mine, "/", strconv.FormatInt(mineOc, 10)), nil); r.status != 401 {
+		t.Errorf("signed out = %d, want 401", r.status)
 	}
 }

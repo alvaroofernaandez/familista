@@ -1,11 +1,13 @@
 // Which themed wallpaper to show: Christmas by date, and an occasion theme by the
-// occasion's name (or a birthday linked to a profile). Pure functions; pages only
+// occasion's name, or its tipo (`cumple` is a birthday). Pure functions; pages only
 // apply the result (see static/js/seasons.js for the pre-paint season check).
 export type WpTheme = 'navidad' | 'cumpleanos' | 'boda' | 'bebe' | 'amigo-invisible';
 
 export interface ThemedOccasion {
   nombre: string;
-  /** Profile of a birthday; 0 or null when it is not one. */
+  /** `cumple` is a birthday of one person, `grupo` an occasion for everyone. */
+  tipo?: 'grupo' | 'cumple';
+  /** Profile of a birthday; only used when `tipo` is not given. */
   perfilId?: number | null;
   /** Days until it happens (0 = today). */
   dias?: number;
@@ -39,11 +41,12 @@ const keywords: [RegExp, WpTheme][] = [
   [/\bcumple/, 'cumpleanos'],
 ];
 
-/** Theme of an occasion from its name, or a birthday linked to a profile. */
+/** Theme of an occasion from its name, or from its tipo (`cumple` is a birthday). */
 export function occasionTheme(o: ThemedOccasion): WpTheme | null {
   const name = plain(o.nombre);
   for (const [re, theme] of keywords) if (re.test(name)) return theme;
-  return o.perfilId ? 'cumpleanos' : null;
+  const birthday = o.tipo ? o.tipo === 'cumple' : !!o.perfilId;
+  return birthday ? 'cumpleanos' : null;
 }
 
 /**

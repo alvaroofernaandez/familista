@@ -75,6 +75,7 @@ func New(d *db.DB, auth Authenticator, sender mail.Sender, cfg Config) *Service 
 // Routes registers the occasions API on mux.
 func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/familias/{id}/ocasiones", s.signedIn(s.handleList))
+	mux.HandleFunc("GET /api/familias/{id}/ocasiones/{oid}", s.signedIn(s.handleDetail))
 	mux.HandleFunc("POST /api/familias/{id}/ocasiones", s.signedIn(s.handleCreate))
 	mux.HandleFunc("PATCH /api/familias/{id}/ocasiones/{oid}", s.signedIn(s.handleUpdate))
 	mux.HandleFunc("DELETE /api/familias/{id}/ocasiones/{oid}", s.signedIn(s.handleDelete))
@@ -201,6 +202,14 @@ type view struct {
 	Pasada   bool   `json:"pasada,omitempty"` // a one-off that already happened
 }
 
+func (o occasion) view(today time.Time) view {
+	next, upcoming := o.next(today)
+	return view{
+		ID: o.ID, Nombre: o.Nombre, Fecha: o.Fecha.Format(dateFmt), Anual: o.Anual, Tipo: o.Tipo, PerfilID: o.PerfilID,
+		Proxima: next.Format(dateFmt), Dias: int(next.Sub(today).Hours() / 24), Pasada: !upcoming,
+	}
+}
+
 func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 	id, ok := pathID(w, r, "id")
 	if !ok {
@@ -220,11 +229,7 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 	today := s.today()
 	out := make([]view, 0, len(occs))
 	for _, o := range occs {
-		next, upcoming := o.next(today)
-		out = append(out, view{
-			ID: o.ID, Nombre: o.Nombre, Fecha: o.Fecha.Format(dateFmt), Anual: o.Anual, Tipo: o.Tipo, PerfilID: o.PerfilID,
-			Proxima: next.Format(dateFmt), Dias: int(next.Sub(today).Hours() / 24), Pasada: !upcoming,
-		})
+		out = append(out, o.view(today))
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Pasada != out[j].Pasada {
@@ -236,6 +241,72 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 		return out[i].Proxima < out[j].Proxima
 	})
 	writeJSON(w, http.StatusOK, map[string]any{"ocasiones": out, "puedeEditar": rol == "admin"})
+}
+
+// cartaView is one perfil's carta in an occasion, as the family sees it: who,
+// and how many wishes. Never anything about reservations.
+type cartaView struct {
+	PerfilID int64  `json:"perfilId"`
+	Nombre   string `json:"nombre"`
+	Foto     string `json:"foto"`
+	Color    string `json:"color"`
+	Deseos   int    `json:"deseos"`
+	Editable bool   `json:"editable"` // the viewer owns or manages this perfil
+}
+
+// handleDetail returns an occasion with the cartas the viewer can open: every
+// member's for a group occasion, only the honoree's for a birthday.
+func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	oid, ok := pathID(w, r, "oid")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	rol, err := s.role(ctx, id, v.CuentaID)
+	if err != nil {
+		s.answer(w, "membership", err)
+		return
+	}
+	occs, err := s.query(ctx, `SELECT id, familia_id, nombre, fecha, anual, tipo, coalesce(perfil_id, 0) FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id)
+	if err != nil {
+		s.fail(w, "read occasion", err)
+		return
+	}
+	if len(occs) == 0 {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	o := occs[0]
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT p.id, p.nombre,
+		   coalesce((SELECT '/api/fotos/' || f.id || '?v=' || substr(f.sha256, 1, 16) FROM fotos f WHERE f.id = p.foto_id), ''), p.color,
+		   (SELECT count(*) FROM deseos d WHERE d.ocasion_id = ? AND d.perfil_id = p.id), p.cuenta_id = ?
+		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
+		 WHERE m.familia_id = ? AND (? = 0 OR p.id = ?) ORDER BY m.joined_at, p.id`,
+		o.ID, v.CuentaID, id, o.PerfilID, o.PerfilID)
+	if err != nil {
+		s.fail(w, "list cartas", err)
+		return
+	}
+	defer rows.Close()
+	cartas := []cartaView{}
+	for rows.Next() {
+		var c cartaView
+		if err := rows.Scan(&c.PerfilID, &c.Nombre, &c.Foto, &c.Color, &c.Deseos, &c.Editable); err != nil {
+			s.fail(w, "scan carta", err)
+			return
+		}
+		cartas = append(cartas, c)
+	}
+	if err := rows.Err(); err != nil {
+		s.fail(w, "list cartas", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ocasion": o.view(s.today()), "cartas": cartas, "puedeEditar": rol == "admin"})
 }
 
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer) {
