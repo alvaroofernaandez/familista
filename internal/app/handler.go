@@ -30,6 +30,13 @@ var signInPages = map[string]bool{"entrar": true, "entrar.html": true, "entrar/i
 // static site behind the middleware chain. ping checks the database; log may
 // be nil. Unsafe cross-origin browser requests are rejected (CSRF).
 func NewHandler(site fs.FS, ping func(context.Context) error, log *slog.Logger, mounts ...func(*http.ServeMux)) http.Handler {
+	return NewHandlerWrapped(nil, site, ping, log, mounts...)
+}
+
+// NewHandlerWrapped is NewHandler with wrap around the route mux itself (inside
+// the security and logging middleware), so it can read the matched pattern
+// after the mux ran. A nil wrap is the identity.
+func NewHandlerWrapped(wrap func(http.Handler) http.Handler, site fs.FS, ping func(context.Context) error, log *slog.Logger, mounts ...func(*http.ServeMux)) http.Handler {
 	if log == nil {
 		log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
@@ -52,7 +59,11 @@ func NewHandler(site fs.FS, ping func(context.Context) error, log *slog.Logger, 
 	// No landing for now: the root goes straight to sign-in, before any page paints.
 	mux.Handle("GET /{$}", http.RedirectHandler("/entrar", http.StatusFound))
 	mux.Handle("GET /", siteHandler(site))
-	return logRequests(log, securityHeaders(http.NewCrossOriginProtection().Handler(mux)))
+	var root http.Handler = mux
+	if wrap != nil {
+		root = wrap(mux)
+	}
+	return logRequests(log, securityHeaders(http.NewCrossOriginProtection().Handler(root)))
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -74,6 +85,9 @@ type statusRecorder struct {
 	http.ResponseWriter
 	status int
 }
+
+// Unwrap lets http.ResponseController reach the server's writer (flush, deadlines).
+func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 func (s *statusRecorder) WriteHeader(code int) {
 	s.status = code
@@ -163,5 +177,7 @@ type statusOverride struct {
 	http.ResponseWriter
 	status int
 }
+
+func (s *statusOverride) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 func (s *statusOverride) WriteHeader(int) { s.ResponseWriter.WriteHeader(s.status) }

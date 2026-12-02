@@ -270,6 +270,20 @@ func (s *Service) Authenticate(w http.ResponseWriter, r *http.Request) (Cuenta, 
 	return c, true
 }
 
+// Peek returns the account id of the request's session without touching
+// anything: no sliding, no cookie. For observers such as the metrics.
+func (s *Service) Peek(r *http.Request) (int64, bool) {
+	ck, err := r.Cookie(SessionCookie(s.cfg.SecureCookies))
+	if err != nil || ck.Value == "" {
+		return 0, false
+	}
+	c, _, err := s.store.session(r.Context(), hash(ck.Value), s.now())
+	if err != nil {
+		return 0, false
+	}
+	return c.ID, true
+}
+
 func (s *Service) handleMe(w http.ResponseWriter, r *http.Request) {
 	c, ok := s.Authenticate(w, r)
 	if !ok {

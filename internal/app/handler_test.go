@@ -194,3 +194,18 @@ func TestRootRedirectsToSignIn(t *testing.T) {
 		t.Fatalf("got %d Location %q, want 302 /entrar", res.StatusCode, res.Header.Get("Location"))
 	}
 }
+
+func TestResponseControllerReachesTheServerThroughTheWholeChain(t *testing.T) {
+	var flushErr error
+	h := app.NewHandler(site(), okPing, nil, func(mux *http.ServeMux) {
+		mux.HandleFunc("GET /api/stream", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.WriteHeader(200)
+			flushErr = http.NewResponseController(w).Flush()
+		})
+	})
+	get(t, h, "/api/stream")
+	if flushErr != nil {
+		t.Fatalf("flush through the middleware chain: %v", flushErr)
+	}
+}

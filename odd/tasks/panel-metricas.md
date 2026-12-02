@@ -86,6 +86,6 @@ Errors: 401 without or with a wrong token, 400 on a bad query.
 ## Tasks
 
 - [x] PM-1 Migration 0015: `eventos` (id, at, evento, estado, ms, cuenta, familia; index on at) and the per-install HMAC key. RED first: the migration test.
-- [ ] PM-2 `internal/metricas`: the recording middleware (P4, P5) wrapped around the API mux, the in-process route histograms (P6) and the daily prune (P7). Tests: a POST becomes one event with hashed ids, a GET does not, a 5xx does, the hash never equals the raw id, percentiles from known samples.
+- [x] PM-2 `internal/metricas`: the recording middleware (P4, P5) wrapped around the API mux, the in-process route histograms (P6) and the daily prune (P7). Tests: a POST becomes one event with hashed ids, a GET does not, a 5xx does, the hash never equals the raw id, percentiles from known samples.
 - [ ] PM-3 Admin listener and API (P3, P8): `ADMIN_ADDR`, `METRICS_TOKEN` in config and `Validate`, `resumen` and `eventos` handlers, `docs/admin-api.md`, `.env.example`. Tests: 401 cases, constant-time compare, the cursor, the JSON shape against a golden sample, the admin routes absent from the public listener.
 - [ ] PM-4 Verify: run locally with both listeners, curl both endpoints, send the sample to the panel session, `go vet ./...`, `go test -race ./...`, `make build`.

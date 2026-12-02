@@ -70,6 +70,7 @@ type env struct {
 	mail  *fakeMail
 	clock *clock
 	db    *db.DB
+	svc   *cuentas.Service
 }
 
 const publicURL = "https://familista.test"
@@ -108,6 +109,7 @@ func newEnv(t *testing.T, opts ...func(*cuentas.Config)) *env {
 		o(&cfg)
 	}
 	svc := cuentas.New(d, e.mail, cfg, nil)
+	e.svc = svc
 	mux := http.NewServeMux()
 	svc.Routes(mux)
 	e.h = mux
@@ -543,4 +545,30 @@ func TestRateLimitIPHonoursProxyHeaderOnlyFromPrivatePeers(t *testing.T) {
 			t.Fatalf("other client through the proxy limited: %d", got)
 		}
 	})
+}
+
+func TestPeekReadsTheSessionWithoutSlidingIt(t *testing.T) {
+	e := newEnv(t)
+	c := e.signIn(t, "lucia@ejemplo.es")
+	hr := httptest.NewRequest("GET", "/api/me", nil)
+	hr.AddCookie(c)
+	id, ok := e.svc.Peek(hr)
+	if !ok || id == 0 {
+		t.Fatalf("Peek = %d, %v; want the account", id, ok)
+	}
+	var want int64
+	if err := e.db.QueryRow(`SELECT id FROM cuentas WHERE email = 'lucia@ejemplo.es'`).Scan(&want); err != nil || id != want {
+		t.Fatalf("Peek id = %d, want %d (%v)", id, want, err)
+	}
+	e.clock.Advance(20 * 24 * time.Hour)
+	if _, ok := e.svc.Peek(hr); !ok {
+		t.Fatal("day 20: Peek lost the session")
+	}
+	e.clock.Advance(11 * 24 * time.Hour) // day 31: expired unless Peek had slid it
+	if _, ok := e.svc.Peek(hr); ok {
+		t.Error("Peek slid the session")
+	}
+	if _, ok := e.svc.Peek(httptest.NewRequest("GET", "/api/me", nil)); ok {
+		t.Error("Peek without a cookie succeeded")
+	}
 }
