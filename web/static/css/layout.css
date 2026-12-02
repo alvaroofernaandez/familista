@@ -116,11 +116,22 @@
 
 /* ---------- Page glue (what .frame, .frame__body and the toast region are in the reference) ---------- */
 
-/* --top is a share of the width (padding percentages), so on a wide screen it is taller than the art's
-   safe zone and made short pages scroll. --top-safe caps it at a share of the viewport height; the
-   decorative art is a background and never adds to the scrollable area (clip, not hidden: sticky keeps working). */
+/* The wallpaper is decoration and must never add scroll or move with the content. On the real screens it is a
+   fixed layer (inset 0, clipped, no pointer events) painted behind everything: the art stays put on the
+   viewport instead of being stretched over the tall page and sliding under the sticky header. The element keeps
+   its flat --bg colour; the layer sits above it inside the stacking context the element creates.
+   --top is a share of the width (padding percentages): on phones no room is reserved for the art, so a page
+   whose content fits never scrolls (cards are opaque, the art shows around them); from 48rem the offset stays,
+   capped by the viewport height as --top-safe. clip, not hidden: sticky keeps working. */
 html, body { overflow-x: clip; }
-.wallpaper, .wp-page { --top-safe: min(var(--top, var(--space-4)), 12dvh); overflow-x: clip; }
+.app-shell.wallpaper, .wp-page.wallpaper { position: relative; isolation: isolate; background-image: none; overflow-x: clip; }
+.app-shell.wallpaper::before, .wp-page.wallpaper::before {
+  content: ""; position: fixed; inset: var(--head-h, 0px) 0 0; z-index: -1; overflow: clip; pointer-events: none;
+  background-image: var(--wallpaper, none); background-repeat: no-repeat; background-size: cover; background-position: var(--wallpaper-pos, center);
+}
+@media (forced-colors: active) { .app-shell.wallpaper::before, .wp-page.wallpaper::before { background-image: none; } }
+@media print { .app-shell.wallpaper::before, .wp-page.wallpaper::before { display: none; } }
+.wallpaper, .wp-page { --top-safe: var(--space-4); }
 @media (min-width: 48rem) { .wallpaper, .wp-page { --top-safe: min(var(--top, var(--space-8)), 12dvh); } }
 
 /* Standalone screens on a wallpaper (sign-in, invitation, 404, landing, legal): the card sits in the safe zone. */

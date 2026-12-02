@@ -99,6 +99,14 @@ const items = [
   import { avatar, type Perfil } from '../scripts/familias';
   import '../scripts/select';
 
+  // The wallpaper layer is fixed behind the content; it starts below the sticky header so no sliver of art
+  // peeks out under it. --head-h follows the header (a title can wrap to two lines).
+  const head = document.querySelector<HTMLElement>('.app-head');
+  const shell = document.querySelector<HTMLElement>('.app-shell');
+  if (head && shell && 'ResizeObserver' in window) {
+    new ResizeObserver(() => shell.style.setProperty('--head-h', `${head.offsetHeight}px`)).observe(head);
+  }
+
   let own: Perfil | undefined;
   const paintMe = () => {
     if (!own) return;
