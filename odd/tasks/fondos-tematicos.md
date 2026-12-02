@@ -18,7 +18,7 @@ wedding, baby and secret-santa themes for the matching occasion.
 
 ## Tasks
 
-- [ ] F-1 Generator, RED first: safe-zone and edge-band tests in `brand/tools/cmd/wallpapers`; irregular frame layout helper; richer detail on the ten screens; regenerate, copy to `web/static/wallpapers`, update `brand/wallpapers/README.md` and the sheet.
+- [x] F-1 Generator, RED first: safe-zone and edge-band tests in `brand/tools/cmd/wallpapers`; irregular frame layout helper; richer detail on the ten screens; regenerate, copy to `web/static/wallpapers`, update `brand/wallpapers/README.md` and the sheet.
 - [ ] F-2 Theme scenes: `navidad`, `cumpleanos`, `boda`, `bebe`, `amigo-invisible` (light, dark, hc; desktop, mobile), same tests.
 - [ ] F-3 App, RED first: `themeFor` helper and tests; `--wp-*` CSS vars for themes; layouts apply navidad by date and occasion themes on the ocasiones screen.
 - [ ] F-4 Verify: screenshots 375 and 1440, light and dark, of inicio, carta, familia, ocasiones and acceso, normal and with navidad forced; no content over drawing, no horizontal or page scroll; `make test`, `make build`.

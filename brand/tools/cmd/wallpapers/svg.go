@@ -374,5 +374,8 @@ func (d *doc) svg() string {
 func render(s screen, t theme, f format) (string, []placement) {
 	d := &doc{t: t, f: f, s: s, defs: map[string]bool{}, raw: map[string]string{}}
 	s.draw(d)
+	if set, ok := frames[s.name]; ok {
+		d.frame(set)
+	}
 	return d.svg(), d.placed
 }

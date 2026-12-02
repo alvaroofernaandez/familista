@@ -100,18 +100,7 @@ func hexRGB(s string) [3]float64 {
 // coverage is how far pixels in r move from the ground towards the line colour
 // (0 = bare ground, 1 = solid ink): the mean and the worst 48 px tile.
 func coverage(file string, r rect, ground, ink string) (mean, worst float64) {
-	fh, err := os.Open(file)
-	must(err)
-	defer fh.Close()
-	img, err := png.Decode(fh)
-	must(err)
-	g, l := hexRGB(ground), hexRGB(ink)
-	full := math.Abs(l[0]-g[0]) + math.Abs(l[1]-g[1]) + math.Abs(l[2]-g[2])
-	at := func(x, y int) float64 {
-		cr, cg, cb, _ := img.At(x, y).RGBA()
-		d := math.Abs(float64(cr>>8)-g[0]) + math.Abs(float64(cg>>8)-g[1]) + math.Abs(float64(cb>>8)-g[2])
-		return math.Min(1, d/full)
-	}
+	img, at := inkMap(file, ground, ink)
 	b := image.Rect(int(r.X), int(r.Y), int(r.X+r.W), int(r.Y+r.H)).Intersect(img.Bounds())
 	const tile = 48
 	var sum float64
@@ -135,4 +124,40 @@ func coverage(file string, r rect, ground, ink string) (mean, worst float64) {
 		}
 	}
 	return sum / float64(cnt), worst
+}
+
+// inkMap decodes a PNG and returns it with a function giving, per pixel, how far
+// it sits from the ground colour towards the ink colour (0 = bare ground, 1 = solid ink).
+func inkMap(file, ground, ink string) (image.Image, func(x, y int) float64) {
+	fh, err := os.Open(file)
+	must(err)
+	defer fh.Close()
+	img, err := png.Decode(fh)
+	must(err)
+	g, l := hexRGB(ground), hexRGB(ink)
+	full := math.Abs(l[0]-g[0]) + math.Abs(l[1]-g[1]) + math.Abs(l[2]-g[2])
+	return img, func(x, y int) float64 {
+		cr, cg, cb, _ := img.At(x, y).RGBA()
+		d := math.Abs(float64(cr>>8)-g[0]) + math.Abs(float64(cg>>8)-g[1]) + math.Abs(float64(cb>>8)-g[2])
+		return math.Min(1, d/full)
+	}
+}
+
+// inked is the share of pixels in r that carry any visible ink (at least 3 % of full strength).
+func inked(file string, r rect, ground, ink string) float64 {
+	img, at := inkMap(file, ground, ink)
+	b := image.Rect(int(r.X), int(r.Y), int(r.X+r.W), int(r.Y+r.H)).Intersect(img.Bounds())
+	var on, all int
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			all++
+			if at(x, y) >= .03 {
+				on++
+			}
+		}
+	}
+	if all == 0 {
+		return 0
+	}
+	return float64(on) / float64(all)
 }

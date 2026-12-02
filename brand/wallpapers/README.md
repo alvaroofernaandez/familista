@@ -1,6 +1,6 @@
 # Fondos de pantalla de Familista
 
-Fondos decorativos dibujados a mano (mismo trazo que iconos, ilustraciones y pegatinas). Dan calidez sin quitar legibilidad: la decoración vive en los bordes y la **zona segura**, donde van textos y tarjetas, queda vacía o casi (como mucho un 8 % de tinta; hoy el máximo medido es un 0,4 %, los renglones de `carta`).
+Fondos decorativos dibujados a mano (mismo trazo que iconos, ilustraciones y pegatinas). Dan calidez sin quitar legibilidad: la decoración forma un **marco irregular** alrededor del contenido y la **zona segura**, donde van textos y tarjetas, queda vacía o casi (como mucho un 8 % de tinta; hoy el máximo medido es un 0,4 %, los renglones de `carta`).
 
 Generados por `go run ./brand/tools/cmd/wallpapers` (desde la raíz del repo). No editar los SVG a mano.
 `wallpapers-sheet.png` muestra cada fondo con una UI simulada encima; la línea discontinua en lacre marca la zona segura.
@@ -10,7 +10,7 @@ Generados por `go run ./brand/tools/cmd/wallpapers` (desde la raíz del repo). N
 `<pantalla>-<tema>-<formato>.svg`
 
 - Tema: `light` (fondo `theme.light.bg` de los tokens), `dark` (fondo `theme.dark.bg` de los tokens, #081431), `hc` (alto contraste: solo contornos al 16 %, casi apagado).
-- Formato: `desktop` 1920 × 1080 y `mobile` 1080 × 2340. Todos pesan menos de 21 KB.
+- Formato: `desktop` 1920 × 1080 y `mobile` 1080 × 2340. Todos pesan menos de 40 KB.
 
 | Pantalla | Qué es | Zona segura escritorio (x, y, ancho, alto) | Zona segura móvil | `background-position` |
 |---|---|---|---|---|
@@ -59,3 +59,12 @@ Las coordenadas están en píxeles del lienzo del SVG. El móvil está pensado a
 3. En `dark-hc`, sin fondo (`background-image: none`): el `hc` actual está pensado para fondo claro.
 4. Decorativo: aplícalo con CSS, nunca como `<img>`, para que los lectores de pantalla lo ignoren.
 5. Estáticos: no hay animación. Si algún día se anima, solo con `prefers-reduced-motion: no-preference`.
+
+## Marco irregular
+
+Cada pantalla, además de su escena, rodea el contenido con un marco de detalle (`frame.go`, `frames` por pantalla):
+
+- Profundidad distinta en cada borde, con racimos y huecos (curvas suaves con semilla): no es un borde uniforme.
+- Más grande y denso en el borde del lienzo; más pequeño y escaso hacia el contenido. Los motivos grandes y medianos van en la capa cercana, la textura (rayado, ondas, ramitas, aros, destellos) en la lejana.
+- Cada motivo se encoge hasta caber en el hueco que queda hasta la zona segura: ninguno la toca.
+- Tests (`go test ./brand/tools/cmd/wallpapers`, necesitan `rsvg-convert`): la tinta de cualquier tesela de la zona segura no pasa del 8 %, y ninguna banda de borde (entre el lienzo y la zona segura) queda vacía (mínimo 2 % de píxeles con tinta).
