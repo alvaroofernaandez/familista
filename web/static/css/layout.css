@@ -138,13 +138,15 @@
 .skip-link { position: absolute; inset-inline-start: var(--space-2); inset-block-start: var(--space-2); z-index: calc(var(--z-nav) + 1); transform: translateY(-200%); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); border: var(--border-width-base) solid var(--border); }
 .skip-link:focus { transform: none; }
 
+/* Both header rows stay pinned to the top while the screen scrolls. */
+.app-head { position: sticky; inset-block-start: 0; z-index: var(--z-sticky); }
+.app-head > .topbar { position: relative; background: var(--surface); border-block-end: var(--border-width-base) solid var(--border-strong); box-shadow: var(--shadow-md); }
+.app-head > .topbar .topbar__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: 1.375rem; color: var(--ink); }
 /* First header row: the light logo on the deep ink band of the sign-in, with a crown-gold ribbon below, on every theme. */
 .brandbar { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; padding: var(--space-3); background: radial-gradient(120% 140% at 50% 0%, var(--tinta-800), var(--tinta-950) 70%); color: var(--ink-inverse); border-block-end: var(--border-width-thick) solid var(--corona-400); }
 .brandbar__me .avatar { box-shadow: 0 0 0 2px var(--tinta-950), 0 0 0 4px var(--corona-300); }
 .brandbar__me:focus-visible { outline: var(--border-width-thick) solid var(--corona-300); outline-offset: 2px; }
 /* Second row: the screen title in the display face, lifted off the wallpaper with the brand offset shadow. */
-.app-main > .topbar { position: relative; background: var(--surface); border-block-end: var(--border-width-base) solid var(--border-strong); box-shadow: var(--shadow-md); }
-.app-main > .topbar .topbar__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: 1.375rem; color: var(--ink); }
 .brandbar__logo { display: flex; }
 .brandbar__me { text-decoration: none; position: absolute; inset-inline-end: var(--space-2); inset-block: 0; display: grid; place-items: center; min-width: var(--tap); border-radius: var(--radius-full); }
 .brandbar__me[hidden] { display: none; }

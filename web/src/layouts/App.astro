@@ -60,6 +60,7 @@ const items = [
       </a>
     </nav>
     <div class="app-main">
+      <div class="app-head">
       <header class="brandbar">
         <a class="brandbar__logo" href="/inicio" aria-label="Familista, inicio">
           <img src="/img/horizontal-reversed.svg" alt="" width="131" height="34" />
@@ -77,6 +78,7 @@ const items = [
           <slot name="action" />
         </div>
       )}
+      </div>
       <main class="app-content" id="contenido" tabindex="-1">
         <slot />
       </main>
