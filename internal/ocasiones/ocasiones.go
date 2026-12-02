@@ -1,0 +1,371 @@
+// Package ocasiones is the occasions feature: dated events of a family
+// (birthdays, Christmas) and the reminder emails sent ahead of them.
+//
+// Who may do what: every member of a family sees its occasions; only admins
+// create, edit or delete them (403 for other members). Anyone outside the
+// family gets 404 on every route, as if the family did not exist.
+package ocasiones
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/alvaroofernaandez/familista/internal/db"
+	"github.com/alvaroofernaandez/familista/internal/mail"
+)
+
+const (
+	maxName = 60
+	maxBody = 4 << 10
+	minYear = 1900
+	maxYear = 2200
+	dateFmt = "2006-01-02"
+)
+
+// Viewer is the signed-in account, as the composition root resolves it.
+type Viewer struct{ CuentaID int64 }
+
+// Authenticator resolves the signed-in account of a request.
+type Authenticator func(http.ResponseWriter, *http.Request) (Viewer, bool)
+
+// Config configures the service.
+type Config struct {
+	PublicURL string           // base of the links in emails, no trailing slash
+	Now       func() time.Time // default time.Now
+	Location  *time.Location   // calendar of "today"; default UTC
+	SendHour  int              // reminders go out from this local hour on
+	Log       *slog.Logger     // default: discard
+}
+
+// Service holds the occasions feature.
+type Service struct {
+	db     *db.DB
+	auth   Authenticator
+	sender mail.Sender
+	cfg    Config
+	log    *slog.Logger
+}
+
+// New builds the service.
+func New(d *db.DB, auth Authenticator, sender mail.Sender, cfg Config) *Service {
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	if cfg.Location == nil {
+		cfg.Location = time.UTC
+	}
+	if cfg.Log == nil {
+		cfg.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
+	return &Service{db: d, auth: auth, sender: sender, cfg: cfg, log: cfg.Log}
+}
+
+// Routes registers the occasions API on mux.
+func (s *Service) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/familias/{id}/ocasiones", s.signedIn(s.handleList))
+	mux.HandleFunc("POST /api/familias/{id}/ocasiones", s.signedIn(s.handleCreate))
+	mux.HandleFunc("PATCH /api/familias/{id}/ocasiones/{oid}", s.signedIn(s.handleUpdate))
+	mux.HandleFunc("DELETE /api/familias/{id}/ocasiones/{oid}", s.signedIn(s.handleDelete))
+}
+
+type viewerHandler func(http.ResponseWriter, *http.Request, Viewer)
+
+func (s *Service) signedIn(h viewerHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		v, ok := s.auth(w, r)
+		if !ok {
+			writeError(w, http.StatusUnauthorized, "unauthenticated")
+			return
+		}
+		h(w, r, v)
+	}
+}
+
+var (
+	errNotFound  = errors.New("ocasiones: not found")
+	errForbidden = errors.New("ocasiones: admins only")
+	errInvalid   = errors.New("ocasiones: invalid input")
+)
+
+// role returns the viewer's role in the family, or errNotFound.
+func (s *Service) role(ctx context.Context, familiaID, cuentaID int64) (string, error) {
+	var rol string
+	err := s.db.QueryRowContext(ctx,
+		`SELECT m.rol FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
+		 WHERE m.familia_id = ? AND p.cuenta_id = ? AND p.propio = 1`, familiaID, cuentaID).Scan(&rol)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", errNotFound
+	}
+	return rol, err
+}
+
+func (s *Service) adminRole(ctx context.Context, familiaID, cuentaID int64) error {
+	rol, err := s.role(ctx, familiaID, cuentaID)
+	if err == nil && rol != "admin" {
+		err = errForbidden
+	}
+	return err
+}
+
+type input struct {
+	Nombre   string `json:"nombre"`
+	Fecha    string `json:"fecha"`
+	Anual    bool   `json:"anual"`
+	PerfilID int64  `json:"perfilId"`
+}
+
+// clean validates the input and returns the trimmed name.
+func (in input) clean() (string, error) {
+	n := strings.TrimSpace(in.Nombre)
+	if n == "" || !utf8.ValidString(n) || utf8.RuneCountInString(n) > maxName {
+		return "", errInvalid
+	}
+	for _, r := range n {
+		if unicode.IsControl(r) {
+			return "", errInvalid
+		}
+	}
+	d, err := time.Parse(dateFmt, in.Fecha)
+	if err != nil || d.Year() < minYear || d.Year() > maxYear {
+		return "", errInvalid
+	}
+	return n, nil
+}
+
+// perfilArg is the perfil column value: NULL when the occasion is about nobody.
+func (in input) perfilArg() any {
+	if in.PerfilID == 0 {
+		return nil
+	}
+	return in.PerfilID
+}
+
+// checkPerfil requires the perfil, when given, to be a member of the family.
+func (s *Service) checkPerfil(ctx context.Context, familiaID int64, in input) error {
+	if in.PerfilID == 0 {
+		return nil
+	}
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM miembros WHERE familia_id = ? AND perfil_id = ?`,
+		familiaID, in.PerfilID).Scan(&n)
+	if err == nil && n == 0 {
+		err = errInvalid
+	}
+	return err
+}
+
+type view struct {
+	ID       int64  `json:"id"`
+	Nombre   string `json:"nombre"`
+	Fecha    string `json:"fecha"`
+	Anual    bool   `json:"anual"`
+	PerfilID int64  `json:"perfilId,omitempty"`
+	Proxima  string `json:"proxima"`          // next day it happens; the date itself when past
+	Dias     int    `json:"dias"`             // days from today to Proxima
+	Pasada   bool   `json:"pasada,omitempty"` // a one-off that already happened
+}
+
+func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	rol, err := s.role(ctx, id, v.CuentaID)
+	if err != nil {
+		s.answer(w, "membership", err)
+		return
+	}
+	occs, err := s.load(ctx, id)
+	if err != nil {
+		s.fail(w, "list occasions", err)
+		return
+	}
+	today := s.today()
+	out := make([]view, 0, len(occs))
+	for _, o := range occs {
+		next, upcoming := o.next(today)
+		out = append(out, view{
+			ID: o.ID, Nombre: o.Nombre, Fecha: o.Fecha.Format(dateFmt), Anual: o.Anual, PerfilID: o.PerfilID,
+			Proxima: next.Format(dateFmt), Dias: int(next.Sub(today).Hours() / 24), Pasada: !upcoming,
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Pasada != out[j].Pasada {
+			return !out[i].Pasada
+		}
+		if out[i].Pasada {
+			return out[i].Proxima > out[j].Proxima
+		}
+		return out[i].Proxima < out[j].Proxima
+	})
+	writeJSON(w, http.StatusOK, map[string]any{"ocasiones": out, "puedeEditar": rol == "admin"})
+}
+
+func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	var in input
+	if !readJSON(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	if err := s.adminRole(ctx, id, v.CuentaID); err != nil {
+		s.answer(w, "create occasion", err)
+		return
+	}
+	name, err := in.clean()
+	if err == nil {
+		err = s.checkPerfil(ctx, id, in)
+	}
+	if err != nil {
+		s.answer(w, "create occasion", err)
+		return
+	}
+	var oid int64
+	if err := s.db.QueryRowContext(ctx,
+		`INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
+		id, name, in.Fecha, in.Anual, in.perfilArg(), s.cfg.Now().Unix()).Scan(&oid); err != nil {
+		s.fail(w, "create occasion", err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]int64{"id": oid})
+}
+
+func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	oid, ok := pathID(w, r, "oid")
+	if !ok {
+		return
+	}
+	var in input
+	if !readJSON(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	if err := s.adminRole(ctx, id, v.CuentaID); err != nil {
+		s.answer(w, "update occasion", err)
+		return
+	}
+	if !s.exists(ctx, id, oid) {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	name, err := in.clean()
+	if err == nil {
+		err = s.checkPerfil(ctx, id, in)
+	}
+	if err != nil {
+		s.answer(w, "update occasion", err)
+		return
+	}
+	if _, err := s.db.ExecContext(ctx,
+		`UPDATE ocasiones SET nombre = ?, fecha = ?, anual = ?, perfil_id = ? WHERE id = ? AND familia_id = ?`,
+		name, in.Fecha, in.Anual, in.perfilArg(), oid, id); err != nil {
+		s.fail(w, "update occasion", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int64{"id": oid})
+}
+
+func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	oid, ok := pathID(w, r, "oid")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	if err := s.adminRole(ctx, id, v.CuentaID); err != nil {
+		s.answer(w, "delete occasion", err)
+		return
+	}
+	res, err := s.db.ExecContext(ctx, `DELETE FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id)
+	if err != nil {
+		s.fail(w, "delete occasion", err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Service) exists(ctx context.Context, familiaID, oid int64) bool {
+	var n int
+	s.db.QueryRowContext(ctx, `SELECT count(*) FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, familiaID).Scan(&n)
+	return n > 0
+}
+
+// today is the calendar day in the configured location, as UTC midnight so
+// that day differences are exact multiples of 24 hours.
+func (s *Service) today() time.Time {
+	y, m, d := s.cfg.Now().In(s.cfg.Location).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+}
+
+func (s *Service) answer(w http.ResponseWriter, what string, err error) {
+	switch {
+	case errors.Is(err, errNotFound):
+		writeError(w, http.StatusNotFound, "not_found")
+	case errors.Is(err, errForbidden):
+		writeError(w, http.StatusForbidden, "admins_only")
+	case errors.Is(err, errInvalid):
+		writeError(w, http.StatusBadRequest, "invalid_occasion")
+	default:
+		s.fail(w, what, err)
+	}
+}
+
+func (s *Service) fail(w http.ResponseWriter, what string, err error) {
+	s.log.Error(what, "err", err)
+	writeError(w, http.StatusInternalServerError, "internal")
+}
+
+func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue(name), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusNotFound, "not_found")
+		return 0, false
+	}
+	return id, true
+}
+
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request")
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, code string) {
+	writeJSON(w, status, map[string]string{"error": code})
+}

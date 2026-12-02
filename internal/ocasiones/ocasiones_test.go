@@ -1,0 +1,516 @@
+package ocasiones_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/alvaroofernaandez/familista/internal/db"
+	"github.com/alvaroofernaandez/familista/internal/mail"
+	"github.com/alvaroofernaandez/familista/internal/ocasiones"
+)
+
+type clock struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *clock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *clock) Set(t time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = t
+}
+
+type outbox struct {
+	mu   sync.Mutex
+	sent []mail.Message
+	fail map[string]bool // recipients whose send fails
+}
+
+func (o *outbox) Send(_ context.Context, m mail.Message) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.fail[m.To] {
+		return errors.New("smtp down")
+	}
+	o.sent = append(o.sent, m)
+	return nil
+}
+
+func (o *outbox) to(addr string) []mail.Message {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	var out []mail.Message
+	for _, m := range o.sent {
+		if m.To == addr {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func (o *outbox) count() int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return len(o.sent)
+}
+
+type env struct {
+	h     http.Handler
+	svc   *ocasiones.Service
+	db    *db.DB
+	clock *clock
+	out   *outbox
+}
+
+const testCuenta = "X-Test-Cuenta"
+
+func day(y int, m time.Month, d, hh int) time.Time { return time.Date(y, m, d, hh, 0, 0, 0, time.UTC) }
+
+func newEnv(t *testing.T) *env {
+	t.Helper()
+	d, err := db.Open(filepath.Join(t.TempDir(), "t.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	if err := db.Migrate(context.Background(), d, db.Migrations()); err != nil {
+		t.Fatal(err)
+	}
+	e := &env{db: d, clock: &clock{now: day(2026, 12, 2, 10)}, out: &outbox{fail: map[string]bool{}}}
+	auth := func(_ http.ResponseWriter, r *http.Request) (ocasiones.Viewer, bool) {
+		id, err := strconv.ParseInt(r.Header.Get(testCuenta), 10, 64)
+		return ocasiones.Viewer{CuentaID: id}, err == nil
+	}
+	e.svc = ocasiones.New(d, auth, e.out, ocasiones.Config{
+		PublicURL: "https://familista.test", Now: e.clock.Now, Location: time.UTC, SendHour: 9,
+	})
+	mux := http.NewServeMux()
+	e.svc.Routes(mux)
+	e.h = mux
+	return e
+}
+
+type person struct {
+	cuenta, perfil int64
+	email          string
+}
+
+func (e *env) exec(t *testing.T, q string, args ...any) int64 {
+	t.Helper()
+	res, err := e.db.Exec(q, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := res.LastInsertId()
+	return id
+}
+
+// person inserts an account with its own perfil.
+func (e *env) person(t *testing.T, name string) person {
+	t.Helper()
+	p := person{email: strings.ToLower(name) + "@example.test"}
+	p.cuenta = e.exec(t, `INSERT INTO cuentas (email, name, created_at) VALUES (?, ?, 0)`, p.email, name)
+	p.perfil = e.exec(t, `INSERT INTO perfiles (cuenta_id, nombre, propio, created_at) VALUES (?, ?, 1, 0)`, p.cuenta, name)
+	return p
+}
+
+func (e *env) family(t *testing.T, admin person, members ...person) int64 {
+	t.Helper()
+	id := e.exec(t, `INSERT INTO familias (nombre, created_at) VALUES ('Casa', 0)`)
+	e.exec(t, `INSERT INTO miembros (familia_id, perfil_id, rol, joined_at) VALUES (?, ?, 'admin', 0)`, id, admin.perfil)
+	for _, m := range members {
+		e.exec(t, `INSERT INTO miembros (familia_id, perfil_id, rol, joined_at) VALUES (?, ?, 'miembro', 0)`, id, m.perfil)
+	}
+	return id
+}
+
+type resp struct {
+	status int
+	body   map[string]any
+}
+
+func (r resp) list(key string) []map[string]any {
+	items, _ := r.body[key].([]any)
+	out := make([]map[string]any, 0, len(items))
+	for _, it := range items {
+		m, _ := it.(map[string]any)
+		out = append(out, m)
+	}
+	return out
+}
+
+func (e *env) do(t *testing.T, cuenta int64, method, path string, body any) resp {
+	t.Helper()
+	var rd io.Reader = strings.NewReader("")
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = strings.NewReader(string(b))
+	}
+	req := httptest.NewRequest(method, path, rd)
+	if cuenta != 0 {
+		req.Header.Set(testCuenta, strconv.FormatInt(cuenta, 10))
+	}
+	w := httptest.NewRecorder()
+	e.h.ServeHTTP(w, req)
+	out := resp{status: w.Code}
+	json.Unmarshal(w.Body.Bytes(), &out.body)
+	return out
+}
+
+func (e *env) tick(t *testing.T) {
+	t.Helper()
+	if err := e.svc.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (e *env) occasion(t *testing.T, fam int64, name, date string, yearly bool, perfil int64) int64 {
+	t.Helper()
+	var p any
+	if perfil != 0 {
+		p = perfil
+	}
+	return e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, created_at) VALUES (?, ?, ?, ?, ?, 0)`,
+		fam, name, date, yearly, p)
+}
+
+func path(fam int64, rest ...string) string {
+	return "/api/familias/" + strconv.FormatInt(fam, 10) + "/ocasiones" + strings.Join(rest, "")
+}
+
+// --- Reminders -----------------------------------------------------------------
+
+func TestReminderIsSentExactlyOnceAcrossTwoTicksOnTheSameDay(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, out := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Out")
+	fam := e.family(t, ana, ben)
+	e.family(t, out)
+	e.occasion(t, fam, "Cena de Nochebuena", "2026-12-16", false, 0)
+
+	e.tick(t)
+	e.tick(t)
+
+	for _, p := range []person{ana, ben} {
+		got := e.out.to(p.email)
+		if len(got) != 1 {
+			t.Fatalf("%s got %d reminders, want 1", p.email, len(got))
+		}
+		if !strings.Contains(got[0].Subject, "14 días") || !strings.Contains(got[0].Subject, "Cena de Nochebuena") {
+			t.Errorf("subject = %q", got[0].Subject)
+		}
+		if !strings.Contains(got[0].Text, "/familia?id="+strconv.FormatInt(fam, 10)) {
+			t.Errorf("text has no family link: %q", got[0].Text)
+		}
+	}
+	if n := len(e.out.to(out.email)); n != 0 {
+		t.Errorf("outsider got %d reminders", n)
+	}
+	if e.out.count() != 2 {
+		t.Errorf("sent %d emails, want 2", e.out.count())
+	}
+}
+
+func TestReminderIsRemindedAgainAtThreeDaysButNotInBetween(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Fiesta", "2026-12-16", false, 0)
+
+	e.tick(t)
+	e.clock.Set(day(2026, 12, 3, 10)) // 13 days left
+	e.tick(t)
+	if n := e.out.count(); n != 1 {
+		t.Fatalf("after day 13: %d emails, want 1", n)
+	}
+	e.clock.Set(day(2026, 12, 13, 10)) // 3 days left
+	e.tick(t)
+	e.tick(t)
+	got := e.out.to(ana.email)
+	if len(got) != 2 || !strings.Contains(got[1].Subject, "3 días") {
+		t.Fatalf("emails = %d, want 2 with the last at 3 days: %+v", len(got), got)
+	}
+}
+
+func TestYearlyOccasionRemindsEveryYear(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Navidad", "2020-12-25", true, 0)
+
+	e.clock.Set(day(2026, 12, 11, 10))
+	e.tick(t)
+	e.clock.Set(day(2027, 12, 11, 10))
+	e.tick(t)
+	if n := len(e.out.to(ana.email)); n != 2 {
+		t.Fatalf("emails = %d, want 2 (one per year)", n)
+	}
+}
+
+func TestYearlyLeapDayFallsOnFeb28InCommonYears(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Cumple", "2020-02-29", true, 0)
+
+	e.clock.Set(day(2027, 2, 14, 10)) // 14 days before Feb 28, 2027
+	e.tick(t)
+	if n := e.out.count(); n != 1 {
+		t.Fatalf("emails = %d, want 1", n)
+	}
+}
+
+func TestBirthdayPersonIsNotRemindedOfTheirOwnBirthday(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+	e.occasion(t, fam, "Cumpleaños de Ben", "1990-12-16", true, ben.perfil)
+
+	e.tick(t)
+	if n := len(e.out.to(ben.email)); n != 0 {
+		t.Errorf("Ben got %d reminders of his own birthday", n)
+	}
+	if n := len(e.out.to(ana.email)); n != 1 {
+		t.Errorf("Ana got %d reminders, want 1", n)
+	}
+}
+
+func TestNothingIsSentBeforeSendHour(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Fiesta", "2026-12-16", false, 0)
+
+	e.clock.Set(day(2026, 12, 2, 7))
+	e.tick(t)
+	if n := e.out.count(); n != 0 {
+		t.Fatalf("sent %d emails before 09:00", n)
+	}
+	e.clock.Set(day(2026, 12, 2, 9))
+	e.tick(t)
+	if n := e.out.count(); n != 1 {
+		t.Fatalf("sent %d emails at 09:00, want 1", n)
+	}
+}
+
+func TestFailedSendIsRetriedAndOthersAreNotBlocked(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+	e.occasion(t, fam, "Fiesta", "2026-12-16", false, 0)
+
+	e.out.fail[ana.email] = true
+	if err := e.svc.Tick(context.Background()); err == nil {
+		t.Fatal("Tick hid the failed send")
+	}
+	if n := len(e.out.to(ben.email)); n != 1 {
+		t.Fatalf("Ben got %d, want 1 despite Ana's failure", n)
+	}
+	delete(e.out.fail, ana.email)
+	e.tick(t)
+	if n := len(e.out.to(ana.email)); n != 1 {
+		t.Errorf("Ana got %d after retry, want 1", n)
+	}
+	if n := len(e.out.to(ben.email)); n != 1 {
+		t.Errorf("Ben got %d after retry, want still 1", n)
+	}
+}
+
+func TestPastOneOffOccasionIsNeverReminded(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Vieja", "2025-12-16", false, 0) // same month/day, a year ago
+
+	e.tick(t)
+	if n := e.out.count(); n != 0 {
+		t.Fatalf("sent %d emails for a past one-off", n)
+	}
+}
+
+func TestRunTicksAndStopsWithItsContext(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Fiesta", "2026-12-16", false, 0)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	ticks := make(chan time.Time)
+	done := make(chan struct{})
+	go func() { e.svc.Run(ctx, ticks); close(done) }()
+	ticks <- e.clock.Now()
+	ticks <- e.clock.Now() // accepted only after the first tick finished
+	cancel()
+	<-done
+	if n := e.out.count(); n != 1 {
+		t.Fatalf("sent %d emails, want 1", n)
+	}
+}
+
+// --- API -------------------------------------------------------------------------
+
+func TestNonMemberGetsNotFoundOnEveryRoute(t *testing.T) {
+	e := newEnv(t)
+	ana, out := e.person(t, "Ana"), e.person(t, "Out")
+	fam := e.family(t, ana)
+	e.family(t, out)
+	oc := e.occasion(t, fam, "Fiesta", "2026-12-16", false, 0)
+
+	if r := e.do(t, ana.cuenta, "GET", path(fam), nil); r.status != 200 || len(r.list("ocasiones")) != 1 {
+		t.Fatalf("member list = %d %v, want 200 with one occasion", r.status, r.body)
+	}
+	body := map[string]any{"nombre": "X", "fecha": "2027-01-01"}
+	one := path(fam, "/", strconv.FormatInt(oc, 10))
+	for _, c := range []struct{ method, path string }{
+		{"GET", path(fam)}, {"POST", path(fam)}, {"PATCH", one}, {"DELETE", one},
+	} {
+		if r := e.do(t, out.cuenta, c.method, c.path, body); r.status != 404 {
+			t.Errorf("%s %s as non-member = %d, want 404", c.method, c.path, r.status)
+		}
+	}
+	if r := e.do(t, 0, "GET", path(fam), nil); r.status != 401 {
+		t.Errorf("signed out = %d, want 401", r.status)
+	}
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM ocasiones`).Scan(&n)
+	if n != 1 {
+		t.Errorf("occasions = %d, the non-member changed something", n)
+	}
+}
+
+func TestMembersViewButOnlyAdminsChange(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+	oc := e.occasion(t, fam, "Fiesta", "2026-12-16", false, 0)
+	one := path(fam, "/", strconv.FormatInt(oc, 10))
+	body := map[string]any{"nombre": "Nueva", "fecha": "2027-01-01"}
+
+	if r := e.do(t, ben.cuenta, "GET", path(fam), nil); r.status != 200 || r.body["puedeEditar"] != false {
+		t.Errorf("member list = %d puedeEditar=%v", r.status, r.body["puedeEditar"])
+	}
+	for _, c := range []struct{ method, path string }{{"POST", path(fam)}, {"PATCH", one}, {"DELETE", one}} {
+		if r := e.do(t, ben.cuenta, c.method, c.path, body); r.status != 403 {
+			t.Errorf("%s as member = %d, want 403", c.method, r.status)
+		}
+	}
+	if r := e.do(t, ana.cuenta, "GET", path(fam), nil); r.body["puedeEditar"] != true {
+		t.Errorf("admin puedeEditar = %v", r.body["puedeEditar"])
+	}
+	if r := e.do(t, ana.cuenta, "POST", path(fam), body); r.status != 201 {
+		t.Fatalf("admin create = %d", r.status)
+	}
+	if r := e.do(t, ana.cuenta, "PATCH", one, map[string]any{"nombre": "Renombrada", "fecha": "2026-12-20", "anual": true}); r.status != 200 {
+		t.Fatalf("admin patch = %d", r.status)
+	}
+	var name string
+	var yearly bool
+	e.db.QueryRow(`SELECT nombre, anual FROM ocasiones WHERE id = ?`, oc).Scan(&name, &yearly)
+	if name != "Renombrada" || !yearly {
+		t.Errorf("after patch: %q yearly=%v", name, yearly)
+	}
+	if r := e.do(t, ana.cuenta, "DELETE", one, nil); r.status != 204 {
+		t.Fatalf("admin delete = %d", r.status)
+	}
+	if r := e.do(t, ana.cuenta, "DELETE", one, nil); r.status != 404 {
+		t.Errorf("second delete = %d, want 404", r.status)
+	}
+}
+
+func TestOccasionOfAnotherFamilyIsNotReachable(t *testing.T) {
+	e := newEnv(t)
+	ana, zoe := e.person(t, "Ana"), e.person(t, "Zoe")
+	e.family(t, ana)
+	other := e.family(t, zoe)
+	oc := e.occasion(t, other, "De Zoe", "2026-12-16", false, 0)
+	mine := e.family(t, ana)
+
+	one := path(mine, "/", strconv.FormatInt(oc, 10))
+	if r := e.do(t, ana.cuenta, "PATCH", one, map[string]any{"nombre": "x", "fecha": "2027-01-01"}); r.status != 404 {
+		t.Errorf("patch = %d, want 404", r.status)
+	}
+	if r := e.do(t, ana.cuenta, "DELETE", one, nil); r.status != 404 {
+		t.Errorf("delete = %d, want 404", r.status)
+	}
+}
+
+func TestCreateValidatesInput(t *testing.T) {
+	e := newEnv(t)
+	ana, zoe := e.person(t, "Ana"), e.person(t, "Zoe")
+	fam := e.family(t, ana)
+	e.family(t, zoe)
+
+	for name, body := range map[string]map[string]any{
+		"empty name":     {"nombre": " ", "fecha": "2027-01-01"},
+		"long name":      {"nombre": strings.Repeat("a", 61), "fecha": "2027-01-01"},
+		"bad date":       {"nombre": "X", "fecha": "2027-02-30"},
+		"not a date":     {"nombre": "X", "fecha": "mañana"},
+		"year too far":   {"nombre": "X", "fecha": "1800-01-01"},
+		"foreign perfil": {"nombre": "X", "fecha": "2027-01-01", "perfilId": zoe.perfil},
+		"missing perfil": {"nombre": "X", "fecha": "2027-01-01", "perfilId": 99999},
+	} {
+		if r := e.do(t, ana.cuenta, "POST", path(fam), body); r.status != 400 {
+			t.Errorf("%s: status %d, want 400", name, r.status)
+		}
+	}
+	ok := map[string]any{"nombre": "Cumple de Ana", "fecha": "1990-05-04", "anual": true, "perfilId": ana.perfil}
+	if r := e.do(t, ana.cuenta, "POST", path(fam), ok); r.status != 201 {
+		t.Fatalf("valid create = %d %v", r.status, r.body)
+	}
+}
+
+func TestListOrdersUpcomingFirstWithDaysLeft(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Vieja", "2025-01-01", false, 0)
+	e.occasion(t, fam, "Navidad", "2020-12-25", true, 0)
+	e.occasion(t, fam, "Pronto", "2026-12-05", false, 0)
+
+	r := e.do(t, ana.cuenta, "GET", path(fam), nil)
+	items := r.list("ocasiones")
+	if len(items) != 3 {
+		t.Fatalf("items = %d", len(items))
+	}
+	want := []struct {
+		name string
+		days float64
+	}{{"Pronto", 3}, {"Navidad", 23}}
+	for i, w := range want {
+		if items[i]["nombre"] != w.name || items[i]["dias"] != w.days || items[i]["proxima"] == "" {
+			t.Errorf("item %d = %v, want %s in %v days", i, items[i], w.name, w.days)
+		}
+	}
+	if items[2]["nombre"] != "Vieja" || items[2]["pasada"] != true {
+		t.Errorf("last = %v, want the past one flagged", items[2])
+	}
+}
+
+func TestDeletingTheFamilyDropsOccasionsAndSentRecords(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Fiesta", "2026-12-16", false, 0)
+	e.tick(t)
+	e.exec(t, `DELETE FROM familias WHERE id = ?`, fam)
+	var n int
+	e.db.QueryRow(`SELECT (SELECT count(*) FROM ocasiones) + (SELECT count(*) FROM recordatorios_enviados)`).Scan(&n)
+	if n != 0 {
+		t.Errorf("%d rows left", n)
+	}
+}
