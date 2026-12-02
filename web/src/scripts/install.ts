@@ -25,6 +25,12 @@ const isIOS = () =>
 
 function registerWorker() {
   if (!('serviceWorker' in navigator)) return;
+  // In dev the worker's cached CSS/JS would hide every edit until a second reload.
+  if (import.meta.env.DEV) {
+    navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
+    caches.keys().then((ks) => ks.filter((k) => k.startsWith('familista-')).forEach((k) => caches.delete(k)));
+    return;
+  }
   const register = () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
   if (document.readyState === 'complete') register();
   else addEventListener('load', register);
