@@ -77,6 +77,18 @@ func TestSmokeBinaryServesHealthAndStopsOnSIGTERM(t *testing.T) {
 		t.Fatalf("/health never returned 200: %v", err)
 	}
 
+	// Every API area must be mounted: signed out, each answers 401 (never the static fallback).
+	for _, path := range []string{"/api/familias", "/api/familias/1/ocasiones", "/api/perfiles/1/carta", "/api/sugerencias"} {
+		res, err := http.Get("http://" + addr + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != http.StatusUnauthorized {
+			t.Errorf("GET %s signed out = %d, want 401 (is the area mounted?)", path, res.StatusCode)
+		}
+	}
+
 	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
 		t.Fatal(err)
 	}

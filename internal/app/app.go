@@ -139,7 +139,7 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 	srv := &http.Server{
-		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, cartas.Routes, reservations.Routes),
+		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, occasions.Routes, cartas.Routes, reservations.Routes),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
