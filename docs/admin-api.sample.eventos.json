@@ -1,0 +1,60 @@
+{
+    "schema": 1,
+    "eventos": [
+        {
+            "id": 1,
+            "at": 1796226472,
+            "evento": "POST /api/auth/email",
+            "estado": 202,
+            "ms": 88,
+            "cuenta": "",
+            "familia": ""
+        },
+        {
+            "id": 2,
+            "at": 1796226478,
+            "evento": "POST /api/auth/link",
+            "estado": 200,
+            "ms": 1,
+            "cuenta": "",
+            "familia": ""
+        },
+        {
+            "id": 3,
+            "at": 1796226478,
+            "evento": "POST /api/familias",
+            "estado": 201,
+            "ms": 0,
+            "cuenta": "4aa8c7e07faa",
+            "familia": ""
+        },
+        {
+            "id": 4,
+            "at": 1796226478,
+            "evento": "POST /api/familias",
+            "estado": 201,
+            "ms": 0,
+            "cuenta": "4aa8c7e07faa",
+            "familia": ""
+        },
+        {
+            "id": 5,
+            "at": 1796226478,
+            "evento": "PATCH /api/familias/{id}",
+            "estado": 200,
+            "ms": 0,
+            "cuenta": "4aa8c7e07faa",
+            "familia": "f027551064fb"
+        },
+        {
+            "id": 6,
+            "at": 1796226478,
+            "evento": "POST /api/familias",
+            "estado": 401,
+            "ms": 0,
+            "cuenta": "",
+            "familia": ""
+        }
+    ],
+    "siguiente": 6
+}
