@@ -23,6 +23,9 @@ func Open(path string) (*DB, error) {
 	} {
 		q.Add("_pragma", p)
 	}
+	// Immediate transactions take the write lock up front, so a read-then-write
+	// one waits (busy_timeout) instead of failing with SQLITE_BUSY_SNAPSHOT.
+	q.Set("_txlock", "immediate")
 	d, err := sql.Open("sqlite", "file:"+path+"?"+q.Encode())
 	if err != nil {
 		return nil, err
