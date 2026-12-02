@@ -1,0 +1,259 @@
+---
+import Ajustes from '../../layouts/Ajustes.astro';
+import Alert from '../../components/Alert.astro';
+import Icon from '../../components/Icon.astro';
+
+type Choice = [value: string, label: string];
+const groups: { key: string; label: string; hint?: string; choices: Choice[] }[] = [
+  {
+    key: 'theme',
+    label: 'Tema',
+    choices: [
+      ['system', 'Como tu dispositivo'],
+      ['light', 'Claro'],
+      ['dark', 'Oscuro'],
+    ],
+  },
+  {
+    key: 'textSize',
+    label: 'Tamaño del texto',
+    choices: [
+      ['s', 'Pequeño'],
+      ['m', 'Normal'],
+      ['l', 'Grande'],
+      ['xl', 'Muy grande'],
+    ],
+  },
+  {
+    key: 'density',
+    label: 'Espacio entre cosas',
+    choices: [
+      ['comfortable', 'Cómodo'],
+      ['compact', 'Compacto'],
+    ],
+  },
+  {
+    key: 'font',
+    label: 'Letra para leer',
+    choices: [
+      ['default', 'La de siempre'],
+      ['easy', 'Más fácil de leer'],
+    ],
+  },
+];
+const accents: Choice[] = [
+  ['tinta', 'Tinta'],
+  ['lacre', 'Lacre'],
+  ['acebo', 'Acebo'],
+  ['ciruela', 'Ciruela'],
+];
+// Switches: the value sent when on, and when off.
+const switches: { key: string; label: string; on: string; off: string }[] = [
+  { key: 'headings', label: 'Títulos escritos a mano', on: 'handwritten', off: 'plain' },
+  { key: 'motion', label: 'Reducir el movimiento', on: 'reduce', off: 'system' },
+  { key: 'contrast', label: 'Más contraste', on: 'more', off: 'system' },
+];
+---
+
+<Ajustes title="Ajustes · Familista">
+  <h1 class="title-screen">Ajustes</h1>
+  <p id="who" class="text-muted" hidden>Has entrado como <strong id="address"></strong>.</p>
+  <Alert id="error" />
+
+  <section class="card stack" aria-labelledby="h-look">
+    <h2 class="card__title" id="h-look">Cómo se ve Familista</h2>
+    <p class="text-small text-muted">Se guarda en tu cuenta: lo verás igual en el móvil y en el ordenador.</p>
+    {
+      groups.map((g) => (
+        <div class="field">
+          <span class="field__label" id={`l-${g.key}`}>{g.label}</span>
+          <div class="segmented" role="radiogroup" aria-labelledby={`l-${g.key}`}>
+            {g.choices.map(([value, label]) => (
+              <label>
+                <input type="radio" name={g.key} value={value} data-pref={g.key} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+    <div class="field">
+      <span class="field__label" id="l-accent">Color de realce</span>
+      <div class="swatches" role="radiogroup" aria-labelledby="l-accent">
+        {
+          accents.map(([value, label]) => (
+            <label class="swatch" data-for={value}>
+              <input type="radio" name="accent" value={value} data-pref="accent" />
+              <span class="swatch__dot">
+                <Icon name="exito" />
+              </span>
+              {label}
+            </label>
+          ))
+        }
+      </div>
+    </div>
+    <div class="stack stack--tight">
+      {
+        switches.map((s) => (
+          <label class="switch">
+            <span>{s.label}</span>
+            <input type="checkbox" role="switch" data-switch={s.key} data-on={s.on} data-off={s.off} />
+          </label>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="h-idea">
+    <h2 class="card__title" id="h-idea">Cuéntanos una idea</h2>
+    <p class="text-small text-muted">
+      Si algo te falta o te estorba, escríbenos. Las leemos todas y te contestamos por correo si la ponemos en marcha.
+    </p>
+    <form id="idea-form" class="stack" novalidate>
+      <div class="field">
+        <label class="field__label" for="idea">Tu sugerencia</label>
+        <textarea class="textarea" id="idea" name="idea" rows="5" maxlength="2000" required></textarea>
+      </div>
+      <Alert id="idea-error" />
+      <div class="notice notice--success" id="idea-ok" role="status" hidden>
+        <Icon name="exito" /><span>Gracias, ya la tenemos. Te hemos escrito para confirmártelo.</span>
+      </div>
+      <button class="btn" type="submit" id="idea-send">Enviar sugerencia</button>
+    </form>
+  </section>
+
+  <section class="card stack" aria-labelledby="h-session">
+    <h2 class="card__title" id="h-session">Tu sesión</h2>
+    <button class="btn btn--secondary btn--block" type="button" id="signout"><Icon name="salir" /> Cerrar sesión</button>
+    <div class="stack stack--tight">
+      <button class="btn btn--secondary btn--block" type="button" id="signout-all"
+        >Cerrar sesión en todos tus dispositivos</button
+      >
+      <p class="text-small text-muted">
+        Sales de Familista en el móvil, el ordenador y cualquier otro sitio donde hayas entrado.
+      </p>
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="h-delete">
+    <h2 class="card__title" id="h-delete">Borrar mi cuenta</h2>
+    <p class="text-small text-muted">
+      Se borra tu cuenta y todo lo que guarda, y no se puede deshacer. Te escribiremos un último correo para despedirnos.
+    </p>
+    <Alert id="delete-error" />
+    <div class="field">
+      <label class="field__label" for="confirm">Para confirmar, escribe BORRAR</label>
+      <input class="input" id="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+    </div>
+    <button class="btn btn--danger btn--block" type="button" id="delete" disabled>Borrar mi cuenta para siempre</button>
+  </section>
+</Ajustes>
+
+<script>
+  import { api, busy, message, showAlert } from '../../scripts/api';
+  import { forget, show, sync, type Preferences } from '../../scripts/preferences';
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const alert = $('#error');
+
+  // Copy for the few codes that mean something different on this page.
+  const rateLimited = 'Nos has mandado ya varias ideas seguidas. Espera un rato y cuéntanos otra.';
+
+  api<{ email: string }>('GET', '/api/me').then((r) => {
+    if (r.status === 401) return location.replace('/entrar');
+    if (!r.ok) return showAlert(alert, message(r.code));
+    $('#address').textContent = r.data.email;
+    $('#who').hidden = false;
+  });
+
+  function fill(p: Preferences) {
+    for (const input of document.querySelectorAll<HTMLInputElement>('input[data-pref]')) {
+      input.checked = p[input.dataset.pref as keyof Preferences] === input.value;
+    }
+    for (const input of document.querySelectorAll<HTMLInputElement>('input[data-switch]')) {
+      input.checked = p[input.dataset.switch as keyof Preferences] === input.dataset.on;
+    }
+  }
+
+  async function save(change: Partial<Preferences>) {
+    showAlert(alert, '');
+    show(change); // optimistic: the page changes at once
+    const r = await api<Preferences>('PUT', '/api/me/preferences', change);
+    if (r.status === 401) return location.replace('/entrar');
+    if (r.ok) return show(r.data);
+    showAlert(alert, message(r.code));
+    const current = await sync(); // go back to what is really saved
+    if (current) fill(current);
+  }
+
+  sync().then((p) => p && fill(p));
+
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[data-pref]')) {
+    input.addEventListener('change', () => save({ [input.dataset.pref!]: input.value }));
+  }
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[data-switch]')) {
+    input.addEventListener('change', () =>
+      save({ [input.dataset.switch!]: input.checked ? input.dataset.on! : input.dataset.off! }),
+    );
+  }
+
+  // Suggestion
+  const ideaForm = $<HTMLFormElement>('#idea-form');
+  const ideaError = $('#idea-error');
+  const ideaOk = $('#idea-ok');
+  ideaForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAlert(ideaError, '');
+    ideaOk.hidden = true;
+    const done = busy($<HTMLButtonElement>('#idea-send'), 'Enviando…');
+    const r = await api('POST', '/api/sugerencias', { message: $<HTMLTextAreaElement>('#idea').value });
+    done();
+    if (r.ok) {
+      ideaForm.reset();
+      ideaOk.hidden = false;
+    } else if (r.status === 401) {
+      location.replace('/entrar');
+    } else {
+      showAlert(ideaError, r.code === 'rate_limited' ? rateLimited : message(r.code));
+    }
+  });
+
+  // Sign out
+  for (const [id, path, label] of [
+    ['#signout', '/api/auth/signout', 'Cerrando…'],
+    ['#signout-all', '/api/auth/signout-all', 'Cerrando en todos…'],
+  ] as const) {
+    const button = $<HTMLButtonElement>(id);
+    button.addEventListener('click', async () => {
+      showAlert(alert, '');
+      const done = busy(button, label);
+      const r = await api('POST', path);
+      if (r.ok || r.status === 401) return location.replace('/entrar');
+      done();
+      showAlert(alert, message(r.code));
+    });
+  }
+
+  // Delete account: the button wakes up only when BORRAR is typed.
+  const confirm = $<HTMLInputElement>('#confirm');
+  const del = $<HTMLButtonElement>('#delete');
+  const deleteError = $('#delete-error');
+  const typed = () => confirm.value.trim().toLowerCase() === 'borrar';
+  confirm.addEventListener('input', () => {
+    del.disabled = !typed();
+  });
+  del.addEventListener('click', async () => {
+    if (!typed()) return;
+    showAlert(deleteError, '');
+    const done = busy(del, 'Borrando…');
+    const r = await api('DELETE', '/api/me', { confirm: confirm.value });
+    if (r.ok || r.status === 401) {
+      forget();
+      return location.replace('/');
+    }
+    done();
+    showAlert(deleteError, message(r.code));
+  });
+</script>

@@ -8,7 +8,7 @@ export const EMAIL_KEY = 'familista.email';
 
 export type Result<T> = { ok: true; status: number; data: T } | { ok: false; status: number; code: string };
 
-export async function api<T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Result<T>> {
+export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<Result<T>> {
   let res: Response;
   try {
     res = await fetch(path, {
@@ -35,6 +35,9 @@ const messages: Record<string, string> = {
   invalid_code: 'Ese código no vale o ya ha caducado. Revisa el correo o pide un enlace nuevo.',
   invalid_link: 'Este enlace ya no vale. Pide uno nuevo y entra en un momento.',
   google: 'No hemos podido entrar con Google. Prueba otra vez o usa tu correo.',
+  invalid_preferences: 'No hemos podido guardar ese cambio. Inténtalo de nuevo.',
+  invalid_suggestion: 'Cuéntanos tu idea con algo más de detalle (entre 10 y 2000 letras).',
+  confirmation_required: 'Escribe BORRAR para confirmar.',
   offline: 'Parece que no hay conexión. Inténtalo otra vez cuando vuelva.',
 };
 

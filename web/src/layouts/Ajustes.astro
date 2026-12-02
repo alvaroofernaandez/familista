@@ -1,0 +1,31 @@
+---
+// Wide column for the settings pages, with the Familista logo.
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<Base title={title}>
+  <main class="ajustes stack">
+    <div class="row">
+      <img class="ill-light" src="/brand/horizontal.svg" alt="Familista" height="36" />
+      <img class="ill-dark" src="/brand/horizontal-reversed.svg" alt="Familista" height="36" />
+    </div>
+    <slot />
+  </main>
+</Base>
+
+<style>
+  .ajustes {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-4);
+  }
+  .ajustes img {
+    height: 36px;
+    width: auto;
+  }
+</style>
