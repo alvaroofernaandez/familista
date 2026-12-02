@@ -139,12 +139,25 @@ func leave(ctx context.Context, tx *sql.Tx, m membership, cuentaID int64) error 
 	return removeAccount(ctx, tx, m.FamiliaID, cuentaID)
 }
 
-// removeAccount deletes from a family every perfil the account owns or manages.
+// removeAccount deletes from a family every perfil the account owns or manages,
+// plus what ties them to its occasions: participation in amigo draws not yet
+// made and the account's reservations on the family's wishes.
 func removeAccount(ctx context.Context, tx *sql.Tx, familiaID, cuentaID int64) error {
-	_, err := tx.ExecContext(ctx,
-		`DELETE FROM miembros WHERE familia_id = ? AND perfil_id IN (SELECT id FROM perfiles WHERE cuenta_id = ?)`,
-		familiaID, cuentaID)
-	return err
+	for _, q := range []string{
+		`DELETE FROM amigo_participantes
+		 WHERE perfil_id IN (SELECT id FROM perfiles WHERE cuenta_id = ?1)
+		   AND ocasion_id IN (SELECT id FROM ocasiones WHERE familia_id = ?2)
+		   AND ocasion_id NOT IN (SELECT ocasion_id FROM amigo_sorteos)`,
+		`DELETE FROM reservas
+		 WHERE cuenta_id = ?1
+		   AND deseo_id IN (SELECT d.id FROM deseos d JOIN ocasiones o ON o.id = d.ocasion_id WHERE o.familia_id = ?2)`,
+		`DELETE FROM miembros WHERE familia_id = ?2 AND perfil_id IN (SELECT id FROM perfiles WHERE cuenta_id = ?1)`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, cuentaID, familiaID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // familyMember returns the perfil of a family member, or errNotFound.

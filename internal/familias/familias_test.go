@@ -877,3 +877,80 @@ func TestInviteByEmailReportsADeliveryFailure(t *testing.T) {
 		t.Errorf("status = %d, want 502", r.status)
 	}
 }
+
+// seedAmigo inserts an amigo occasion in a family with the given perfiles as
+// participants; drawn also writes the draw.
+func (e *env) seedAmigo(t *testing.T, familia int64, drawn bool, perfiles ...int64) int64 {
+	t.Helper()
+	res, err := e.db.Exec(`INSERT INTO ocasiones (familia_id, nombre, fecha, created_at, tipo) VALUES (?, 'AI', '2026-12-24', 0, 'amigo')`, familia)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oid, _ := res.LastInsertId()
+	for _, p := range perfiles {
+		if _, err := e.db.Exec(`INSERT INTO amigo_participantes (ocasion_id, perfil_id) VALUES (?, ?)`, oid, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if drawn {
+		if _, err := e.db.Exec(`INSERT INTO amigo_sorteos (ocasion_id, at) VALUES (?, 0)`, oid); err != nil {
+			t.Fatal(err)
+		}
+		for i, p := range perfiles {
+			next := perfiles[(i+1)%len(perfiles)]
+			if _, err := e.db.Exec(`INSERT INTO amigo_parejas (ocasion_id, da_perfil_id, recibe_perfil_id) VALUES (?, ?, ?)`, oid, p, next); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return oid
+}
+
+func (e *env) ownPerfil(t *testing.T, cuenta int64) int64 {
+	t.Helper()
+	var id int64
+	if err := e.db.QueryRow(`SELECT id FROM perfiles WHERE cuenta_id = ? AND propio = 1`, cuenta).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func (e *env) count(t *testing.T, query string, args ...any) int {
+	t.Helper()
+	var n int
+	if err := e.db.QueryRow(query, args...).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestLeavingDropsUndrawnParticipationAndReservations(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	pa, pb := e.ownPerfil(t, ana), e.ownPerfil(t, bea)
+	open := e.seedAmigo(t, id, false, pa, pb)
+	drawn := e.seedAmigo(t, id, true, pa, pb)
+	res, err := e.db.Exec(`INSERT INTO deseos (perfil_id, ocasion_id, titulo, posicion, created_at, updated_at) VALUES (?, ?, 'Libro', 0, 0, 0)`, pa, open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deseo, _ := res.LastInsertId()
+	if _, err := e.db.Exec(`INSERT INTO reservas (deseo_id, cuenta_id, created_at) VALUES (?, ?, 0)`, deseo, bea); err != nil {
+		t.Fatal(err)
+	}
+
+	e.mustStatus(t, e.do(t, bea, "DELETE", famPath(id, "/miembros/"+strconv.FormatInt(pb, 10)), nil), http.StatusNoContent)
+
+	if n := e.count(t, `SELECT count(*) FROM amigo_participantes WHERE ocasion_id = ? AND perfil_id = ?`, open, pb); n != 0 {
+		t.Fatal("bea still participates in the undrawn occasion")
+	}
+	if n := e.count(t, `SELECT count(*) FROM amigo_participantes WHERE ocasion_id = ? AND perfil_id = ?`, drawn, pb); n != 1 {
+		t.Fatal("a drawn occasion lost its participant")
+	}
+	if n := e.count(t, `SELECT count(*) FROM reservas`); n != 0 {
+		t.Fatal("bea's reservation survived her leaving")
+	}
+}
