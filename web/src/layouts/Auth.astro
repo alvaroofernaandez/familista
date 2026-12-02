@@ -34,4 +34,38 @@ const { title, description } = Astro.props;
     height: 36px;
     width: auto;
   }
+
+  /* Wide screens: the card sits in the middle of the brand stars, like the landing hero. */
+  @media (min-width: 48rem) {
+    .auth {
+      max-width: none;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg);
+      background-image: url('/img/estrellas.svg');
+      background-size: 240px 240px;
+    }
+    .auth > .card {
+      width: 100%;
+      max-width: 28rem;
+      padding: var(--space-8);
+    }
+  }
+  @media (min-width: 48rem) and (prefers-color-scheme: dark) {
+    :global([data-theme='system']) .auth {
+      background-image: url('/img/estrellas-dark.svg');
+    }
+  }
+  @media (min-width: 48rem) {
+    :global([data-theme='dark']) .auth {
+      background-image: url('/img/estrellas-dark.svg');
+    }
+  }
+  @media (forced-colors: active) {
+    .auth {
+      background-image: none;
+    }
+  }
 </style>

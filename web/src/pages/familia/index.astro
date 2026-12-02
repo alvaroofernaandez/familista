@@ -380,8 +380,8 @@ import Confirm from '../../components/Confirm.astro';
   load();
 </script>
 
-<style>
-  /* Wide screens: members on the left, invite and managed people on the right. */
+<style is:global>
+  /* Wide screens: members on the left, invite, occasions and managed people on the right. */
   @media (min-width: 64rem) {
     #page {
       display: grid;
@@ -394,11 +394,13 @@ import Confirm from '../../components/Confirm.astro';
       grid-column: 1 / -1;
     }
     #page > #invite,
+    #page > [aria-labelledby='occasions-title'],
     #page > [aria-labelledby='managed-title'] {
       grid-column: 2;
     }
     #page > [aria-labelledby='members-title'] {
       grid-column: 1;
+      grid-row: span 3;
     }
   }
 </style>

@@ -31,6 +31,7 @@
 [data-theme="dark"] .hero { background-image: url("/img/estrellas-dark.svg"); }
 @media (prefers-color-scheme: dark) { [data-theme="system"] .hero { background-image: url("/img/estrellas-dark.svg"); } }
 .hero__inner { max-width: 44rem; margin-inline: auto; }
+.hero__art { display: none; }
 .hero__card { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-8) var(--space-6); }
 .hero__title { font-size: var(--fs-display); line-height: 1.05; margin: 0; }
 .hero__lead { font-size: var(--fs-lead); margin: 0; }
@@ -72,3 +73,18 @@
 
 .notfound { padding: var(--space-8) var(--space-4); }
 .step__title .icon { margin-inline-end: var(--space-2); }
+
+/* Desktop: a two-column hero and a wider reading page. Below 64rem nothing changes. */
+@media (min-width: 64rem) {
+  .public__header { padding-inline: max(var(--space-3), calc((100% - 72rem) / 2)); }
+  .hero__art { display: block; }
+  .section { padding-block: 6rem; }
+  .section__inner { max-width: 72rem; }
+  .hero__inner { max-width: 72rem; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-8); align-items: center; }
+  .hero__card { padding: var(--space-12) var(--space-10); }
+  .hero__title { font-size: clamp(2.75rem, 3.4vw, 3.5rem); }
+  .hero__art img { width: 100%; max-width: 26rem; height: auto; margin-inline: auto; }
+  .hero__title { font-size: calc(var(--fs-display) * 1.25); }
+  .legal { padding-block: var(--space-12) 6rem; }
+  .notfound { padding-block: 6rem; }
+}

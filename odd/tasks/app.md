@@ -40,6 +40,7 @@ Docker image, CI, sumi-panel project. Out of scope: native apps, payments, AI fe
 - [x] A6 Occasions and reminders: dates, daily in-process scheduler, reminder emails, idempotent per day. RED first: reminder sent once.
 - [x] A7 Settings and suggestions: personalisation (D6) persisted per cuenta, sign out everywhere, delete account, suggestions with email.
 - [ ] A8 Launch: landing, privacy and terms pages, 404, sumi-panel `projects/familista` + DNS route, first deploy, README link.
+- [x] A9 Desktop layout: from 64rem the signed-in pages get the brand sidebar (Inicio, the person's families, Ajustes, sign out) and a wide main area with columns (`.app-cols`, optional `aside` and `nav` slots in `layouts/App.astro`; `Ajustes` reuses it); sign-in card centred on the brand stars from 48rem; two-column landing hero from 64rem. Mobile unchanged.
 
 ## Risks
 

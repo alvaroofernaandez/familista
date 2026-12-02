@@ -404,7 +404,7 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 }
 .topbar__title { flex: 1 1 auto; min-width: 0; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar__brand { display: flex; align-items: center; }
-.topbar__brand img { height: 32px; width: auto; display: block; }
+.topbar__brand img { height: 32px; width: auto; }
 
 .tabbar {
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: sticky; inset-block-end: 0; z-index: var(--z-nav);
