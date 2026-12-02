@@ -6,9 +6,7 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
 import BirthdaySheet from '../../components/BirthdaySheet.astro';
 ---
 
-<App title="Tu familia · Familista" wallpaper="familia">
-  <a slot="action" class="avatar-stack" id="stack" style="text-decoration:none" href="/familia/personas" aria-label="Personas de la familia" hidden></a>
-
+<App title="Tu familia · Familista" heading="Tu familia" wallpaper="familia">
   <div class="card" id="loading"><p class="text-muted">Cargando la familia…</p></div>
 
   <div class="card" id="missing" hidden>
@@ -21,20 +19,37 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
     </div>
   </div>
 
-  <Alert id="error" />
+  <figure class="cover cover--hero" id="cover" hidden>
+    <img id="cover-img" alt="Portada de la familia" width="1600" height="600" />
+    <figcaption class="cover__caption" id="cover-admin" hidden>
+      <button class="cover__action" type="button" id="cover-pick">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-subir"></use></svg>
+        <span id="cover-pick-label">Añadir portada</span>
+      </button>
+      <button class="cover__action" type="button" id="cover-remove" hidden>
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-borrar"></use></svg>
+        Quitar
+      </button>
+      <input class="file-input" type="file" id="cover-file" accept="image/*" tabindex="-1" aria-label="Portada de la familia" />
+    </figcaption>
+  </figure>
 
-  <div class="cover" id="cover" hidden><img id="cover-img" alt="Portada de la familia" width="1600" height="600" /></div>
-  <div class="row row--wrap" id="cover-admin" hidden>
-    <button class="btn btn--secondary" type="button" id="cover-pick">
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-subir"></use></svg>
-      <span id="cover-pick-label">Añadir portada</span>
-    </button>
-    <button class="btn btn--ghost" type="button" id="cover-remove" hidden>
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-borrar"></use></svg>
-      Quitar portada
-    </button>
-    <input class="file-input" type="file" id="cover-file" accept="image/*" tabindex="-1" aria-label="Portada de la familia" />
-  </div>
+  <section class="card fam-people" id="people" aria-labelledby="people-title" hidden>
+    <a class="fam-people__link" id="people-link" href="/familia/personas">
+      <span class="avatar-stack" id="people-stack"></span>
+      <span class="fam-people__text">
+        <span class="fam-people__title" id="people-title">Ver la familia</span>
+        <span class="text-small text-muted" id="people-sub"></span>
+      </span>
+      <svg class="icon fam-people__chevron" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-bajar"></use></svg>
+    </a>
+    <a class="btn btn--block" id="people-invite" href="/familia/invitar">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
+      Invitar a la familia
+    </a>
+  </section>
+
+  <Alert id="error" />
 
   <h2 class="card__title" id="ocasiones-title" hidden>Ocasiones</h2>
   <ul class="list" id="ocasiones" hidden></ul>
@@ -122,7 +137,9 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
     const img = $<HTMLImageElement>('#cover-img');
     if (url) img.src = url;
     else img.removeAttribute('src');
-    $('#cover').hidden = url === '';
+    // Admins see the empty frame so they can add one; others only see a real photo.
+    $('#cover').hidden = url === '' && !admin;
+    $('#cover').toggleAttribute('data-empty', url === '');
     $('#cover-admin').hidden = !admin;
     $('#cover-pick-label').textContent = url ? 'Cambiar portada' : 'Añadir portada';
     $('#cover-remove').hidden = url === '';
@@ -410,6 +427,22 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
     showToast('Ocasión borrada.', { kind: 'success' });
   }
 
+  function renderPeople(all: Miembro[]) {
+    $<HTMLAnchorElement>('#people-link').href = `/familia/personas?id=${id}`;
+    $<HTMLAnchorElement>('#people-invite').href = `/familia/invitar?id=${id}`;
+    const others = all.filter((m) => !m.yo);
+    const shown = (others.length ? others : all).slice(0, 4);
+    $('#people-stack').replaceChildren(...shown.map((m) => avatar(m.nombre, m.perfilId, m.gestionado, '', m)));
+    const names = others.map((m) => m.nombre);
+    $('#people-sub').textContent =
+      names.length === 0
+        ? 'Por ahora solo estás tú. Invita a los tuyos.'
+        : names.length <= 2
+          ? `Tú y ${names.join(' y ')}`
+          : `Tú, ${names.slice(0, 2).join(', ')} y ${names.length - 2} más`;
+    $('#people').hidden = false;
+  }
+
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
     const [r, o] = await Promise.all([api<Detalle>('GET', `/api/familias/${id}`), api<{ ocasiones: Ocasion[] }>('GET', base)]);
@@ -426,18 +459,7 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
     document.title = `${family.nombre} · Familista`;
     $('#topbar-title').textContent = family.nombre;
 
-    const stack = $<HTMLAnchorElement>('#stack');
-    stack.href = `/familia/personas?id=${id}`;
-    // The brand bar already shows the person's own avatar, so the stack lists the others.
-    const others = family.miembros.filter((m) => !m.yo);
-    if (others.length) {
-      stack.replaceChildren(...others.slice(0, 3).map((m) => avatar(m.nombre, m.perfilId, m.gestionado, 'sm', m)));
-    } else {
-      // Alone in the family: keep the way into people and invites as an icon.
-      stack.className = 'btn btn--ghost btn--icon';
-      stack.innerHTML = '<svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-familia"></use></svg>';
-    }
-    stack.hidden = false;
+    renderPeople(family.miembros);
 
     renderCover(family.portada, canSetCover(family.rol));
     if (o.ok) renderOcasiones(o.data.ocasiones);

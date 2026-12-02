@@ -767,6 +767,33 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 .crop__range { width: 100%; min-height: var(--tap); accent-color: var(--accent); }
 .row-item__main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); color: inherit; text-decoration: none; }
 .cover { max-height: 16rem; }
+
+/* Family screen: the cover runs edge to edge right under the screen title, its admin actions as a caption. */
+.app-content:has(> .cover--hero:not([hidden])) { padding-top: 0; }
+.cover--hero { margin: 0 calc(-1 * var(--space-4)); border: 0; border-block-end: var(--border-width-base) solid var(--border-strong); border-radius: 0; max-height: 20rem; flex-shrink: 0; }
+.cover--hero[data-empty] { aspect-ratio: auto; min-height: 7rem; background: radial-gradient(120% 140% at 50% 0%, var(--tinta-100), var(--surface-sunken)); }
+.cover--hero[data-empty] img { display: none; }
+.cover__caption { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-6) var(--space-3) var(--space-2); background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.55)); }
+.cover--hero[data-empty] .cover__caption { inset-block: 0; align-items: center; justify-content: center; background: none; padding: var(--space-3); }
+.cover__action { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-full); background: rgb(0 0 0 / 0.35); color: #fff; font: inherit; font-size: var(--fs-small); font-weight: var(--weight-bold); cursor: pointer; backdrop-filter: blur(4px); transition: background var(--dur-fast) var(--ease-out); }
+.cover__action:hover { background: rgb(0 0 0 / 0.55); }
+.cover__action:focus-visible { outline: var(--focus-ring-width) solid var(--corona-300); outline-offset: 2px; }
+.cover__action .icon { width: 1.25rem; height: 1.25rem; }
+.cover--hero[data-empty] .cover__action { background: var(--surface); color: var(--ink); border: var(--border-width-base) dashed var(--border-strong); }
+.cover--hero[data-empty] .cover__action:hover { background: var(--surface-sunken); }
+@media (min-width: 48rem) {
+  .cover--hero { margin-inline: calc(-1 * var(--space-8)); }
+}
+
+/* Family screen: who is in the family and the way to invite, one card. */
+.fam-people { gap: var(--space-3); }
+.fam-people__link { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); margin: calc(-1 * var(--space-2)); padding: var(--space-2); border-radius: var(--radius-md); color: inherit; text-decoration: none; }
+.fam-people__link:hover { background: var(--surface-sunken); }
+.fam-people__link:focus-visible { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+.fam-people__link .avatar-stack .avatar { box-shadow: 0 0 0 3px var(--card-bg); }
+.fam-people__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.fam-people__title { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--fs-h4); line-height: 1.25; }
+.fam-people__chevron { flex-shrink: 0; transform: rotate(-90deg); color: var(--ink-muted); }
 .row-item--cover .cover { max-height: 11rem; }
 
 /* ---------- Family cards (inicio): a cover, then name, avatar stack and role ---------- */
