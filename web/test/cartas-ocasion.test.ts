@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cartaCandidates, cartaHref } from '../src/lib/cartas-ocasion.ts';
+import { cartaCandidates } from '../src/lib/cartas-ocasion.ts';
 
 const o = (id: number, dias: number, extra = {}) => ({ id, familiaId: 1, tipo: 'grupo' as const, dias, ...extra });
 
@@ -20,9 +20,4 @@ test('candidates are the upcoming occasions the perfil takes part in, nearest fi
 
 test('a birthday only counts for its honoree', () => {
   assert.deepEqual(cartaCandidates([o(1, 3, { tipo: 'cumple', perfilId: 9 })], 7), []);
-});
-
-test('the href points to the carta of that occasion, and falls back to the inicio', () => {
-  assert.equal(cartaHref([o(5, 20)], 7), '/carta?ocasion=5&perfil=7');
-  assert.equal(cartaHref([], 7), '/inicio');
 });

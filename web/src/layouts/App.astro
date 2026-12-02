@@ -8,7 +8,7 @@
 //          heading      topbar title (also id="topbar-title", so a page can set it later). Above it, the .brandbar
 //                       with the centred logo always shows; the topbar shows only with a heading, close or action.
 //          close        href of a "Cerrar" icon button before the title. The phone tab bar always shows.
-//          current      active nav entry: 'familia' | 'carta' | 'sugerencias' | 'ajustes' (default from the path).
+//          current      active nav entry: 'familia' | 'sugerencias' | 'ajustes' (default from the path).
 //          wallpaper    'acceso' | 'inicio' | 'carta' | 'invitacion' | 'ajustes' | 'vacio' | 'familia' | 'perfil' | 'sugerencias' | 'ocasiones' (default 'inicio').
 //          top          overrides the safe-zone offset of that wallpaper (any CSS length).
 //   slots  default      the screen content, inside <main class="app-content"> (a flex column with --stack-gap).
@@ -23,7 +23,7 @@ interface Props {
   description?: string;
   heading?: string;
   close?: string;
-  current?: 'familia' | 'carta' | 'sugerencias' | 'ajustes';
+  current?: 'familia' | 'sugerencias' | 'ajustes';
   wallpaper?: Wallpaper;
   top?: string;
 }
@@ -32,11 +32,10 @@ const hasTopbar = Boolean(heading || close || Astro.slots.has('action'));
 const path = Astro.url.pathname.replace(/\/+$/, '');
 const current =
   Astro.props.current ??
-  (path.startsWith('/perfil') ? undefined : path.startsWith('/ajustes') ? 'ajustes' : path.startsWith('/sugerencias') ? 'sugerencias' : path === '/carta' ? 'carta' : 'familia');
+  (path.startsWith('/perfil') ? undefined : path.startsWith('/ajustes') ? 'ajustes' : path.startsWith('/sugerencias') ? 'sugerencias' : 'familia');
 const icon = (name: string) => `/icons/sprite.svg#i-${name}`;
 const items = [
   { key: 'familia', label: 'Familia', icon: 'familia', href: '/inicio' },
-  { key: 'carta', label: 'Mi carta', icon: 'carta', href: '/inicio' },
   { key: 'sugerencias', label: 'Sugerencias', icon: 'sugerencia', href: '/sugerencias' },
   { key: 'ajustes', label: 'Ajustes', icon: 'ajustes', href: '/ajustes' },
 ] as const;
@@ -96,13 +95,7 @@ const items = [
 <script>
   import { api } from '../scripts/api';
   import { avatar, type Perfil } from '../scripts/familias';
-  import { loadOccasions } from '../scripts/cartas';
-  import { cartaHref } from '../lib/cartas-ocasion';
   import '../scripts/select';
-
-  // Familia stays on /inicio, the list of the person's families; Mi carta -> their carta in the next occasion.
-  const setHref = (key: string, href: string) =>
-    document.querySelectorAll<HTMLAnchorElement>(`[data-nav="${key}"]`).forEach((a) => (a.href = href));
 
   let own: Perfil | undefined;
   const paintMe = () => {
@@ -120,9 +113,6 @@ const items = [
   api<{ perfiles: Perfil[] }>('GET', '/api/perfiles').then((r) => {
     own = r.ok ? r.data.perfiles.find((p) => p.propio) : undefined;
     if (!own) return;
-    const ownId = own.id;
-    // Mi carta: the carta in the next occasion the person takes part in; the family list when none.
-    loadOccasions().then((all) => setHref('carta', cartaHref(all, ownId)));
     // Own avatar in the top bar: the way into "Mi perfil".
     paintMe();
   });

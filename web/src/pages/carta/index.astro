@@ -198,21 +198,11 @@ import Confirm from '../../components/Confirm.astro';
     if (here && close) close.href = `/familia/ocasion?id=${here.familiaId}&ocasion=${ocasion}`;
   }
 
-  function setNav() {
-    // Someone else's carta belongs to Familia; only the own carta lights "Mi carta".
-    const active = propia ? 'carta' : 'familia';
-    document.querySelectorAll<HTMLElement>('[data-nav]').forEach((a) => {
-      if (a.dataset.nav === active) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
-  }
-
   function render() {
     const { editable } = carta.perfil;
     const name = carta.perfil.nombre;
     document.title = `${propia ? 'Tu carta' : `Carta de ${name}`} · Familista`;
     $('#topbar-title').textContent = propia ? 'Tu carta' : `Carta de ${name}`;
-    setNav();
     const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
     if (close) close.hidden = propia;
     const add = $<HTMLAnchorElement>('#add-link');
