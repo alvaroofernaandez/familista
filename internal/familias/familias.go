@@ -103,6 +103,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/perfiles/{perfil}", s.signedIn(s.handleDeletePerfil))
 	mux.HandleFunc("GET /api/perfiles/{perfil}/perfil", s.signedIn(s.handleGetProfile))
 	mux.HandleFunc("PUT /api/perfiles/{perfil}/perfil", s.signedIn(s.handlePutProfile))
+	mux.HandleFunc("PUT /api/perfiles/{perfil}/foto", s.signedIn(s.handlePutProfilePhoto))
 
 	mux.HandleFunc("GET /api/invitaciones/{code}", s.handleInvite)
 	mux.HandleFunc("POST /api/invitaciones/{code}/unirse", s.signedIn(s.handleJoin))

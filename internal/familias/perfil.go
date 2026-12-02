@@ -238,6 +238,57 @@ func (s *Service) handlePutProfile(w http.ResponseWriter, r *http.Request, v Vie
 	writeJSON(w, http.StatusOK, pv)
 }
 
+// handlePutProfilePhoto sets or removes only the photo of a perfil, so picking
+// one sticks at once without saving the rest of the form.
+func (s *Service) handlePutProfilePhoto(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "perfil")
+	if !ok {
+		return
+	}
+	var in struct {
+		FotoID *int64 `json:"fotoId"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	var url string
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		// Start the write transaction before reading, so two saves cannot interleave.
+		if _, err := tx.ExecContext(ctx, `UPDATE perfiles SET id = id WHERE id = ?`, id); err != nil {
+			return err
+		}
+		a, err := perfilAccess(ctx, tx, id, v.CuentaID)
+		if err != nil {
+			return err
+		}
+		if !a.Editable {
+			return errNotEditable
+		}
+		var old sql.NullInt64
+		if err := tx.QueryRowContext(ctx, `SELECT foto_id FROM perfiles WHERE id = ?`, id).Scan(&old); err != nil {
+			return err
+		}
+		if in.FotoID != nil && (!old.Valid || old.Int64 != *in.FotoID) {
+			if err := claimFoto(ctx, tx, *in.FotoID, v.CuentaID); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE perfiles SET foto_id = ? WHERE id = ?`, in.FotoID, id); err != nil {
+			return err
+		}
+		if err := dropFoto(ctx, tx, old); err != nil {
+			return err
+		}
+		return tx.QueryRowContext(ctx, `SELECT `+fotoURL("foto_id")+` FROM perfiles WHERE id = ?`, id).Scan(&url)
+	})
+	if err != nil {
+		s.answer(w, "save profile photo", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"foto": url})
+}
+
 var errNotEditable = errors.New("familias: profile of someone else")
 
 // cleanProfile trims and validates the text fields of in.

@@ -344,3 +344,52 @@ func TestAPhotoInUseCannotBeTakenByAnotherHolder(t *testing.T) {
 		t.Error("rejected request deleted the photo")
 	}
 }
+
+func TestProfilePhotoOwnRoute(t *testing.T) {
+	e := newEnv(t)
+	d := newDuo(t, e)
+	path := "/api/perfiles/" + strconv.FormatInt(d.anaPerf, 10) + "/foto"
+	first, second := e.foto(t, d.ana, "one"), e.foto(t, d.ana, "two")
+
+	// It sets only the photo: the rest of the profile stays as it was.
+	e.mustStatus(t, e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{"frase": "hola"}), http.StatusOK)
+	r := e.mustStatus(t, e.do(t, d.ana, "PUT", path, map[string]any{"fotoId": first}), http.StatusOK)
+	if !strings.HasPrefix(r.str("foto"), "/api/fotos/"+strconv.FormatInt(first, 10)+"?v=") {
+		t.Fatalf("foto = %q", r.str("foto"))
+	}
+	got := e.mustStatus(t, e.do(t, d.ana, "GET", perfilPath(d.anaPerf), nil), http.StatusOK)
+	if got.str("frase") != "hola" || got.str("foto") != r.str("foto") {
+		t.Fatalf("profile after set: frase %q, foto %q", got.str("frase"), got.str("foto"))
+	}
+
+	// Replacing drops the old photo.
+	r = e.mustStatus(t, e.do(t, d.ana, "PUT", path, map[string]any{"fotoId": second}), http.StatusOK)
+	if !strings.Contains(r.str("foto"), "/"+strconv.FormatInt(second, 10)+"?") || e.fotoExists(first) || !e.fotoExists(second) {
+		t.Fatalf("after replace: foto %q, first exists %v, second exists %v", r.str("foto"), e.fotoExists(first), e.fotoExists(second))
+	}
+
+	// Someone else's photo is refused and nothing changes.
+	if r := e.do(t, d.ana, "PUT", path, map[string]any{"fotoId": e.foto(t, d.bea, "b")}); r.status != http.StatusBadRequest || r.str("error") != "invalid_foto" {
+		t.Errorf("foreign photo = %d %q, want 400 invalid_foto", r.status, r.str("error"))
+	}
+	if !e.fotoExists(second) {
+		t.Fatal("a refused request dropped the current photo")
+	}
+
+	// A perfil the viewer cannot edit is refused.
+	if r := e.do(t, d.bea, "PUT", path, map[string]any{"fotoId": e.foto(t, d.bea, "c")}); r.status != http.StatusForbidden {
+		t.Errorf("member PUT = %d, want 403", r.status)
+	}
+	if r := e.do(t, d.eve, "PUT", path, map[string]any{"fotoId": nil}); r.status != http.StatusNotFound {
+		t.Errorf("stranger PUT = %d, want 404", r.status)
+	}
+	if r := e.do(t, 0, "PUT", path, map[string]any{"fotoId": nil}); r.status != http.StatusUnauthorized {
+		t.Errorf("signed out PUT = %d, want 401", r.status)
+	}
+
+	// null removes it and deletes the file.
+	r = e.mustStatus(t, e.do(t, d.ana, "PUT", path, map[string]any{"fotoId": nil}), http.StatusOK)
+	if r.str("foto") != "" || e.fotoExists(second) {
+		t.Fatalf("after remove: foto %q, second exists %v", r.str("foto"), e.fotoExists(second))
+	}
+}
