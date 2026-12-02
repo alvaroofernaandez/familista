@@ -18,7 +18,7 @@ Skipped on purpose:
 - [x] B5 SQLite DSN `_txlock=immediate` so read-then-write transactions never fail with SQLITE_BUSY.
 - [x] B6 Migration: indexes `perfiles(foto_id)`, `familias(portada_id)`.
 - [x] S1 `/api/auth/email` verifies Turnstile before spending per-email / per-IP limits (no lock-out of a victim).
-- [ ] S2 Metrics record only matched routes and skip 401/404/405/429 (no unbounded `eventos` growth from junk POSTs).
+- [x] S2 Metrics record only matched routes and skip 401/404/405/429 (no unbounded `eventos` growth from junk POSTs).
 - [ ] S3 Live stream (`/directo`) capped per account.
 - [ ] S4 Invitation email: per-recipient limit so the official sender cannot be used to spam one address.
 - [ ] S5 Request log redacts invite codes (`/i/{code}`, `/api/invitaciones/{code}`).

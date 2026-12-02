@@ -152,14 +152,27 @@ func TestAGetIsNotAnEventButA5xxIs(t *testing.T) {
 	}
 }
 
-func TestAnUnmatchedWriteIsNamedUnmatched(t *testing.T) {
+func TestJunkWritesAreNotEvents(t *testing.T) {
 	d := openDB(t)
 	rec := newRecorder(t, d, metricas.Config{Account: account(1)})
-	do(rec.Middleware(apiMux()), "POST", "/api/nope")
+	mux := apiMux()
+	mux.HandleFunc("POST /api/denied", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(401) })
+	mux.HandleFunc("POST /api/missing", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(404) })
+	mux.HandleFunc("POST /api/slow", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(429) })
+	h := rec.Middleware(mux)
+	do(h, "POST", "/api/nope")    // no route: 404
+	do(h, "GET", "/api/familias") // route exists for POST only: 405
+	do(h, "POST", "/api/denied")
+	do(h, "POST", "/api/missing")
+	do(h, "POST", "/api/slow")
 	rec.Sync()
-	got := rows(t, d)
-	if len(got) != 1 || got[0].Evento != "unmatched" || got[0].Estado != 404 {
-		t.Errorf("got %+v", got)
+	if got := rows(t, d); len(got) != 0 {
+		t.Errorf("junk requests recorded %+v", got)
+	}
+	do(h, "POST", "/api/familias")
+	rec.Sync()
+	if got := rows(t, d); len(got) != 1 || got[0].Evento != "POST /api/familias" {
+		t.Errorf("a matched 201 write: %+v", got)
 	}
 }
 

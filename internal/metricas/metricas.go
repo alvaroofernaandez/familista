@@ -132,14 +132,20 @@ func (r *Recorder) Middleware(next http.Handler) http.Handler {
 		defer func() {
 			rw.leaveStream()
 			pattern := req.Pattern
-			if pattern == "" {
+			matched := pattern != ""
+			if !matched {
 				pattern = "unmatched"
 			}
 			elapsed := time.Since(start)
 			if !rw.stream {
 				r.Observe(pattern, elapsed, rw.status)
 			}
-			if !(isWrite && strings.HasPrefix(req.URL.Path, "/api/") || rw.status >= 500) {
+			// Junk (no route, unauthenticated, missing, throttled) must not grow eventos.
+			switch rw.status {
+			case http.StatusUnauthorized, http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusTooManyRequests:
+				return
+			}
+			if !matched || !(isWrite && strings.HasPrefix(req.URL.Path, "/api/") || rw.status >= 500) {
 				return
 			}
 			if !haveAccount && r.account != nil && !isWrite {
