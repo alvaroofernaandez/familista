@@ -1,0 +1,35 @@
+{
+  "title": "Próximamente",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · próximamente", "title": "Prod enseña un «Próximamente» y nadie puede entrar", "lede": "Hasta el lanzamiento, la web pública muestra una página de espera. Preprod sigue solo para quien tiene acceso por Cloudflare.", "note": "Qué cambia: la dirección pública ya no deja entrar ni registrarse."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy prod está abierta antes de tiempo", "items": [
+      {"title": "Cualquiera se registra", "text": "La dirección pública lleva directamente a la pantalla de entrar.", "tone": "warn"},
+      {"title": "Una versión antigua", "text": "Prod sigue en sha-3f2fda8, sin los arreglos de la auditoría.", "tone": "warn"},
+      {"title": "El README se ha quedado corto", "text": "No cuenta el amigo invisible, las sugerencias ni la app instalable.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "La idea", "title": "Un interruptor decide qué ve la web pública", "items": [
+      {"tag": "hoy", "title": "La raíz redirige a /entrar", "text": "Login, registro, invitaciones y la API abiertos a todo el mundo.", "tone": "muted"},
+      {"tag": "con PROXIMAMENTE=true", "title": "Cualquier página muestra «Próximamente»", "text": "Sin API, así que no hay forma de entrar, registrarse ni unirse.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo se hace", "title": "Cinco pasos, de código a prod", "items": [
+      {"title": "Interruptor y modo espera en la app", "text": "Con tests primero: la API no existe y todo lo demás es la página."},
+      {"title": "Página Próximamente", "text": "Con la marca, sin enlaces a la app."},
+      {"title": "Variable en sumi-panel", "text": "Prod la activa; el panel también pasa PRUEBAS, que hoy no llega al contenedor."},
+      {"title": "README y enlace del repo", "text": "Todas las funciones actuales; la web en la descripción de GitHub."},
+      {"title": "Desplegar prod y comprobar", "text": "La dirección pública responde con la página de espera.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Qué se mantiene", "title": "Lo que no se rompe", "items": [
+      {"title": "/health", "text": "Sigue respondiendo para el control de salud."},
+      {"title": "Métricas del panel", "text": "El listener de administración no cambia."},
+      {"title": "Preprod", "text": "Sin el interruptor y detrás de Cloudflare Access."},
+      {"title": "Lanzar es quitar una línea", "text": "Se borra PROXIMAMENTE de prod y se despliega."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Interruptor en la app", "Lanzar luego es solo quitar la variable", "Una regla o Worker en Cloudflare"],
+      ["No montar la API", "Sin rutas no hay login ni registro posible", "Ocultar solo los botones"],
+      ["Página con 200", "Cloudflare no la cambia por su página de error", "Responder 503"]
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Tests del modo espera primero", "lede": "Después la página, el panel, el README y el despliegue en prod."}
+  ]
+}
