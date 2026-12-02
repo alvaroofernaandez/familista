@@ -11,8 +11,6 @@ import Alert from '../components/Alert.astro';
   <Alert id="error" />
   <div class="card" id="loading"><p class="text-muted">Cargando tus familias…</p></div>
   <ul class="fam-grid" id="families" hidden></ul>
-  <h2 class="card__title" id="cartas-title" hidden>Tus cartas</h2>
-  <ul class="list" id="cartas-list" hidden></ul>
   <div class="card" id="empty" hidden>
     <div class="empty">
       <img class="empty__art ill-light" src="/img/sin-familia.svg" alt="" width="320" height="240" />
@@ -26,7 +24,7 @@ import Alert from '../components/Alert.astro';
 
 <script>
   import { api, showAlert } from '../scripts/api';
-  import { avatar, badge, el, message, people, PENDING_INVITE_KEY, type Familia, type Perfil } from '../scripts/familias';
+  import { avatar, badge, el, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
 
   const alert = document.querySelector<HTMLElement>('#error');
 
@@ -97,27 +95,18 @@ import Alert from '../components/Alert.astro';
     return card;
   }
 
-  async function loadCartas() {
-    const r = await api<{ perfiles: Perfil[] }>('GET', '/api/perfiles');
-    if (!r.ok || r.data.perfiles.length === 0) return;
-    const list = document.querySelector<HTMLUListElement>('#cartas-list')!;
-    for (const p of r.data.perfiles) {
-      const link = el('a', 'row-item');
-      link.href = `/carta?perfil=${p.id}`;
-      const body = el('span', 'row-item__body');
-      body.append(el('span', 'row-item__title', p.propio ? 'Mi carta' : `Carta de ${p.nombre}`));
-      body.append(el('span', 'row-item__sub', p.propio ? 'Tus deseos' : 'La gestionas tú'));
-      link.append(avatar(p.nombre, p.id, !p.propio, "", p), body);
-      const item = el('li');
-      item.append(link);
-      list.append(item);
-    }
-    document.querySelector<HTMLElement>('#cartas-title')!.hidden = false;
-    list.hidden = false;
+  /** The last tile of the grid: start another family. */
+  function addCard(): HTMLLIElement {
+    const link = el('a', 'fam-card fam-card--add');
+    link.href = '/familia/nueva';
+    link.innerHTML = '<svg class="icon" width="32" height="32" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>';
+    link.append(el('span', 'fam-card__title', 'Crear otra familia'));
+    const item = el('li');
+    item.append(link);
+    return item;
   }
 
   async function load() {
-    loadCartas();
     const r = await api<{ familias: Familia[] }>('GET', '/api/familias');
     if (r.status === 401) return location.replace('/entrar');
     document.querySelector<HTMLElement>('#loading')!.hidden = true;
@@ -133,5 +122,6 @@ import Alert from '../components/Alert.astro';
       item.append(familyCard(f));
       list.append(item);
     }
+    if (families.length > 0) list.append(addCard());
   }
 </script>
