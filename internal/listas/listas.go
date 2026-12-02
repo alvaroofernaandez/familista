@@ -8,8 +8,11 @@
 package listas
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -42,9 +45,13 @@ type Authenticator func(http.ResponseWriter, *http.Request) (Viewer, bool)
 // Previewer fetches the preview of a link.
 type Previewer func(ctx context.Context, rawURL string) (Preview, error)
 
+// Imager downloads the image of a preview: its bytes and sniffed type.
+type Imager func(ctx context.Context, rawURL string) (Image, error)
+
 // Config configures the service.
 type Config struct {
 	Preview Previewer        // default FetchPreview
+	Image   Imager           // default FetchImage
 	Now     func() time.Time // default time.Now
 	Log     *slog.Logger     // default slog.Default
 	// WillDelete runs before a deseo is deleted; the function it returns runs
@@ -65,6 +72,9 @@ func New(d *db.DB, auth Authenticator, cfg Config) *Service {
 	if cfg.Preview == nil {
 		cfg.Preview = FetchPreview
 	}
+	if cfg.Image == nil {
+		cfg.Image = FetchImage
+	}
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
@@ -81,6 +91,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/perfiles/{perfil}/deseos/orden", s.signedIn(s.handleReorder))
 	mux.HandleFunc("PATCH /api/deseos/{id}", s.signedIn(s.handleUpdate))
 	mux.HandleFunc("DELETE /api/deseos/{id}", s.signedIn(s.handleDelete))
+	mux.HandleFunc("GET /api/deseos/{id}/imagen", s.signedIn(s.handleImage))
 }
 
 func (s *Service) signedIn(h func(http.ResponseWriter, *http.Request, Viewer)) http.HandlerFunc {
@@ -163,11 +174,19 @@ type deseoView struct {
 	Preview     *previewView `json:"preview"`
 }
 
+// imagePath is where a deseo's stored image is served; the remote URL is
+// never exposed.
+func imagePath(id int64) string { return "/api/deseos/" + strconv.FormatInt(id, 10) + "/imagen" }
+
 func scanDeseo(row interface{ Scan(...any) error }) (deseoView, error) {
 	var d deseoView
 	var pv previewView
-	if err := row.Scan(&d.ID, &d.Titulo, &d.Enlace, &d.Nota, &d.PrecioCents, &pv.Titulo, &pv.Imagen, &pv.Sitio); err != nil {
+	var hasImage bool
+	if err := row.Scan(&d.ID, &d.Titulo, &d.Enlace, &d.Nota, &d.PrecioCents, &pv.Titulo, &pv.Sitio, &hasImage); err != nil {
 		return d, err
+	}
+	if hasImage {
+		pv.Imagen = imagePath(d.ID)
 	}
 	if pv != (previewView{}) {
 		d.Preview = &pv
@@ -175,7 +194,8 @@ func scanDeseo(row interface{ Scan(...any) error }) (deseoView, error) {
 	return d, nil
 }
 
-const deseoColumns = `id, titulo, enlace, nota, precio_cents, prev_titulo, prev_imagen, prev_sitio`
+const deseoColumns = `id, titulo, enlace, nota, precio_cents, prev_titulo, prev_sitio,
+  EXISTS (SELECT 1 FROM deseo_imagenes i WHERE i.deseo_id = deseos.id)`
 
 func (s *Service) handleCarta(w http.ResponseWriter, r *http.Request, v Viewer) {
 	id, ok := pathID(w, r, "perfil")
@@ -263,17 +283,41 @@ func validLink(raw string) bool {
 	return err == nil && checkURL(u) == nil
 }
 
-// fetchPreview never fails: a link without a preview is still a link.
-func (s *Service) fetchPreview(ctx context.Context, link string) Preview {
+// fetchPreview never fails: a link without a preview is still a link, and a
+// preview without a usable image still has its title. The image is nil when
+// there is none.
+func (s *Service) fetchPreview(ctx context.Context, link string) (Preview, *Image) {
 	if link == "" {
-		return Preview{}
+		return Preview{}, nil
 	}
 	p, err := s.cfg.Preview(ctx, link)
 	if err != nil {
 		s.cfg.Log.Info("link preview failed", "err", err)
-		return Preview{}
+		return Preview{}, nil
 	}
-	return p
+	remote := p.Image
+	p.Image = "" // the remote URL stays on the server
+	if remote == "" {
+		return p, nil
+	}
+	img, err := s.cfg.Image(ctx, remote)
+	if err != nil {
+		s.cfg.Log.Info("preview image failed", "err", err)
+		return p, nil
+	}
+	return p, &img
+}
+
+// storeImage replaces (or, when img is nil, drops) the image of a deseo.
+func storeImage(ctx context.Context, q querier, id int64, img *Image) error {
+	if _, err := q.ExecContext(ctx, `DELETE FROM deseo_imagenes WHERE deseo_id = ?`, id); err != nil {
+		return err
+	}
+	if img == nil {
+		return nil
+	}
+	_, err := q.ExecContext(ctx, `INSERT INTO deseo_imagenes (deseo_id, tipo, datos) VALUES (?, ?, ?)`, id, img.Type, img.Data)
+	return err
 }
 
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer) {
@@ -295,17 +339,29 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		writeError(w, http.StatusBadRequest, "invalid_deseo")
 		return
 	}
-	pv := s.fetchPreview(ctx, in.Enlace)
+	pv, img := s.fetchPreview(ctx, in.Enlace)
 	now := s.cfg.Now().Unix()
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		s.fail(w, "create deseo", err)
+		return
+	}
+	defer tx.Rollback()
 	var id int64
-	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO deseos (perfil_id, titulo, enlace, nota, precio_cents, posicion, prev_titulo, prev_imagen, prev_sitio, created_at, updated_at)
-		 SELECT ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ?, ? FROM deseos WHERE perfil_id = ?
+	err = tx.QueryRowContext(ctx,
+		`INSERT INTO deseos (perfil_id, titulo, enlace, nota, precio_cents, posicion, prev_titulo, prev_sitio, created_at, updated_at)
+		 SELECT ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ? FROM deseos WHERE perfil_id = ?
 		 HAVING count(*) < ? RETURNING id`,
-		perfil, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, pv.Title, pv.Image, pv.SiteName, now, now, perfil, maxDeseos).Scan(&id)
+		perfil, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, pv.Title, pv.SiteName, now, now, perfil, maxDeseos).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusConflict, "carta_full")
 		return
+	}
+	if err == nil && img != nil {
+		err = storeImage(ctx, tx, id, img)
+	}
+	if err == nil {
+		err = tx.Commit()
 	}
 	if err != nil {
 		s.fail(w, "create deseo", err)
@@ -343,11 +399,8 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 			`UPDATE deseos SET titulo = ?, nota = ?, precio_cents = ?, updated_at = ? WHERE id = ?`,
 			in.Titulo, in.Nota, in.PrecioCents, now, id)
 	} else {
-		pv := s.fetchPreview(ctx, in.Enlace)
-		_, err = s.db.ExecContext(ctx,
-			`UPDATE deseos SET titulo = ?, enlace = ?, nota = ?, precio_cents = ?,
-			   prev_titulo = ?, prev_imagen = ?, prev_sitio = ?, updated_at = ? WHERE id = ?`,
-			in.Titulo, in.Enlace, in.Nota, in.PrecioCents, pv.Title, pv.Image, pv.SiteName, now, id)
+		pv, img := s.fetchPreview(ctx, in.Enlace)
+		err = s.replaceLink(ctx, id, in, pv, img, now)
 	}
 	if err != nil {
 		s.fail(w, "update deseo", err)
@@ -359,6 +412,63 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	writeJSON(w, http.StatusOK, d)
+}
+
+// replaceLink saves a changed link with its preview and image in one
+// transaction, so a deseo never shows the image of its previous link.
+func (s *Service) replaceLink(ctx context.Context, id int64, in deseoInput, pv Preview, img *Image, now int64) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE deseos SET titulo = ?, enlace = ?, nota = ?, precio_cents = ?,
+		   prev_titulo = ?, prev_sitio = ?, updated_at = ? WHERE id = ?`,
+		in.Titulo, in.Enlace, in.Nota, in.PrecioCents, pv.Title, pv.SiteName, now, id); err != nil {
+		return err
+	}
+	if err := storeImage(ctx, tx, id, img); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// handleImage serves the stored image of a deseo to whoever may read its
+// carta. It never fetches anything. Stored bytes are sniffed-type images, but
+// the response is still locked down: nosniff and a sandboxing CSP.
+func (s *Service) handleImage(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	perfil, _, err := deseoOwner(ctx, s.db, id)
+	if err == nil {
+		_, err = cartaOf(ctx, s.db, perfil, v.CuentaID)
+	}
+	if err != nil {
+		s.answer(w, "read image", err)
+		return
+	}
+	var tipo string
+	var data []byte
+	err = s.db.QueryRowContext(ctx, `SELECT tipo, datos FROM deseo_imagenes WHERE deseo_id = ?`, id).Scan(&tipo, &data)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = errNotFound
+	}
+	if err != nil {
+		s.answer(w, "read image", err)
+		return
+	}
+	sum := sha256.Sum256(data)
+	h := w.Header()
+	h.Set("Content-Type", tipo)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	h.Set("Cache-Control", "private, max-age=86400")
+	h.Set("ETag", `"`+hex.EncodeToString(sum[:16])+`"`)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 }
 
 func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request, v Viewer) {

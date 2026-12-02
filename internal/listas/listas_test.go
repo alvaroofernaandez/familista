@@ -24,6 +24,7 @@ type env struct {
 
 	mu      sync.Mutex
 	fetched []string
+	images  []string
 }
 
 func newEnv(t *testing.T) *env {
@@ -48,10 +49,22 @@ func newEnv(t *testing.T) *env {
 		if strings.Contains(raw, "broken") {
 			return listas.Preview{}, errors.New("boom")
 		}
-		return listas.Preview{Title: "Tienda: " + raw, Image: "https://img.test/p.png", SiteName: "Tienda"}, nil
+		return listas.Preview{Title: "Tienda: " + raw, Image: "https://img.test/" + strings.TrimPrefix(raw, "https://tienda.test/"), SiteName: "Tienda"}, nil
+	}
+	image := func(_ context.Context, raw string) (listas.Image, error) {
+		e.mu.Lock()
+		e.images = append(e.images, raw)
+		e.mu.Unlock()
+		switch {
+		case strings.Contains(raw, "noimage"):
+			return listas.Image{}, errors.New("no image")
+		case strings.HasSuffix(raw, "/p/2"):
+			return listas.Image{Data: append(append([]byte{}, testPNG...), '2'), Type: "image/png"}, nil
+		}
+		return listas.Image{Data: testPNG, Type: "image/png"}, nil
 	}
 	mux := http.NewServeMux()
-	listas.New(d, auth, listas.Config{Preview: preview}).Routes(mux)
+	listas.New(d, auth, listas.Config{Preview: preview, Image: image}).Routes(mux)
 	e.h = mux
 	return e
 }
@@ -284,7 +297,7 @@ func TestPreviewStored(t *testing.T) {
 		t.Errorf("fields = %v", d)
 	}
 	pv, _ := d["preview"].(map[string]any)
-	if pv["titulo"] != "Tienda: "+link || pv["imagen"] != "https://img.test/p.png" || pv["sitio"] != "Tienda" {
+	if pv["titulo"] != "Tienda: "+link || pv["imagen"] != imagen(int64(d["id"].(float64))) || pv["sitio"] != "Tienda" {
 		t.Errorf("preview = %v", pv)
 	}
 	id := int64(d["id"].(float64))
@@ -353,5 +366,124 @@ func TestDeletingAccountRemovesItsCartas(t *testing.T) {
 	e.db.QueryRow(`SELECT count(*) FROM deseos`).Scan(&n)
 	if n != 1 {
 		t.Errorf("deseos left = %d, want only Bea's 1", n)
+	}
+}
+
+// --- Images ----------------------------------------------------------------
+
+var testPNG = append([]byte("\x89PNG\r\n\x1a\n"), []byte("tiny")...)
+
+func imagen(id int64) string { return deseo(id) + "/imagen" }
+
+func (e *env) raw(cuenta int64, path string, hdr ...string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest("GET", path, nil)
+	if cuenta != 0 {
+		req.Header.Set(testCuenta, strconv.FormatInt(cuenta, 10))
+	}
+	for i := 0; i+1 < len(hdr); i += 2 {
+		req.Header.Set(hdr[i], hdr[i+1])
+	}
+	w := httptest.NewRecorder()
+	e.h.ServeHTTP(w, req)
+	return w
+}
+
+func TestImageStoredAndServed(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	e.do(t, w.ana, "POST", deseos(w.anaP), map[string]any{"titulo": "Taza", "enlace": "https://tienda.test/p/1"})
+	id := e.firstID(t, w.ana, w.anaP)
+
+	// The carta exposes our own path, never the remote URL.
+	d := e.first(t, w.bea, w.anaP)
+	pv, _ := d["preview"].(map[string]any)
+	if pv["imagen"] != imagen(id) {
+		t.Errorf("imagen = %v, want %s", pv["imagen"], imagen(id))
+	}
+	if strings.Contains(e.raw(w.bea, carta(w.anaP)).Body.String(), "img.test") {
+		t.Error("remote image URL leaked in the carta")
+	}
+
+	// Owner, manager-less family member: both read it with the safe headers.
+	for _, who := range []int64{w.ana, w.bea} {
+		r := e.raw(who, imagen(id))
+		h := r.Header()
+		if r.Code != 200 || h.Get("Content-Type") != "image/png" || r.Body.String() != string(testPNG) {
+			t.Fatalf("serve = %d %q", r.Code, h.Get("Content-Type"))
+		}
+		if h.Get("X-Content-Type-Options") != "nosniff" ||
+			h.Get("Content-Security-Policy") != "default-src 'none'; sandbox" ||
+			h.Get("Cache-Control") != "private, max-age=86400" || h.Get("ETag") == "" {
+			t.Errorf("headers = %v", h)
+		}
+	}
+	etag := e.raw(w.ana, imagen(id)).Header().Get("ETag")
+	if r := e.raw(w.ana, imagen(id), "If-None-Match", etag); r.Code != http.StatusNotModified {
+		t.Errorf("conditional = %d, want 304", r.Code)
+	}
+}
+
+func TestImageVisibility(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	e.do(t, w.ana, "POST", deseos(w.anaP), map[string]any{"titulo": "Taza", "enlace": "https://tienda.test/p/1"})
+	id := e.firstID(t, w.ana, w.anaP)
+	if r := e.raw(w.cai, imagen(id)); r.Code != http.StatusNotFound {
+		t.Errorf("non-member = %d, want 404", r.Code)
+	}
+	if r := e.raw(0, imagen(id)); r.Code != http.StatusUnauthorized {
+		t.Errorf("signed out = %d, want 401", r.Code)
+	}
+	if r := e.raw(w.ana, imagen(id+999)); r.Code != http.StatusNotFound {
+		t.Errorf("unknown = %d, want 404", r.Code)
+	}
+}
+
+func TestImageFailureStillSavesWithoutImage(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	r := e.do(t, w.ana, "POST", deseos(w.anaP), map[string]any{"titulo": "Taza", "enlace": "https://tienda.test/noimage"})
+	if r.status != http.StatusCreated {
+		t.Fatalf("create = %d", r.status)
+	}
+	d := e.first(t, w.ana, w.anaP)
+	pv, _ := d["preview"].(map[string]any)
+	if pv["titulo"] == "" || pv["imagen"] != "" {
+		t.Errorf("preview = %v", pv)
+	}
+	if got := e.raw(w.ana, imagen(int64(d["id"].(float64)))).Code; got != http.StatusNotFound {
+		t.Errorf("no image = %d, want 404", got)
+	}
+}
+
+func TestImageFollowsTheLink(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	e.do(t, w.ana, "POST", deseos(w.anaP), map[string]any{"titulo": "Taza", "enlace": "https://tienda.test/p/1"})
+	id := e.firstID(t, w.ana, w.anaP)
+	e.raw(w.bea, carta(w.anaP))
+	e.raw(w.bea, imagen(id))
+	if len(e.images) != 1 {
+		t.Fatalf("image fetches = %v, want 1 (reads never fetch)", e.images)
+	}
+	// Same link: not refetched. New link: replaced. Link without image: dropped.
+	e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "T2", "enlace": "https://tienda.test/p/1"})
+	e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "T2", "enlace": "https://tienda.test/p/2"})
+	if got := e.raw(w.ana, imagen(id)).Body.String(); got != string(testPNG)+"2" {
+		t.Errorf("after change image = %q", got)
+	}
+	e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "T2", "enlace": "https://tienda.test/noimage"})
+	if got := e.raw(w.ana, imagen(id)).Code; got != http.StatusNotFound {
+		t.Errorf("link without image = %d, want 404", got)
+	}
+	e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "T2", "enlace": "https://tienda.test/p/3"})
+	e.do(t, w.ana, "PATCH", deseo(id), map[string]any{"titulo": "T2", "enlace": ""})
+	if got := e.raw(w.ana, imagen(id)).Code; got != http.StatusNotFound {
+		t.Errorf("cleared link = %d, want 404", got)
+	}
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM deseo_imagenes`).Scan(&n)
+	if n != 0 {
+		t.Errorf("%d stored images remain", n)
 	}
 }

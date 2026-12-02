@@ -48,6 +48,7 @@ const (
 	maxTitleRunes  = 200
 	maxSiteRunes   = 100
 	maxImageLength = 2048
+	maxImageBytes  = 1 << 20
 )
 
 // blockedPrefixes are special-purpose ranges that are not public unicast.
@@ -149,30 +150,43 @@ func checkURL(u *url.URL) error {
 	return nil
 }
 
-func (f *fetcher) fetch(ctx context.Context, rawURL string) (Preview, error) {
+// get performs a vetted GET. The caller closes the body and calls cancel.
+func (f *fetcher) get(ctx context.Context, rawURL, accept string) (resp *http.Response, cancel context.CancelFunc, err error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
-		return Preview{}, fmt.Errorf("%w: %w", ErrInvalidURL, err)
+		return nil, nil, fmt.Errorf("%w: %w", ErrInvalidURL, err)
 	}
 	if err := checkURL(u); err != nil {
-		return Preview{}, err
+		return nil, nil, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, f.timeout)
-	defer cancel()
+	ctx, cancel = context.WithTimeout(ctx, f.timeout)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
-		return Preview{}, fmt.Errorf("%w: %w", ErrInvalidURL, err)
+		cancel()
+		return nil, nil, fmt.Errorf("%w: %w", ErrInvalidURL, err)
 	}
-	req.Header.Set("Accept", "text/html,application/xhtml+xml")
+	req.Header.Set("Accept", accept)
 	req.Header.Set("User-Agent", "FamilistaLinkPreview/1.0")
-	resp, err := f.client.Do(req)
+	resp, err = f.client.Do(req)
+	if err != nil {
+		cancel()
+		return nil, nil, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		resp.Body.Close()
+		cancel()
+		return nil, nil, fmt.Errorf("%w: %d", ErrStatus, resp.StatusCode)
+	}
+	return resp, cancel, nil
+}
+
+func (f *fetcher) fetch(ctx context.Context, rawURL string) (Preview, error) {
+	resp, cancel, err := f.get(ctx, rawURL, "text/html,application/xhtml+xml")
 	if err != nil {
 		return Preview{}, err
 	}
+	defer cancel()
 	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return Preview{}, fmt.Errorf("%w: %d", ErrStatus, resp.StatusCode)
-	}
 	mt, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	if err != nil || (mt != "text/html" && mt != "application/xhtml+xml") {
 		return Preview{}, ErrNotHTML
@@ -279,4 +293,49 @@ func resolveImage(raw string, base *url.URL) string {
 		return ""
 	}
 	return u.String()
+}
+
+// Image is a downloaded preview image; Type is sniffed from Data.
+type Image struct {
+	Data []byte
+	Type string
+}
+
+var (
+	ErrNotImage = errors.New("listas: response is not a supported image")
+	ErrTooLarge = errors.New("listas: image too large")
+)
+
+// FetchImage downloads an image safely.
+func FetchImage(ctx context.Context, rawURL string) (Image, error) {
+	return defaultFetcher.fetchImage(ctx, rawURL)
+}
+
+// imageTypes are the only formats served back, decided by sniffing the bytes.
+var imageTypes = map[string]bool{"image/jpeg": true, "image/png": true, "image/gif": true, "image/webp": true}
+
+// fetchImage downloads at most maxImageBytes and accepts only the formats in
+// imageTypes. The remote Content-Type is ignored: SVG, HTML and anything else
+// that sniffs differently is refused.
+func (f *fetcher) fetchImage(ctx context.Context, rawURL string) (Image, error) {
+	resp, cancel, err := f.get(ctx, rawURL, "image/jpeg,image/png,image/gif,image/webp")
+	if err != nil {
+		return Image{}, err
+	}
+	defer cancel()
+	defer resp.Body.Close()
+	if resp.ContentLength > maxImageBytes {
+		return Image{}, ErrTooLarge
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxImageBytes+1))
+	if err != nil {
+		return Image{}, err
+	}
+	if len(data) > maxImageBytes {
+		return Image{}, ErrTooLarge
+	}
+	if t := http.DetectContentType(data); imageTypes[t] {
+		return Image{Data: data, Type: t}, nil
+	}
+	return Image{}, ErrNotImage
 }

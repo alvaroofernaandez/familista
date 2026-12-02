@@ -248,3 +248,103 @@ func TestTimeout(t *testing.T) {
 		t.Fatalf("got %v, want deadline exceeded", err)
 	}
 }
+
+var (
+	pngBytes  = append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 64)...)
+	gifBytes  = append([]byte("GIF89a"), make([]byte, 64)...)
+	jpegBytes = append([]byte("\xff\xd8\xff\xe0"), make([]byte, 64)...)
+	webpBytes = append([]byte("RIFF\x40\x00\x00\x00WEBPVP8 "), make([]byte, 64)...)
+)
+
+func serveImage(srv *httptest.Server, ctype string, body []byte) {
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", ctype)
+		w.Write(body)
+	})
+}
+
+func TestFetchImageSniffsTheBytes(t *testing.T) {
+	cases := map[string][]byte{"image/png": pngBytes, "image/gif": gifBytes, "image/jpeg": jpegBytes, "image/webp": webpBytes}
+	for want, body := range cases {
+		srv := httptest.NewServer(nil)
+		// The remote Content-Type lies; only the bytes count.
+		serveImage(srv, "text/plain", body)
+		img, err := testFetcher().fetchImage(context.Background(), srv.URL)
+		srv.Close()
+		if err != nil || img.Type != want || len(img.Data) != len(body) {
+			t.Errorf("%s: got type=%q len=%d err=%v", want, img.Type, len(img.Data), err)
+		}
+	}
+}
+
+func TestFetchImageRejectsOtherTypes(t *testing.T) {
+	bodies := map[string]string{
+		"svg":  `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`,
+		"xml":  `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>`,
+		"html": `<html><script>alert(1)</script></html>`,
+		"text": "hello",
+		"pdf":  "%PDF-1.4 ....",
+	}
+	for name, body := range bodies {
+		srv := httptest.NewServer(nil)
+		serveImage(srv, "image/png", []byte(body)) // claims PNG, is not
+		_, err := testFetcher().fetchImage(context.Background(), srv.URL)
+		srv.Close()
+		if !errors.Is(err, ErrNotImage) {
+			t.Errorf("%s: got %v, want ErrNotImage", name, err)
+		}
+	}
+}
+
+func TestFetchImageSizeCap(t *testing.T) {
+	big := append(append([]byte{}, pngBytes...), make([]byte, maxImageBytes)...)
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	serveImage(srv, "image/png", big)
+	if _, err := testFetcher().fetchImage(context.Background(), srv.URL); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("oversize: got %v, want ErrTooLarge", err)
+	}
+	ok := append(append([]byte{}, pngBytes...), make([]byte, maxImageBytes-len(pngBytes))...)
+	serveImage(srv, "image/png", ok)
+	if _, err := testFetcher().fetchImage(context.Background(), srv.URL); err != nil {
+		t.Fatalf("exactly at the cap: %v", err)
+	}
+}
+
+func TestFetchImageStatusAndRedirects(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/loop" {
+			http.Redirect(w, r, "/loop", http.StatusFound)
+			return
+		}
+		http.NotFound(w, r)
+	})
+	if _, err := testFetcher().fetchImage(context.Background(), srv.URL+"/x"); !errors.Is(err, ErrStatus) {
+		t.Errorf("404: got %v, want ErrStatus", err)
+	}
+	if _, err := testFetcher().fetchImage(context.Background(), srv.URL+"/loop"); !errors.Is(err, ErrTooManyRedirect) {
+		t.Errorf("loop: got %v, want ErrTooManyRedirect", err)
+	}
+}
+
+func TestProductionImageFetchBlocksPrivateWithoutConnecting(t *testing.T) {
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Write(pngBytes)
+	}))
+	defer srv.Close()
+	if _, err := FetchImage(context.Background(), srv.URL); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("got %v, want ErrBlocked", err)
+	}
+	if hits != 0 {
+		t.Errorf("server was contacted %d times", hits)
+	}
+	for _, u := range []string{"http://169.254.169.254/latest", "http://[::1]/x", "http://10.0.0.1/x", "http://8.8.8.8:8080/x", "file:///etc/passwd"} {
+		if _, err := FetchImage(context.Background(), u); err == nil {
+			t.Errorf("%s must be refused", u)
+		}
+	}
+}
