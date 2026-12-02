@@ -28,5 +28,5 @@ there is no carta, no wish list and no reservation.
 - [x] AI-3 Polls: add option, vote, change vote, close (admin only), tie rules A5/A6, the date winner written to `ocasiones.fecha`; `listas`/`reservas` return 404 for `amigo`.
 - [x] AI-4 Live hub and `GET …/directo` SSE: subscribe and unsubscribe per occasion, presence, events published after each write commits; a test with `httptest` reading the stream; the write deadline is cleared; the service worker skips it.
 - [x] AI-5 Frontend: the "Amigo invisible" preset creates `tipo: amigo`; the occasion screen for `amigo` shows the room (who is here, both polls with live bars, participants, the admin "Sortear" button) and no cartas; `EventSource` with reconnect.
-- [ ] AI-6 Draw animation and reveal: a name shuffle that slows into the result, reduced-motion fallback (a direct reveal), "Volver a ver" replay, brand tokens and icons only.
+- [x] AI-6 Draw animation and reveal: a name shuffle that slows into the result, reduced-motion fallback (a direct reveal), "Volver a ver" replay, brand tokens and icons only.
 - [ ] AI-7 Verify: two browsers in the same room (vote in one, see it in the other; draw in one, both animate), screenshots at 375 and 1440 in light and dark, `make test`, `make build`.

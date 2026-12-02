@@ -45,6 +45,19 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
       <section class="card" id="room-draw" aria-labelledby="room-draw-title"></section>
     </div>
   </div>
+  <dialog class="dialog reveal" id="reveal" aria-labelledby="reveal-title">
+    <h3 class="dialog__title" id="reveal-title"></h3>
+    <p class="text-muted" id="reveal-who" hidden></p>
+    <div class="reveal__stage">
+      <span class="reveal__photo" id="reveal-photo" aria-hidden="true"></span>
+      <span class="reveal__name" id="reveal-name" aria-hidden="true"></span>
+    </div>
+    <p class="sr-only" id="reveal-live" role="status" aria-live="polite"></p>
+    <div class="dialog__actions">
+      <button class="btn btn--ghost" type="button" id="reveal-skip">Saltar</button>
+      <button class="btn" type="button" id="reveal-next" hidden>Listo</button>
+    </div>
+  </dialog>
   <Confirm />
   <BirthdaySheet />
 </App>
@@ -95,8 +108,10 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
     $('#room').hidden = false;
     document.querySelector('#kind use')!.setAttribute('href', '/icons/sprite.svg#i-sorpresa');
     const { startRoom } = await import('../../scripts/amigo');
+    const { playReveal } = await import('../../scripts/reveal');
     startRoom({
       ocasion,
+      onDraw: (st) => playReveal(st, st.resultados),
       onState: (st) => {
         $('#name').textContent = st.ocasion.nombre;
         $('#topbar-title').textContent = st.ocasion.nombre;

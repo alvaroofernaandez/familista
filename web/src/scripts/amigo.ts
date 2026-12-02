@@ -317,7 +317,7 @@ export function startRoom(hooks: RoomHooks): void {
       }
       const list = el('ul', 'list');
       for (const r of s.resultados) {
-        const li = el('li', 'row-item');
+        const li = el('li', 'row-item amigo-result');
         const body = el('span', 'row-item__body');
         body.append(
           el('span', 'row-item__sub', s.resultados.length > 1 ? `${r.nombre} regala a` : 'Regalas a'),
@@ -367,7 +367,9 @@ export function startRoom(hooks: RoomHooks): void {
     if (at === playedAt) return;
     playedAt = at;
     await refresh(false);
-    if (st) hooks.onDraw?.(st, at);
+    if (!st) return;
+    if (st.resultados.length === 0) announce('Se ha hecho el sorteo.');
+    hooks.onDraw?.(st, at);
   }
 
   // ---- state and stream ----

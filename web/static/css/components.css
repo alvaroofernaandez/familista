@@ -878,3 +878,22 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 .amigo-opt[data-ganadora] .amigo-opt__fill { background: var(--success-border); }
 .amigo-opt[data-lider]:not(:has(input:checked)) .amigo-opt__value::after { content: " · va ganando"; font-weight: var(--weight-regular, 400); color: var(--ink-muted); font-size: var(--fs-small); }
 @media (forced-colors: active) { .amigo-opt { border: 2px solid ButtonText; } .amigo-opt__fill { background: Highlight; } .amigo-opt__bar { border: 1px solid ButtonText; } }
+
+/* ---------- Draw reveal: names shuffle, then the result pops in ---------- */
+
+.reveal { text-align: center; }
+.reveal .dialog__title { justify-content: center; }
+.reveal__stage { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); min-height: 12rem; justify-content: center; padding-block: var(--space-4); }
+.reveal__photo:empty { display: none; }
+.reveal__name {
+  font-family: var(--font-heading); font-size: var(--fs-h1); line-height: 1.1; color: var(--accent-text, var(--accent));
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.reveal__name:not([data-landed]) { opacity: 0.75; }
+.reveal__name[data-landed], .reveal__photo > .avatar { animation: reveal-pop var(--dur-slow) var(--ease-pop) both; }
+@keyframes reveal-pop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .reveal__name[data-landed], .reveal__photo > .avatar { animation: none; } }
+[data-motion="reduce"] .reveal__name[data-landed], [data-motion="reduce"] .reveal__photo > .avatar { animation: none; }
+.amigo-result { flex-wrap: wrap; }
+.amigo-result .row-item__body { flex-basis: 8rem; }
+.amigo-result .btn { margin-inline-start: auto; }
