@@ -34,6 +34,7 @@ import Confirm from '../../components/Confirm.astro';
   </div>
 
   <div class="row row--wrap" id="intro" hidden>
+    <span class="badge badge--highlight" id="intro-occasion" hidden></span>
     <span class="text-small text-muted" id="intro-text">Tu familia podrá ver tu carta.</span>
   </div>
 
@@ -72,7 +73,7 @@ import Confirm from '../../components/Confirm.astro';
 
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
-  import { confirmAction, el, icon, message, badge } from '../../scripts/familias';
+  import { confirmAction, el, icon, message, badge, type Ocasion } from '../../scripts/familias';
   import { showToast } from '../../scripts/toast';
   import { euros, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
 
@@ -121,6 +122,22 @@ import Confirm from '../../components/Confirm.astro';
     only();
     showAlert(alert, '');
     render();
+    if (carta.perfil.editable) showOccasion();
+  }
+
+  // The reference badge names the family's next occasion; the nearest one across the person's families.
+  async function showOccasion() {
+    const fs = await api<{ familias: { id: number }[] }>('GET', '/api/familias');
+    if (!fs.ok) return;
+    const lists = await Promise.all(fs.data.familias.map((f) => api<{ ocasiones: Ocasion[] }>('GET', `/api/familias/${f.id}/ocasiones`)));
+    const next = lists
+      .flatMap((l) => (l.ok ? l.data.ocasiones : []))
+      .filter((o) => !o.pasada)
+      .sort((a, b) => a.dias - b.dias)[0];
+    if (!next) return;
+    const badgeEl = $('#intro-occasion');
+    badgeEl.replaceChildren(icon('corona'), next.nombre);
+    badgeEl.hidden = false;
   }
 
   function setNav() {
