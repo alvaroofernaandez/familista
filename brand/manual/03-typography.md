@@ -1,6 +1,6 @@
 # 03 · Typography
 
-Source of truth: `brand/tokens/tokens.json` (`font.*`, `headings`, `readingFont`, `textSize`). Generated CSS: `src/styles/tokens.css`. Specimen: `brand/typography/type-system.png`. All faces are SIL OFL 1.1; licence texts sit next to the files in `public/fonts/`.
+Source of truth: `brand/tokens/tokens.json` (`font.*`, `headings`, `readingFont`, `textSize`). Generated CSS: `web/static/css/tokens.css`. Specimen: `brand/typography/type-system.png`. All faces are SIL OFL 1.1; licence texts sit next to the files in `web/static/fonts/`.
 
 ## Families
 
@@ -14,7 +14,7 @@ No monospace anywhere in the UI (D7).
 
 ## Self-hosting
 
-- Files live in `public/fonts/` and are declared by `@font-face` in `tokens.css` with `font-display: swap`. No third-party font host.
+- Files live in `web/static/fonts/` and are declared by `@font-face` in `tokens.css` with `font-display: swap`. No third-party font host.
 - Subset (about 515 glyphs for Gluten, 392 Schibsted, 320 Atkinson): Basic Latin, Latin-1, Latin Extended-A/B, Latin Extended Additional, general punctuation (U+2010-203A), `€ № ™ − ≈ ≠ ≤ ≥ ← ↑ → ↓ ● ✓`. All OpenType layout features and variable axes kept, hinting dropped.
 - Built with `hb-subset` (HarfBuzz) and `woff2_compress`, from the upstream TTFs (Gluten master: `brand/fonts/Gluten-Variable.ttf`; the others from `github.com/google/fonts`, `ofl/schibstedgrotesk` and `ofl/atkinsonhyperlegiblenext`).
 - Sizes: Gluten 140 KB, Schibsted 57 + 61 KB, Atkinson 40 + 43 KB. Preload only `SchibstedGrotesk.woff2`; preload `Gluten.woff2` on pages with a display heading.
@@ -72,9 +72,9 @@ Gluten is wide and loud: more than one Gluten heading per view competes with its
 
 `--font-body` becomes Atkinson Hyperlegible Next and body line height 1.65. Headings are unaffected (use `data-headings` for those). h3 and h4 follow the body family.
 
-## Tailwind
+## CSS variables
 
-`font-display` resolves to `--font-heading` (so it respects the headings setting), `font-sans` to `--font-body`. Size utilities: `text-display`, `text-h1`, `text-h2`, `text-h3`, `text-h4`, `text-lead`, `text-body`, `text-small`, `text-xs`.
+Plain custom properties, no framework. Families: `--font-heading` (respects the headings setting) and `--font-body` (respects the reading-font setting). Sizes: `--fs-display`, `--fs-h1` … `--fs-small`.
 
 ## Rules
 

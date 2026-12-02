@@ -126,7 +126,7 @@
         },
         {
           "title": "Un solo origen de verdad",
-          "text": "Los tokens se escriben una vez y generan CSS y Tailwind."
+          "text": "Los tokens se escriben una vez y generan el CSS."
         }
       ]
     },
@@ -212,7 +212,7 @@
         ],
         [
           "Tokens en JSON DTCG",
-          "Un origen para CSS, Tailwind y correos",
+          "Un origen para el CSS y los correos",
           "Valores copiados en cada sitio"
         ],
         [

@@ -1,6 +1,6 @@
 # 02 · Colour
 
-Source of truth: `brand/tokens/tokens.json`. Generated CSS: `src/styles/tokens.css`. Specimen: `brand/colour/colour-system.png`. Every text/background pair below is enforced by `tests/tokens.contrast.test.ts` for every theme × accent × contrast combination (32 combinations plus defaults).
+Source of truth: `brand/tokens/tokens.json`. Generated CSS: `web/static/css/tokens.css`. Specimen: `brand/colour/colour-system.png`. Every text/background pair below is enforced by `brand/tools/tokens/contrast_test.go` for every theme × accent × contrast combination (32 combinations plus defaults).
 
 ## Brand anchors (fixed, from the logo)
 

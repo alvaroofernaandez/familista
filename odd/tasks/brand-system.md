@@ -23,10 +23,10 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 ## Tasks
 
 - [x] T1 Repo bootstrap: `git init`, `.gitignore`, `package.json` (pnpm), commit logo kit v1.
-- [ ] T2 Foundations: purpose, values, personality, voice and tone, Spanish microcopy rules, glossary (carta, deseo, reservar, ocasión, familia), what the brand never says.
-- [ ] T3 Colour: 50–950 scales for Tinta, Corona, Lacre and a warm neutral; semantic colours (success, warning, danger, info); light theme (+ dark if D2); usage ratio; full contrast matrix.
-- [ ] T4 Typography: chosen UI faces (D1), self-hosted woff2 subsets (latin + latin-ext), type scale, line heights, tracking, rules.
-- [ ] T5 Tokens: `brand/tokens/tokens.json` → `src/styles/tokens.css`; spacing, radius, borders, shadows, motion, z-index, breakpoints. RED first: a Vitest test that every text/background token pair declared as text meets WCAG AA.
+- [x] T2 Foundations: purpose, values, personality, voice and tone, Spanish microcopy rules, glossary (carta, deseo, reservar, ocasión, familia), what the brand never says.
+- [x] T3 Colour: 50–950 scales for Tinta, Corona, Lacre and a warm neutral; semantic colours (success, warning, danger, info); light theme (+ dark if D2); usage ratio; full contrast matrix.
+- [x] T4 Typography: chosen UI faces (D1), self-hosted woff2 subsets (latin + latin-ext), type scale, line heights, tracking, rules.
+- [x] T5 Tokens: `brand/tokens/tokens.json` → `src/styles/tokens.css`; spacing, radius, borders, shadows, motion, z-index, breakpoints. RED first: a Vitest test that every text/background token pair declared as text meets WCAG AA.
 - [x] T6 Icons: 24 hand-drawn icons on a 24 px grid, same stroke and wobble rules as the symbol; SVG files + sprite; usage rules.
 - [x] T7 Illustrations and patterns: empty states (no wishes, no family, invite expired, 404, offline), seasonal pattern tile, stickers.
 - [ ] T8 Components and screens: buttons, inputs, select, textarea, checkbox, cards, wish item, reservation states (holder vs family), avatars (account and managed profile), badges, toasts, dialogs, navigation, link preview card, empty states; screens: sign-up, create family, family home, member list, list detail, add wish, invite share, join via invite, settings, suggestions. Published as a Claude artifact.
@@ -60,5 +60,5 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 | D12 | Emails are Go `html/template` + plain-text templates rendered by the app; supersedes D4 (react-email) | Decided 2026-12-02 |
 | D13 | Tokens compile to plain CSS custom properties (no Tailwind, no `@theme` blocks); supersedes the Tailwind part of D5. Web assets live in `web/static/` (`css/tokens.css`, `fonts/`) for `embed` | Decided 2026-12-02 |
 
-- [ ] T16 Port T2–T5 tooling to Go: token builder (`brand/tools/cmd/tokens`), contrast and build tests as `go test` with the same 48 pairs and thresholds (RED first by mutating a token), specimens renderer; move `src/styles/tokens.css` → `web/static/css/tokens.css` and `public/fonts/` → `web/static/fonts/`; delete `package.json`, `pnpm-lock.yaml`, `scripts/`, `tests/`, `src/`, `public/`.
+- [x] T16 Port T2–T5 tooling to Go: token builder (`brand/tools/cmd/tokens`), contrast and build tests as `go test` with the same 48 pairs and thresholds (RED first by mutating a token), specimens renderer; move `src/styles/tokens.css` → `web/static/css/tokens.css` and `public/fonts/` → `web/static/fonts/`; delete `package.json`, `pnpm-lock.yaml`, `scripts/`, `tests/`, `src/`, `public/`.
 - T9 now uses Go templates (D12); its RED tests become `go test`.
