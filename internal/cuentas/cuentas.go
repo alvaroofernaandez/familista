@@ -142,11 +142,13 @@ func (s *Service) handleEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := s.now()
-	if !s.limit(w, s.perIP, clientIP(r), now) || !s.limit(w, s.perEmail, addr, now) {
-		return
-	}
+	// The challenge goes first: a failed one must not spend the limits of the
+	// address or IP it names.
 	if !s.verifyTurnstile(r.Context(), in.Turnstile, clientIP(r)) {
 		writeError(w, http.StatusBadRequest, "turnstile_failed")
+		return
+	}
+	if !s.limit(w, s.perIP, clientIP(r), now) || !s.limit(w, s.perEmail, addr, now) {
 		return
 	}
 

@@ -371,6 +371,20 @@ func TestTurnstileIsRequired(t *testing.T) {
 	}
 }
 
+func TestFailedChallengesDoNotSpendTheVictimsLimits(t *testing.T) {
+	e := newEnv(t)
+	for i := 0; i < cuentas.EmailRequestsPerEmail+cuentas.EmailRequestsPerIP; i++ {
+		res := e.do(t, req{method: "POST", path: "/api/auth/email", body: map[string]string{"email": "lucia@ejemplo.es", "turnstile": "fail"}})
+		if res.StatusCode != 400 || errorCode(t, res) != "turnstile_failed" {
+			t.Fatalf("failed challenge %d: %d", i, res.StatusCode)
+		}
+	}
+	res := e.do(t, req{method: "POST", path: "/api/auth/email", body: map[string]string{"email": "lucia@ejemplo.es", "turnstile": "pass"}})
+	if res.StatusCode != 202 {
+		t.Fatalf("the real owner is locked out: %d", res.StatusCode)
+	}
+}
+
 func TestInvalidEmailIsRejected(t *testing.T) {
 	e := newEnv(t)
 	for _, em := range []string{"", "lucia", "Lucía <lucia@ejemplo.es>", "a@b.es\r\nBcc: x@y.es", strings.Repeat("a", 250) + "@b.es"} {
