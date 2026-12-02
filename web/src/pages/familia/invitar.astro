@@ -31,7 +31,10 @@ import Loading from '../../components/Loading.astro';
           <span class="text-small text-muted" id="link-note"></span>
         </span>
       </div>
-      <input type="hidden" id="invite-url" />
+      <div class="field">
+        <label class="field__label" for="invite-url">Tu enlace</label>
+        <input class="input" id="invite-url" type="text" readonly autocomplete="off" spellcheck="false" />
+      </div>
       <button class="btn btn--block" type="button" id="invite-share" hidden>
         <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-compartir"></use></svg>
         Compartir enlace
@@ -89,6 +92,16 @@ import Loading from '../../components/Loading.astro';
   function fail(code: string, status: number) {
     if (status === 401) return location.replace('/entrar');
     if (status === 404) return showMissing();
+    showAlert(alert, message(code), load);
+  }
+
+  // A mutating action failed: a vanished invitation or family refreshes the page.
+  async function actionFail(code: string, status: number) {
+    if (status === 401) return location.replace('/entrar');
+    if (status === 404) {
+      showToast('Eso ya no existe; hemos actualizado la lista.', { kind: 'error' });
+      return load();
+    }
     showAlert(alert, message(code));
   }
 
@@ -125,7 +138,7 @@ import Loading from '../../components/Loading.astro';
     const restore = busy(button, 'Creando…');
     const r = await api<Detalle['invitacion']>('POST', `${base}/invitacion`);
     restore();
-    if (!r.ok) return fail(r.code, r.status);
+    if (!r.ok) return actionFail(r.code, r.status);
     family.invitacion = r.data;
     render();
     toast('Enlace listo para compartir.');
@@ -141,18 +154,20 @@ import Loading from '../../components/Loading.astro';
     const ok = await confirmAction('¿Anular el enlace?', 'Nadie más podrá unirse con él. Puedes crear otro cuando quieras.', 'Anular enlace', 'enlace');
     if (!ok) return;
     const r = await api('DELETE', `${base}/invitacion`);
-    if (!r.ok) return fail(r.code, r.status);
+    if (!r.ok) return actionFail(r.code, r.status);
     family.invitacion = null;
     render();
     toast('Enlace anulado.');
   });
+  const urlInput = $<HTMLInputElement>('#invite-url');
+  urlInput.addEventListener('focus', () => urlInput.select());
   $<HTMLButtonElement>('#invite-copy').addEventListener('click', async () => {
-    const url = $<HTMLInputElement>('#invite-url').value;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(urlInput.value);
       toast('Enlace copiado.');
     } catch {
-      showAlert(alert, 'No hemos podido copiarlo. Prueba a compartirlo con el botón de arriba.');
+      urlInput.focus();
+      showAlert(alert, 'No hemos podido copiarlo. Tienes el enlace seleccionado: cópialo a mano.');
     }
   });
   $<HTMLButtonElement>('#invite-share').addEventListener('click', () => {
@@ -209,7 +224,7 @@ import Loading from '../../components/Loading.astro';
     };
     const wait = res.headers.get('Retry-After');
     if (copy[code]) showAlert(alert, code === 'rate_limited' && wait ? `${copy[code]} (${wait} s)` : copy[code]);
-    else fail(code, res.status);
+    else actionFail(code, res.status);
   });
 
   load();

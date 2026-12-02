@@ -56,7 +56,7 @@ import Loading from '../../components/Loading.astro';
         <label class="field__label" for="rename-input">Nombre de la familia</label>
         <input class="input" id="rename-input" maxlength="60" autocomplete="off" required />
       </div>
-      <button class="btn btn--block" type="submit">Guardar nombre</button>
+      <button class="btn btn--block" type="submit" id="rename-save">Guardar nombre</button>
     </form>
     <button class="btn btn--ghost btn--block" type="button" id="leave">
       <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-salir"></use></svg>
@@ -119,6 +119,16 @@ import Loading from '../../components/Loading.astro';
   function fail(code: string, status: number) {
     if (status === 401) return location.replace('/entrar');
     if (status === 404) return showMissing();
+    showAlert(alert, message(code), load);
+  }
+
+  // A mutating action failed: a person or family that vanished refreshes the list.
+  async function actionFail(code: string, status: number) {
+    if (status === 401) return location.replace('/entrar');
+    if (status === 404) {
+      showToast('Eso ya no existe; hemos actualizado la lista.', { kind: 'error' });
+      return load();
+    }
     showAlert(alert, message(code));
   }
 
@@ -184,7 +194,11 @@ import Loading from '../../components/Loading.astro';
           edit.append(icon('editar'));
           row.append(edit);
         }
-        if (admin || m.tuyo) row.append(iconButton('borrar', `Quitar a ${m.nombre} de la familia`, () => remove(m)));
+        if (admin || m.tuyo) {
+          const del = iconButton('borrar', `Quitar a ${m.nombre} de la familia`, () => remove(m));
+          del.dataset.remove = String(m.perfilId);
+          row.append(del);
+        }
       } else if (admin && !m.yo) {
         row.append(iconButton('ajustes', `Opciones de ${m.nombre}`, () => manage(m)));
       }
@@ -212,7 +226,7 @@ import Loading from '../../components/Loading.astro';
 
   async function setRole(m: Miembro, rol: 'admin' | 'miembro') {
     const r = await api('PATCH', `${base}/miembros/${m.perfilId}`, { rol });
-    if (!r.ok) return fail(r.code, r.status);
+    if (!r.ok) return actionFail(r.code, r.status);
     await load();
     notify(rol === 'admin' ? `${m.nombre} ya administra la familia.` : 'Hecho.');
   }
@@ -221,8 +235,17 @@ import Loading from '../../components/Loading.astro';
     const extra = m.gestionado ? '' : ' También saldrán las personas que gestiona.';
     const ok = await confirmAction(`¿Quitar a ${m.nombre}?`, `Dejará de ver la familia y sus cartas.${extra}`, 'Quitar');
     if (!ok) return;
+    const row = document.querySelector<HTMLButtonElement>(`[data-remove="${m.perfilId}"]`);
+    if (row) {
+      row.disabled = true;
+      row.setAttribute('aria-busy', 'true');
+    }
     const r = await api('DELETE', `${base}/miembros/${m.perfilId}`);
-    if (!r.ok) return fail(r.code, r.status);
+    if (!r.ok) {
+      row?.removeAttribute('aria-busy');
+      if (row) row.disabled = false;
+      return actionFail(r.code, r.status);
+    }
     await load();
     notify(`${m.nombre} ya no está en la familia.`);
   }
@@ -250,7 +273,7 @@ import Loading from '../../components/Loading.astro';
 
   async function addPerfil(p: Perfil) {
     const r = await api('POST', `${base}/perfiles`, { perfilId: p.id });
-    if (!r.ok) return fail(r.code, r.status);
+    if (!r.ok) return actionFail(r.code, r.status);
     await load();
     notify(`${p.nombre} ya está en la familia.`);
   }
@@ -280,11 +303,11 @@ import Loading from '../../components/Loading.astro';
     const created = await api<Perfil>('POST', '/api/perfiles', { nombre });
     if (!created.ok) {
       restore();
-      return fail(created.code, created.status);
+      return actionFail(created.code, created.status);
     }
     const added = await api('POST', `${base}/perfiles`, { perfilId: created.data.id });
     restore();
-    if (!added.ok) return fail(added.code, added.status);
+    if (!added.ok) return actionFail(added.code, added.status);
     managedInput.value = '';
     await load();
     notify(`${nombre} ya está en la familia.`);
@@ -300,7 +323,7 @@ import Loading from '../../components/Loading.astro';
     const restore = busy($<HTMLButtonElement>('#pruebas'), 'Añadiendo…');
     const r = await api('POST', `${base}/pruebas`);
     restore();
-    if (!r.ok) return fail(r.code, r.status);
+    if (!r.ok) return actionFail(r.code, r.status);
     await load();
     notify('Hemos añadido 3 miembros de prueba.');
   });
@@ -316,8 +339,11 @@ import Loading from '../../components/Loading.astro';
   $<HTMLFormElement>('#rename').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nombre = $<HTMLInputElement>('#rename-input').value.trim();
+    const save = $<HTMLButtonElement>('#rename-save');
+    const restore = busy(save, 'Guardando…');
     const r = await api<{ nombre: string }>('PATCH', base, { nombre });
-    if (!r.ok) return fail(r.code, r.status);
+    restore();
+    if (!r.ok) return actionFail(r.code, r.status);
     $('#rename').hidden = true;
     await load();
     notify('Nombre cambiado.');
@@ -336,8 +362,12 @@ import Loading from '../../components/Loading.astro';
       'salir',
     );
     if (!ok) return;
+    const restore = busy($<HTMLButtonElement>('#leave'), 'Saliendo…');
     const r = await api('POST', `${base}/salir`);
-    if (!r.ok) return fail(r.code, r.status);
+    if (!r.ok) {
+      restore();
+      return actionFail(r.code, r.status);
+    }
     location.assign('/inicio');
   });
 

@@ -111,7 +111,7 @@ import Loading from '../components/Loading.astro';
     const r = await api<{ familias: Familia[] }>('GET', '/api/familias');
     if (r.status === 401) return location.replace('/entrar');
     document.querySelector<HTMLElement>('#loading')!.hidden = true;
-    if (!r.ok) return showAlert(alert, message(r.code));
+    if (!r.ok) return showAlert(alert, message(r.code), load);
 
     const list = document.querySelector<HTMLUListElement>('#families')!;
     const families = r.data.familias;
