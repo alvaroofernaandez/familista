@@ -169,6 +169,54 @@
 }
 .select-option[aria-selected="true"] .select-option__check { stroke-dashoffset: 0; }
 
+/* Date: our calendar icon at the end of the field; in Chromium and WebKit the whole field opens the
+   native picker (decision C3 keeps the picker native). Firefox keeps its own icon. */
+.date-wrap { position: relative; }
+.date-wrap > .input { padding-inline-end: var(--space-10); -webkit-appearance: none; appearance: none; text-align: start; }
+.date-wrap > .input::-webkit-date-and-time-value { text-align: start; }
+.date-wrap > .input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+@supports selector(::-webkit-calendar-picker-indicator) {
+  .date-wrap::after {
+    content: ""; position: absolute; inset-inline-end: var(--space-3); top: 50%; width: 22px; height: 22px; margin-top: -11px;
+    background: currentColor; color: var(--ink); pointer-events: none;
+    -webkit-mask: url("../icons/ocasion.svg") center / contain no-repeat;
+            mask: url("../icons/ocasion.svg") center / contain no-repeat;
+    transition: transform var(--dur-base) var(--ease-pop);
+  }
+  .date-wrap:hover::after { transform: rotate(-8deg) scale(1.08); }
+  .date-wrap:has(.input:disabled)::after { color: var(--ink-muted); transform: none; }
+}
+
+/* Number: no spinner arrows; the keyboard (inputmode) and arrow keys do the job. */
+.input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.input[type="number"]::-webkit-inner-spin-button, .input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Range (photo zoom): a drawn track filled up to the thumb through --fill (scripts/crop.ts). */
+.crop__range { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; --fill: 0%; }
+.crop__range::-webkit-slider-runnable-track {
+  height: 10px; border-radius: var(--radius-full); border: var(--border-width-base) solid var(--border-strong);
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--surface-sunken) var(--fill));
+}
+.crop__range::-moz-range-track { height: 6px; border-radius: var(--radius-full); border: var(--border-width-base) solid var(--border-strong); background: var(--surface-sunken); }
+.crop__range::-moz-range-progress { height: 6px; border-radius: var(--radius-full); background: var(--accent); }
+.crop__range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -9px;
+  border-radius: var(--radius-full); border: var(--border-width-thick) solid var(--accent); background: var(--surface); box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-fast) var(--ease-pop);
+}
+.crop__range::-moz-range-thumb {
+  box-sizing: border-box; width: 28px; height: 28px; border-radius: var(--radius-full);
+  border: var(--border-width-thick) solid var(--accent); background: var(--surface); box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-fast) var(--ease-pop);
+}
+.crop__range:hover::-webkit-slider-thumb { transform: scale(1.08); }
+.crop__range:active::-webkit-slider-thumb { transform: scale(1.18); }
+.crop__range:hover::-moz-range-thumb { transform: scale(1.08); }
+.crop__range:active::-moz-range-thumb { transform: scale(1.18); }
+.crop__range:focus-visible { outline: none; }
+.crop__range:focus-visible::-webkit-slider-thumb { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+.crop__range:focus-visible::-moz-range-thumb { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+
 /* Focus ring grows in from a looser, transparent ring (motion tokens collapse it to 1 ms). */
 @keyframes ring-grow { from { outline-offset: 6px; outline-color: transparent; } }
 :is(.input, .select, .textarea, .btn, .check input, .switch input):focus-visible { animation: ring-grow var(--dur-base) var(--ease-out); }
@@ -180,18 +228,29 @@
   width: 24px; height: 24px; position: relative;
   border: var(--input-border-width) solid var(--input-border); border-radius: var(--radius-sm);
   background: var(--input-bg); color: var(--accent-fg);
-  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 .check input[type="radio"] { border-radius: var(--radius-full); }
-.check input:hover { border-color: var(--ink); }
-.check input:checked { background: var(--accent); border-color: var(--accent); }
-.check input[type="checkbox"]:checked::after {
+.check:hover input:not(:disabled) { border-color: var(--ink); }
+.check input:active:not(:disabled) { transform: scale(0.9); }
+.check input:checked, .check:hover input:checked:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+.check input[aria-invalid="true"] { border-color: var(--danger-border); }
+/* The tick draws itself left to right (a stroke reveal); the radio dot pops in. */
+.check input[type="checkbox"]::after {
   content: ""; position: absolute; inset: 2px; background: currentColor;
+  clip-path: inset(0 100% 0 0); transition: clip-path var(--dur-base) var(--ease-out);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.6 6.4 12 13 4.2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.6 6.4 12 13 4.2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.check input[type="radio"]:checked::after { content: ""; position: absolute; inset: 4px; border-radius: var(--radius-full); background: currentColor; }
+.check input[type="checkbox"]:checked::after { clip-path: inset(0 0 0 0); }
+.check input[type="radio"]::after {
+  content: ""; position: absolute; inset: 4px; border-radius: var(--radius-full); background: currentColor;
+  transform: scale(0); transition: transform var(--dur-base) var(--ease-pop);
+}
+.check input[type="radio"]:checked::after { transform: scale(1); }
 .check input:disabled { background: var(--surface-sunken); border-color: var(--border); cursor: not-allowed; }
+.check input:disabled:checked { background: var(--border-strong); border-color: var(--border-strong); color: var(--surface); }
+.check:has(input:disabled) { cursor: not-allowed; }
 .check input:disabled ~ span { color: var(--ink-muted); }
 .check__text { display: flex; flex-direction: column; }
 .check__text small { color: var(--ink-muted); font-size: var(--fs-small); }
@@ -223,20 +282,30 @@
   min-height: calc(var(--tap) - 8px); padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md); font-weight: var(--weight-semibold); font-size: var(--fs-small); line-height: 1.2;
   color: var(--ink); border: var(--border-width-base) solid transparent;
-  transition: background-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 .segmented input:hover + span { background: var(--accent-soft); color: var(--accent-soft-fg); }
-.segmented input:checked + span { background: var(--accent); color: var(--accent-fg); }
+.segmented input:checked + span { background: var(--accent); color: var(--accent-fg); box-shadow: var(--shadow-sm); }
+.segmented input:active + span { transform: scale(0.97); }
+.segmented input:disabled + span { color: var(--ink-muted); background: none; cursor: not-allowed; }
 .segmented input:focus-visible + span { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
 
 /* Accent swatches (settings). */
 .swatches { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .swatch { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); font-size: var(--fs-xs); font-weight: var(--weight-semibold); min-width: var(--tap); cursor: pointer; }
 .swatch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.swatch__dot { width: 40px; height: 40px; border-radius: var(--radius-full); border: var(--border-width-base) solid var(--border-strong); background: var(--swatch); display: grid; place-items: center; color: var(--swatch-fg); }
-.swatch__dot .icon { opacity: 0; width: 20px; height: 20px; }
-.swatch input:checked + .swatch__dot { outline: var(--focus-ring-width) solid var(--ink); outline-offset: 2px; }
-.swatch input:checked + .swatch__dot .icon { opacity: 1; }
+.swatch__dot {
+  width: 40px; height: 40px; border-radius: var(--radius-full); border: var(--border-width-base) solid var(--border-strong); background: var(--swatch); display: grid; place-items: center; color: var(--swatch-fg);
+  outline: var(--focus-ring-width) solid transparent; outline-offset: 7px;
+  transition: transform var(--dur-base) var(--ease-pop), box-shadow var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out), outline-offset var(--dur-base) var(--ease-pop);
+}
+.swatch__dot .icon { opacity: 0; width: 20px; height: 20px; transform: scale(0.4); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-pop); }
+.swatch:hover input:not(:disabled) + .swatch__dot { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.swatch input:active:not(:disabled) + .swatch__dot { transform: scale(0.92); box-shadow: none; }
+.swatch input:checked + .swatch__dot { outline-color: var(--ink); outline-offset: 2px; }
+.swatch input:checked + .swatch__dot .icon { opacity: 1; transform: none; }
+.swatch input:disabled + .swatch__dot { opacity: 0.5; }
+.swatch:has(input:disabled) { cursor: not-allowed; color: var(--ink-muted); }
 .swatch input:focus-visible + .swatch__dot { box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--accent-ring); }
 /* Swatch colours are the accent buttons themselves: they follow theme and contrast. */
 .swatch[data-for="tinta"]   { --swatch: var(--tinta-700); --swatch-fg: var(--arena-50); }
@@ -554,6 +623,8 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
   .select-list { border: 2px solid CanvasText; }
   .select-option.is-active { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .select-option[aria-disabled="true"], .select-combo[aria-disabled="true"] { color: GrayText; }
+  .select-wrap::after, .date-wrap::after { forced-color-adjust: none; background: CanvasText; }
+  .crop__range, .crop__range::-webkit-slider-thumb { -webkit-appearance: auto; appearance: auto; }
 }
 
 @media print { .tabbar, .sidebar, .toast-region, .wallpaper { display: none; } }

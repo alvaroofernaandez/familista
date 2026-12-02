@@ -49,7 +49,11 @@ export async function cropPhoto(file: File, spec: Spec): Promise<Blob | null> {
   let cx = 0.5;
   let cy = 0.5;
   zoomInput.value = '1';
-  const paint = () => draw(ctx, img, spec, zoom, cx, cy);
+  // --fill paints the zoom track up to the thumb (components.css, .crop__range).
+  const paint = () => {
+    zoomInput.style.setProperty('--fill', `${((zoom - Number(zoomInput.min)) / (Number(zoomInput.max) - Number(zoomInput.min))) * 100}%`);
+    draw(ctx, img, spec, zoom, cx, cy);
+  };
   paint();
 
   const move = (dx: number, dy: number) => {

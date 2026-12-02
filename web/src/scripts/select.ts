@@ -7,6 +7,8 @@ import { keyIntent, move, placement, typeahead, type Intent } from '../lib/listb
 
 const SVG = 'http://www.w3.org/2000/svg';
 const TYPEAHEAD_MS = 600;
+/** Bars stuck to the bottom of the viewport that the list must not open under. */
+const BOTTOM_BARS = '.tabbar';
 let uid = 0;
 
 function checkIcon(): SVGSVGElement {
@@ -130,13 +132,29 @@ function enhance(select: HTMLSelectElement) {
       list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
   }
 
+  // The usable band of the viewport: the sticky tab bar (phones) covers its bottom.
+  function band() {
+    let maxY = window.innerHeight;
+    for (const bar of document.querySelectorAll<HTMLElement>(BOTTOM_BARS)) {
+      const b = bar.getBoundingClientRect();
+      if (b.height && b.bottom >= maxY - 1) maxY = Math.min(maxY, b.top);
+    }
+    return { minY: 0, maxY };
+  }
+
   function position() {
-    const r = combo.getBoundingClientRect();
+    const { minY, maxY } = band();
+    let r = combo.getBoundingClientRect();
+    // A field hidden under the tab bar comes into view first, so the list has room to open from it.
+    if (r.bottom > maxY) {
+      window.scrollBy(0, r.bottom - maxY + 8);
+      r = combo.getBoundingClientRect();
+    }
     list.style.maxHeight = '';
     // At most about seven options tall (Hick), whatever the room.
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const wanted = Math.min(list.scrollHeight + 4, rem * 20);
-    const p = placement(r.top, r.bottom, window.innerHeight, wanted);
+    const p = placement(r.top, r.bottom, minY, maxY, wanted);
     wrap!.toggleAttribute('data-above', p.above);
     list.style.maxHeight = `${p.maxHeight}px`;
   }

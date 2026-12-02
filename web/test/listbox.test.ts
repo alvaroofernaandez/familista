@@ -72,10 +72,18 @@ test('typeahead cycles through options when the same letter repeats', () => {
 
 test('placement opens below when it fits and flips above when it does not', () => {
   // Field at 100..144 in a 800 px viewport, list wants 300 px: below.
-  assert.deepEqual(placement(100, 144, 800, 300), { above: false, maxHeight: 300 });
+  assert.deepEqual(placement(100, 144, 0, 800, 300), { above: false, maxHeight: 300 });
   // Field near the bottom: more room above, flip.
-  assert.deepEqual(placement(600, 644, 800, 300), { above: true, maxHeight: 300 });
+  assert.deepEqual(placement(600, 644, 0, 800, 300), { above: true, maxHeight: 300 });
   // Not enough room anywhere: the larger side, capped to the room (8 px margin, 6 px gap).
-  assert.deepEqual(placement(150, 194, 400, 500), { above: false, maxHeight: 192 });
-  assert.deepEqual(placement(250, 294, 400, 500), { above: true, maxHeight: 236 });
+  assert.deepEqual(placement(150, 194, 0, 400, 500), { above: false, maxHeight: 192 });
+  assert.deepEqual(placement(250, 294, 0, 400, 500), { above: true, maxHeight: 236 });
+});
+
+test('placement keeps clear of a bar stuck to the top or bottom of the viewport', () => {
+  // A 100 px tab bar at the bottom (usable area ends at 700): flip above.
+  assert.deepEqual(placement(560, 604, 0, 700, 300), { above: true, maxHeight: 300 });
+  assert.deepEqual(placement(400, 444, 0, 700, 300), { above: true, maxHeight: 300 });
+  // Usable area starts at 250: little room above, stay below.
+  assert.deepEqual(placement(300, 344, 250, 800, 600), { above: false, maxHeight: 442 });
 });

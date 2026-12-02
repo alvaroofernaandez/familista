@@ -85,13 +85,13 @@ export function typeahead(labels: string[], disabled: boolean[], current: number
 }
 
 /**
- * Where the list opens for a field spanning `top`..`bottom` of a viewport `viewport` px tall,
- * when the list wants `wanted` px: below if it fits (or below has the most room), else above,
- * never taller than the room on that side.
+ * Where the list opens for a field spanning `top`..`bottom` when the usable part of the viewport
+ * runs from `minY` to `maxY` (a sticky tab bar shortens it) and the list wants `wanted` px:
+ * below if it fits (or below has the most room), else above, never taller than that side allows.
  */
-export function placement(top: number, bottom: number, viewport: number, wanted: number): { above: boolean; maxHeight: number } {
-  const below = viewport - bottom - MARGIN - GAP;
-  const above = top - MARGIN - GAP;
+export function placement(top: number, bottom: number, minY: number, maxY: number, wanted: number): { above: boolean; maxHeight: number } {
+  const below = maxY - bottom - MARGIN - GAP;
+  const above = top - minY - MARGIN - GAP;
   const flip = wanted > below && above > below;
   return { above: flip, maxHeight: Math.max(0, Math.min(wanted, flip ? above : below)) };
 }

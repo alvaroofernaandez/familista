@@ -26,7 +26,9 @@ import Alert from '../../components/Alert.astro';
       </div>
       <div class="field" id="fecha-field" hidden>
         <label class="field__label" for="fecha">Fecha del cumpleaños</label>
-        <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" aria-describedby="fecha-error" />
+        <div class="date-wrap">
+          <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" aria-describedby="fecha-error" />
+        </div>
         <span class="field__error" id="fecha-error" hidden>Elige una fecha.</span>
       </div>
       <label class="check">
