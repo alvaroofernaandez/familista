@@ -15,6 +15,7 @@ import (
 	"github.com/alvaroofernaandez/familista/internal/db"
 	"github.com/alvaroofernaandez/familista/internal/email"
 	"github.com/alvaroofernaandez/familista/internal/mail"
+	"github.com/alvaroofernaandez/familista/internal/sugerencias"
 	"github.com/alvaroofernaandez/familista/web"
 )
 
@@ -27,6 +28,9 @@ func Run(ctx context.Context, args []string, getenv func(string) string, stdout 
 	}
 	return serve(ctx, cfg, stdout)
 }
+
+// suggestionsInbox is where the team reads the suggestions people send.
+const suggestionsInbox = "hola@alvarofernandez.dev"
 
 func newLogger(cfg Config, w io.Writer) *slog.Logger {
 	if cfg.Dev {
@@ -48,12 +52,17 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	defer database.Close()
 
 	email.AssetsBaseURL = cfg.PublicURL + "/email"
-	accounts := cuentas.New(database, newSender(cfg, stdout), cuentas.Config{
+	sender := newSender(cfg, stdout)
+	accounts := cuentas.New(database, sender, cuentas.Config{
 		PublicURL:        cfg.PublicURL,
 		SecureCookies:    cfg.SecureCookies(),
 		TurnstileSiteKey: cfg.TurnstileSiteKey,
 		TurnstileSecret:  cfg.TurnstileSecretKey,
 		Google:           cuentas.GoogleConfig{ClientID: cfg.GoogleClientID, ClientSecret: cfg.GoogleClientSecret},
+	}, log)
+	suggestions := sugerencias.New(database, sender, sugerencias.Config{Inbox: suggestionsInbox}, func(w http.ResponseWriter, r *http.Request) (sugerencias.Author, bool) {
+		c, ok := accounts.Authenticate(w, r)
+		return sugerencias.Author{ID: c.ID, Email: c.Email, Name: c.Name}, ok
 	}, log)
 
 	ln, err := net.Listen("tcp", cfg.Addr)
@@ -61,7 +70,7 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 	srv := &http.Server{
-		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes),
+		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
