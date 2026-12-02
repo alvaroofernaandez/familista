@@ -1,7 +1,9 @@
-// Package listas is the cartas feature: each perfil has a carta (wish list)
-// of deseos that the members of its families can read.
+// Package listas is the cartas feature: a perfil has one carta (wish list) of
+// deseos per occasion of its families, that the members of that family can
+// read. A group occasion gives every member a carta; a birthday only the
+// person it is about.
 //
-// Privacy: a carta answers 404 to whoever shares no family with its perfil,
+// Privacy: a carta answers 404 to whoever is outside the occasion's family,
 // exactly as if it did not exist. Members of a shared family can read it;
 // only the perfil's cuenta (the owner, or the manager of a managed perfil)
 // can change it, anyone else who can see it gets 403.
@@ -33,8 +35,8 @@ const (
 	maxOcasion = 40
 	maxLink    = 2048
 	maxJSON    = 8 << 10
-	// maxDeseos bounds one carta.
-	maxDeseos = 200
+	// maxDeseos bounds one carta (one perfil in one occasion).
+	maxDeseos = 30
 )
 
 // Viewer is the signed-in account, as the composition root resolves it.
@@ -87,9 +89,13 @@ func New(d *db.DB, auth Authenticator, cfg Config) *Service {
 
 // Routes registers the cartas API on mux.
 func (s *Service) Routes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/perfiles/{perfil}/carta", s.signedIn(s.handleCarta))
-	mux.HandleFunc("POST /api/perfiles/{perfil}/deseos", s.signedIn(s.handleCreate))
-	mux.HandleFunc("PUT /api/perfiles/{perfil}/deseos/orden", s.signedIn(s.handleReorder))
+	mux.HandleFunc("GET /api/ocasiones/{ocasion}/perfiles/{perfil}/carta", s.signedIn(s.scoped(s.handleCarta)))
+	mux.HandleFunc("POST /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos", s.signedIn(s.scoped(s.handleCreate)))
+	mux.HandleFunc("PUT /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos/orden", s.signedIn(s.scoped(s.handleReorder)))
+	// Legacy: removed in O-6 with its frontend callers.
+	mux.HandleFunc("GET /api/perfiles/{perfil}/carta", s.signedIn(s.legacy(s.handleCarta)))
+	mux.HandleFunc("POST /api/perfiles/{perfil}/deseos", s.signedIn(s.legacy(s.handleCreate)))
+	mux.HandleFunc("PUT /api/perfiles/{perfil}/deseos/orden", s.signedIn(s.legacy(s.handleReorder)))
 	mux.HandleFunc("PATCH /api/deseos/{id}", s.signedIn(s.handleUpdate))
 	mux.HandleFunc("DELETE /api/deseos/{id}", s.signedIn(s.handleDelete))
 	mux.HandleFunc("GET /api/deseos/{id}/imagen", s.signedIn(s.handleImage))
@@ -117,28 +123,37 @@ type querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// carta is what a viewer may do with a perfil's carta.
+// carta is what a viewer may do with one perfil's carta in one occasion.
 type carta struct {
-	PerfilID int64
-	Nombre   string
-	Foto     string // URL of the avatar photo, "" when none
-	Color    string // avatar colour, "" when none
-	Editable bool
+	OcasionID     int64
+	OcasionNombre string
+	OcasionTipo   string
+	PerfilID      int64
+	Nombre        string
+	Foto          string // URL of the avatar photo, "" when none
+	Color         string // avatar colour, "" when none
+	Editable      bool
 }
 
-// cartaOf resolves a perfil for a viewer: errNotFound unless the viewer owns
-// or manages it, or shares a family with it.
-func cartaOf(ctx context.Context, q querier, perfilID, cuentaID int64) (carta, error) {
-	c := carta{PerfilID: perfilID}
+// cartaOf resolves a carta for a viewer. A carta exists when the perfil is a
+// member of the occasion's family and, for a birthday, is the person it is
+// about. errNotFound unless it exists and the viewer owns or manages the
+// perfil or is a member of that family (so an outsider cannot tell a missing
+// occasion from a private one). Reads occasions by SQL: feature packages do
+// not import each other.
+func cartaOf(ctx context.Context, q querier, ocasionID, perfilID, cuentaID int64) (carta, error) {
+	c := carta{OcasionID: ocasionID, PerfilID: perfilID}
 	var owner int64
 	var shared bool
 	err := q.QueryRowContext(ctx,
-		`SELECT p.nombre, p.cuenta_id,
+		`SELECT o.nombre, o.tipo, p.nombre, p.cuenta_id,
 		   coalesce((SELECT '/api/fotos/' || f.id || '?v=' || substr(f.sha256, 1, 16) FROM fotos f WHERE f.id = p.foto_id), ''), p.color, EXISTS (
-		   SELECT 1 FROM miembros t JOIN miembros m ON m.familia_id = t.familia_id
-		   JOIN perfiles me ON me.id = m.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
-		   WHERE t.perfil_id = p.id)
-		 FROM perfiles p WHERE p.id = ?`, cuentaID, perfilID).Scan(&c.Nombre, &owner, &c.Foto, &c.Color, &shared)
+		   SELECT 1 FROM miembros m JOIN perfiles me ON me.id = m.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
+		   WHERE m.familia_id = o.familia_id)
+		 FROM ocasiones o JOIN miembros t ON t.familia_id = o.familia_id AND t.perfil_id = ?
+		 JOIN perfiles p ON p.id = t.perfil_id
+		 WHERE o.id = ? AND (o.tipo = 'grupo' OR o.perfil_id = p.id)`,
+		cuentaID, perfilID, ocasionID).Scan(&c.OcasionNombre, &c.OcasionTipo, &c.Nombre, &owner, &c.Foto, &c.Color, &shared)
 	if errors.Is(err, sql.ErrNoRows) {
 		return carta{}, errNotFound
 	}
@@ -153,8 +168,8 @@ func cartaOf(ctx context.Context, q querier, perfilID, cuentaID int64) (carta, e
 }
 
 // editableCarta is cartaOf that also requires edit rights.
-func editableCarta(ctx context.Context, q querier, perfilID, cuentaID int64) error {
-	c, err := cartaOf(ctx, q, perfilID, cuentaID)
+func editableCarta(ctx context.Context, q querier, ocasionID, perfilID, cuentaID int64) error {
+	c, err := cartaOf(ctx, q, ocasionID, perfilID, cuentaID)
 	if err == nil && !c.Editable {
 		err = errForbidden
 	}
@@ -203,19 +218,33 @@ func scanDeseo(row interface{ Scan(...any) error }) (deseoView, error) {
 const deseoColumns = `id, titulo, enlace, nota, precio_cents, ilusion, ocasion, prev_titulo, prev_sitio,
   EXISTS (SELECT 1 FROM deseo_imagenes i WHERE i.deseo_id = deseos.id)`
 
-func (s *Service) handleCarta(w http.ResponseWriter, r *http.Request, v Viewer) {
-	id, ok := pathID(w, r, "perfil")
-	if !ok {
-		return
+// cartaHandler serves one carta: the perfil's wishes in one occasion.
+type cartaHandler func(w http.ResponseWriter, r *http.Request, v Viewer, ocasion, perfil int64)
+
+// scoped adapts a cartaHandler to /api/ocasiones/{ocasion}/perfiles/{perfil}/….
+func (s *Service) scoped(h cartaHandler) func(http.ResponseWriter, *http.Request, Viewer) {
+	return func(w http.ResponseWriter, r *http.Request, v Viewer) {
+		oc, ok := pathID(w, r, "ocasion")
+		if !ok {
+			return
+		}
+		perfil, ok := pathID(w, r, "perfil")
+		if !ok {
+			return
+		}
+		h(w, r, v, oc, perfil)
 	}
+}
+
+func (s *Service) handleCarta(w http.ResponseWriter, r *http.Request, v Viewer, ocasion, id int64) {
 	ctx := r.Context()
-	c, err := cartaOf(ctx, s.db, id, v.CuentaID)
+	c, err := cartaOf(ctx, s.db, ocasion, id, v.CuentaID)
 	if err != nil {
 		s.answer(w, "carta", err)
 		return
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+deseoColumns+` FROM deseos WHERE perfil_id = ? ORDER BY posicion, id`, id)
+		`SELECT `+deseoColumns+` FROM deseos WHERE ocasion_id = ? AND perfil_id = ? ORDER BY posicion, id`, ocasion, id)
 	if err != nil {
 		s.fail(w, "list deseos", err)
 		return
@@ -235,8 +264,9 @@ func (s *Service) handleCarta(w http.ResponseWriter, r *http.Request, v Viewer) 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"perfil": map[string]any{"id": c.PerfilID, "nombre": c.Nombre, "editable": c.Editable, "foto": c.Foto, "color": c.Color},
-		"deseos": out,
+		"ocasion": map[string]any{"id": c.OcasionID, "nombre": c.OcasionNombre, "tipo": c.OcasionTipo},
+		"perfil":  map[string]any{"id": c.PerfilID, "nombre": c.Nombre, "editable": c.Editable, "foto": c.Foto, "color": c.Color},
+		"deseos":  out,
 	})
 }
 
@@ -336,13 +366,9 @@ func storeImage(ctx context.Context, q querier, id int64, img *Image) error {
 	return err
 }
 
-func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer) {
-	perfil, ok := pathID(w, r, "perfil")
-	if !ok {
-		return
-	}
+func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer, ocasion, perfil int64) {
 	ctx := r.Context()
-	if err := editableCarta(ctx, s.db, perfil, v.CuentaID); err != nil {
+	if err := editableCarta(ctx, s.db, ocasion, perfil, v.CuentaID); err != nil {
 		s.answer(w, "create deseo", err)
 		return
 	}
@@ -363,17 +389,12 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	defer tx.Rollback()
-	oc, err := legacyOcasion(ctx, tx, perfil, s.cfg.Now())
-	if err != nil {
-		s.answer(w, "create deseo", err)
-		return
-	}
 	var id int64
 	err = tx.QueryRowContext(ctx,
 		`INSERT INTO deseos (perfil_id, ocasion_id, titulo, enlace, nota, precio_cents, ilusion, ocasion, posicion, prev_titulo, prev_sitio, created_at, updated_at)
-		 SELECT ?, ?, ?, ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ? FROM deseos WHERE perfil_id = ?
+		 SELECT ?, ?, ?, ?, ?, ?, ?, ?, coalesce(max(posicion) + 1, 0), ?, ?, ?, ? FROM deseos WHERE ocasion_id = ? AND perfil_id = ?
 		 HAVING count(*) < ? RETURNING id`,
-		perfil, oc, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, in.Ilusion != nil && *in.Ilusion, deref(in.Ocasion), pv.Title, pv.SiteName, now, now, perfil, maxDeseos).Scan(&id)
+		perfil, ocasion, in.Titulo, in.Enlace, in.Nota, in.PrecioCents, in.Ilusion != nil && *in.Ilusion, deref(in.Ocasion), pv.Title, pv.SiteName, now, now, ocasion, perfil, maxDeseos).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusConflict, "carta_full")
 		return
@@ -397,9 +418,9 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	ctx := r.Context()
-	perfil, oldLink, err := deseoOwner(ctx, s.db, id)
+	ocasion, perfil, oldLink, err := deseoOwner(ctx, s.db, id)
 	if err == nil {
-		err = editableCarta(ctx, s.db, perfil, v.CuentaID)
+		err = editableCarta(ctx, s.db, ocasion, perfil, v.CuentaID)
 	}
 	if err != nil {
 		s.answer(w, "update deseo", err)
@@ -466,9 +487,9 @@ func (s *Service) handleImage(w http.ResponseWriter, r *http.Request, v Viewer) 
 		return
 	}
 	ctx := r.Context()
-	perfil, _, err := deseoOwner(ctx, s.db, id)
+	ocasion, perfil, _, err := deseoOwner(ctx, s.db, id)
 	if err == nil {
-		_, err = cartaOf(ctx, s.db, perfil, v.CuentaID)
+		_, err = cartaOf(ctx, s.db, ocasion, perfil, v.CuentaID)
 	}
 	if err != nil {
 		s.answer(w, "read image", err)
@@ -500,9 +521,9 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	ctx := r.Context()
-	perfil, _, err := deseoOwner(ctx, s.db, id)
+	ocasion, perfil, _, err := deseoOwner(ctx, s.db, id)
 	if err == nil {
-		err = editableCarta(ctx, s.db, perfil, v.CuentaID)
+		err = editableCarta(ctx, s.db, ocasion, perfil, v.CuentaID)
 	}
 	if err != nil {
 		s.answer(w, "delete deseo", err)
@@ -520,9 +541,10 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request, v Viewer)
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// deseoOwner returns the perfil a deseo belongs to and its current link.
-func deseoOwner(ctx context.Context, q querier, id int64) (perfil int64, link string, err error) {
-	err = q.QueryRowContext(ctx, `SELECT perfil_id, enlace FROM deseos WHERE id = ?`, id).Scan(&perfil, &link)
+// deseoOwner returns the carta a deseo belongs to (occasion and perfil) and
+// its current link.
+func deseoOwner(ctx context.Context, q querier, id int64) (ocasion, perfil int64, link string, err error) {
+	err = q.QueryRowContext(ctx, `SELECT ocasion_id, perfil_id, enlace FROM deseos WHERE id = ?`, id).Scan(&ocasion, &perfil, &link)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = errNotFound
 	}
@@ -530,13 +552,9 @@ func deseoOwner(ctx context.Context, q querier, id int64) (perfil int64, link st
 }
 
 // handleReorder sets the order of a carta: ids must be exactly its deseos.
-func (s *Service) handleReorder(w http.ResponseWriter, r *http.Request, v Viewer) {
-	perfil, ok := pathID(w, r, "perfil")
-	if !ok {
-		return
-	}
+func (s *Service) handleReorder(w http.ResponseWriter, r *http.Request, v Viewer, ocasion, perfil int64) {
 	ctx := r.Context()
-	if err := editableCarta(ctx, s.db, perfil, v.CuentaID); err != nil {
+	if err := editableCarta(ctx, s.db, ocasion, perfil, v.CuentaID); err != nil {
 		s.answer(w, "reorder", err)
 		return
 	}
@@ -557,7 +575,7 @@ func (s *Service) handleReorder(w http.ResponseWriter, r *http.Request, v Viewer
 		s.fail(w, "reorder", err)
 		return
 	}
-	have, err := deseoIDs(ctx, tx, perfil)
+	have, err := deseoIDs(ctx, tx, ocasion, perfil)
 	if err != nil {
 		s.fail(w, "reorder", err)
 		return
@@ -567,7 +585,7 @@ func (s *Service) handleReorder(w http.ResponseWriter, r *http.Request, v Viewer
 		return
 	}
 	for pos, id := range in.IDs {
-		if _, err := tx.ExecContext(ctx, `UPDATE deseos SET posicion = ? WHERE id = ? AND perfil_id = ?`, pos, id, perfil); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE deseos SET posicion = ? WHERE id = ? AND ocasion_id = ? AND perfil_id = ?`, pos, id, ocasion, perfil); err != nil {
 			s.fail(w, "reorder", err)
 			return
 		}
@@ -579,8 +597,8 @@ func (s *Service) handleReorder(w http.ResponseWriter, r *http.Request, v Viewer
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func deseoIDs(ctx context.Context, q querier, perfil int64) (map[int64]bool, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id FROM deseos WHERE perfil_id = ?`, perfil)
+func deseoIDs(ctx context.Context, q querier, ocasion, perfil int64) (map[int64]bool, error) {
+	rows, err := q.QueryContext(ctx, `SELECT id FROM deseos WHERE ocasion_id = ? AND perfil_id = ?`, ocasion, perfil)
 	if err != nil {
 		return nil, err
 	}

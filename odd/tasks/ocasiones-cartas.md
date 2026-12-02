@@ -24,7 +24,7 @@ Reservations belong to one occasion and never carry over to the next.
 ## Tasks
 
 - [x] O-1 Migration 0012 + `ocasiones` `tipo` rules, RED first: seeded deseos and reservas survive the migration and each deseo gets an occasion; `tipo` validation in create and update.
-- [ ] O-2 `listas` scoped by occasion: `cartaOf(ocasion, perfil, cuenta)`, the new routes, a 30-wish cap and the order per occasion. Tests: a birthday only admits the honoree's carta, a group admits every member, and anyone outside the family gets 404.
+- [x] O-2 `listas` scoped by occasion: `cartaOf(ocasion, perfil, cuenta)`, the new routes, a 30-wish cap and the order per occasion. Tests: a birthday only admits the honoree's carta, a group admits every member, and anyone outside the family gets 404.
 - [ ] O-3 `reservas` scoped by occasion: the same wish in two occasions reserves independently, and the owner still never sees reservations.
 - [ ] O-4 Occasion detail endpoint with its cartas (wish counts), copy-from-another-occasion endpoint, `themes.ts` keyed by `tipo`, reminders still skip the honoree.
 - [ ] O-5 Family screen: list of occasions, the next one highlighted with its countdown, and an add form with a "Para todos / Cumpleaños de…" choice; `/familia/ocasiones` redirects.
