@@ -678,3 +678,29 @@ func TestDeletedSoleMemberDeletesTheFamily(t *testing.T) {
 		t.Fatal("family survived its last account")
 	}
 }
+
+func TestMembersCarryTheirWishCount(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+
+	d := e.mustStatus(t, e.do(t, bea, "GET", famPath(id, ""), nil), http.StatusOK)
+	if m := member(t, d, "Ana"); m["deseos"] != float64(0) {
+		t.Fatalf("empty carta count = %v, want 0 (%s)", m["deseos"], d.raw)
+	}
+	ana1 := perfilID(member(t, d, "Ana"))
+	for _, titulo := range []string{"Libro", "Bici"} {
+		if _, err := e.db.Exec(`INSERT INTO deseos (perfil_id, titulo, posicion, created_at, updated_at) VALUES (?, ?, 0, 0, 0)`, ana1, titulo); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d = e.mustStatus(t, e.do(t, bea, "GET", famPath(id, ""), nil), http.StatusOK)
+	if m := member(t, d, "Ana"); m["deseos"] != float64(2) {
+		t.Errorf("Ana count = %v, want 2", m["deseos"])
+	}
+	if m := member(t, d, "Bea"); m["deseos"] != float64(0) {
+		t.Errorf("Bea count = %v, want 0", m["deseos"])
+	}
+}

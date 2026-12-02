@@ -182,8 +182,9 @@ type memberView struct {
 	Rol        string `json:"rol"`
 	Gestionado bool   `json:"gestionado"` // a managed perfil (no account of its own)
 	Gestor     string `json:"gestor,omitempty"`
-	Tuyo       bool   `json:"tuyo"` // the viewer's own perfil or one they manage
-	Yo         bool   `json:"yo"`   // the viewer's own perfil
+	Tuyo       bool   `json:"tuyo"`   // the viewer's own perfil or one they manage
+	Yo         bool   `json:"yo"`     // the viewer's own perfil
+	Deseos     int    `json:"deseos"` // wishes on the carta; says nothing about reservations
 }
 
 type inviteView struct {
@@ -213,7 +214,8 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 		return
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT p.id, p.nombre, m.rol, p.propio, p.cuenta_id, coalesce(g.nombre, '')
+		`SELECT p.id, p.nombre, m.rol, p.propio, p.cuenta_id, coalesce(g.nombre, ''),
+		        (SELECT count(*) FROM deseos d WHERE d.perfil_id = p.id)
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
 		 LEFT JOIN perfiles g ON p.propio = 0 AND g.cuenta_id = p.cuenta_id AND g.propio = 1
 		 WHERE m.familia_id = ? ORDER BY m.joined_at, p.id`, id)
@@ -227,7 +229,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 		var mv memberView
 		var propio bool
 		var cuenta int64
-		if err := rows.Scan(&mv.PerfilID, &mv.Nombre, &mv.Rol, &propio, &cuenta, &mv.Gestor); err != nil {
+		if err := rows.Scan(&mv.PerfilID, &mv.Nombre, &mv.Rol, &propio, &cuenta, &mv.Gestor, &mv.Deseos); err != nil {
 			s.fail(w, "scan member", err)
 			return
 		}
