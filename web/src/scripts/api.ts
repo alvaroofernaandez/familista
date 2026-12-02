@@ -51,18 +51,21 @@ export function showAlert(region: HTMLElement | null, text: string): void {
   if (!region) return;
   region.replaceChildren();
   region.hidden = text === '';
-  if (text) showToast(text, { kind: 'error', region });
+  if (text) {
+    showToast(text, { kind: 'error', region });
+    region.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 /** Marks a button busy with a temporary label; returns a function that restores it. */
 export function busy(button: HTMLButtonElement, label: string): () => void {
-  const before = button.textContent ?? '';
+  const before = Array.from(button.childNodes);
   button.setAttribute('aria-busy', 'true');
   button.disabled = true;
   button.textContent = label;
   return () => {
     button.removeAttribute('aria-busy');
     button.disabled = false;
-    button.textContent = before;
+    button.replaceChildren(...before);
   };
 }
