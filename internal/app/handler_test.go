@@ -213,8 +213,10 @@ func TestAdminRoutesAreNotOnThePublicListener(t *testing.T) {
 // which only works if every middleware wrapper exposes the real writer.
 func TestMiddlewareKeepsStreamingPossible(t *testing.T) {
 	var flushErr, deadlineErr error
+	handled := make(chan struct{}) // closed once the handler is done writing the errors
 	h := app.NewHandler(site(), okPing, nil, func(mux *http.ServeMux) {
 		mux.HandleFunc("GET /api/stream", func(w http.ResponseWriter, r *http.Request) {
+			defer close(handled)
 			rc := http.NewResponseController(w)
 			deadlineErr = rc.SetWriteDeadline(time.Time{})
 			io.WriteString(w, "data\n\n")
@@ -228,6 +230,7 @@ func TestMiddlewareKeepsStreamingPossible(t *testing.T) {
 		t.Fatal(err)
 	}
 	res.Body.Close()
+	<-handled
 	if flushErr != nil {
 		t.Errorf("flush through the middleware: %v", flushErr)
 	}
