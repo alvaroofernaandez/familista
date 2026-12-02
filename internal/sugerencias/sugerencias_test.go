@@ -187,3 +187,70 @@ func TestDeletingTheCuentaDeletesItsSuggestions(t *testing.T) {
 		t.Fatal("suggestion survived its author")
 	}
 }
+
+func (e *env) list(t *testing.T, cuenta string) *httptest.ResponseRecorder {
+	t.Helper()
+	r := httptest.NewRequest("GET", "/api/sugerencias", nil)
+	if cuenta != "" {
+		r.Header.Set("X-Test-Cuenta", cuenta)
+	}
+	rec := httptest.NewRecorder()
+	e.h.ServeHTTP(rec, r)
+	return rec
+}
+
+func TestOwnSuggestionsAreListedNewestFirst(t *testing.T) {
+	e := newEnv(t)
+	e.post(t, "1", "La primera idea de Lucía, vieja.")
+	e.now = e.now.Add(time.Minute)
+	e.post(t, "2", "Una idea de Pablo que Lucía no debe ver.")
+	e.now = e.now.Add(time.Minute)
+	e.post(t, "1", "La segunda idea de Lucía, nueva.")
+	if _, err := e.db.Exec(`UPDATE sugerencias SET estado = 'hecha' WHERE message LIKE '%vieja%'`); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := e.list(t, "1")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	var got []struct {
+		ID     int64  `json:"id"`
+		Texto  string `json:"texto"`
+		Estado string `json:"estado"`
+		Creada string `json:"creada"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("got %d suggestions, want 2: %s", len(got), rec.Body)
+	}
+	if got[0].Texto != "La segunda idea de Lucía, nueva." || got[0].Estado != "recibida" || got[0].Creada != "2026-12-02T10:02:00Z" {
+		t.Errorf("first = %+v", got[0])
+	}
+	if got[1].Texto != "La primera idea de Lucía, vieja." || got[1].Estado != "hecha" || got[1].ID == 0 {
+		t.Errorf("second = %+v", got[1])
+	}
+	if strings.Contains(rec.Body.String(), "Pablo") {
+		t.Errorf("another cuenta's suggestion leaked: %s", rec.Body)
+	}
+	if rec := e.list(t, ""); rec.Code != http.StatusUnauthorized {
+		t.Errorf("signed out = %d, want 401", rec.Code)
+	}
+}
+
+func TestNoSuggestionsListsAsEmptyArray(t *testing.T) {
+	e := newEnv(t)
+	if body := strings.TrimSpace(e.list(t, "1").Body.String()); body != "[]" {
+		t.Errorf("body = %s, want []", body)
+	}
+}
+
+func TestSuggestionEstadoIsConstrained(t *testing.T) {
+	e := newEnv(t)
+	e.post(t, "1", "Una idea con estado válido.")
+	if _, err := e.db.Exec(`UPDATE sugerencias SET estado = 'nope'`); err == nil {
+		t.Fatal("invalid estado accepted")
+	}
+}

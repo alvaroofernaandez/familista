@@ -67,6 +67,49 @@ func New(d *db.DB, sender mail.Sender, cfg Config, auth Authenticator, log *slog
 // Routes registers the suggestions API on mux.
 func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/sugerencias", s.handleCreate)
+	mux.HandleFunc("GET /api/sugerencias", s.handleList)
+}
+
+type sugerenciaView struct {
+	ID     int64  `json:"id"`
+	Texto  string `json:"texto"`
+	Estado string `json:"estado"`
+	Creada string `json:"creada"`
+}
+
+// handleList returns the signed-in cuenta's own suggestions, newest first.
+func (s *Service) handleList(w http.ResponseWriter, r *http.Request) {
+	a, ok := s.auth(w, r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthenticated")
+		return
+	}
+	rows, err := s.db.QueryContext(r.Context(),
+		`SELECT id, message, estado, created_at FROM sugerencias WHERE cuenta_id = ? ORDER BY created_at DESC, id DESC`, a.ID)
+	if err != nil {
+		s.log.Error("list suggestions", "err", err)
+		writeError(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	defer rows.Close()
+	out := []sugerenciaView{}
+	for rows.Next() {
+		var v sugerenciaView
+		var created int64
+		if err := rows.Scan(&v.ID, &v.Texto, &v.Estado, &created); err != nil {
+			s.log.Error("scan suggestion", "err", err)
+			writeError(w, http.StatusInternalServerError, "internal")
+			return
+		}
+		v.Creada = time.Unix(created, 0).UTC().Format(time.RFC3339)
+		out = append(out, v)
+	}
+	if err := rows.Err(); err != nil {
+		s.log.Error("list suggestions", "err", err)
+		writeError(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) {
