@@ -2,6 +2,7 @@
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
+import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Personas · Familista" heading="Personas" wallpaper="familia">
@@ -10,7 +11,7 @@ import Confirm from '../../components/Confirm.astro';
     Invitar
   </a>
 
-  <div class="card" id="loading"><p class="text-muted">Cargando las personas…</p></div>
+  <Loading label="Cargando las personas" />
 
   <div class="card" id="missing" hidden>
     <div class="empty">

@@ -2,10 +2,11 @@
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
+import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Invitar · Familista" heading="Invitar" close="/familia/personas" wallpaper="invitacion">
-  <div class="card" id="loading"><p class="text-muted">Cargando…</p></div>
+  <Loading label="Cargando la invitación" />
 
   <div class="card" id="missing" hidden>
     <div class="empty">

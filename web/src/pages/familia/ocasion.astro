@@ -3,10 +3,11 @@ import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
 import BirthdaySheet from '../../components/BirthdaySheet.astro';
+import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Ocasión · Familista" close="/inicio" wallpaper="ocasiones">
-  <p class="text-muted" id="loading">Cargando la ocasión…</p>
+  <Loading label="Cargando la ocasión" />
 
   <div class="card" id="missing" hidden>
     <div class="empty">

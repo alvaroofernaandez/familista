@@ -3,6 +3,7 @@ import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 import PhotoCrop from '../../components/PhotoCrop.astro';
 import BirthdaySheet from '../../components/BirthdaySheet.astro';
+import Loading from '../../components/Loading.astro';
 
 const colors: [value: string, label: string][] = [
   ['', 'Automático'],
@@ -16,7 +17,7 @@ const colors: [value: string, label: string][] = [
 ---
 
 <App title="Mi perfil · Familista" heading="Mi perfil" close="/inicio" wallpaper="perfil">
-  <p class="text-muted" id="loading">Cargando el perfil…</p>
+  <Loading label="Cargando el perfil" />
 
   <Alert id="error" />
 

@@ -1,10 +1,11 @@
 ---
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
+import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Añadir deseo · Familista" heading="Añadir deseo" close="/inicio" current="familia" wallpaper="carta">
-  <p class="text-muted" id="loading" hidden>Cargando el deseo…</p>
+  <Loading label="Cargando el deseo" hidden />
 
   <form class="card" id="form" novalidate>
     <Alert id="error" />

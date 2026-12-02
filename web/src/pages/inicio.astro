@@ -1,6 +1,7 @@
 ---
 import App from '../layouts/App.astro';
 import Alert from '../components/Alert.astro';
+import Loading from '../components/Loading.astro';
 ---
 
 <App title="Tus familias · Familista" heading="Tus familias">
@@ -9,7 +10,7 @@ import Alert from '../components/Alert.astro';
     Crear familia
   </a>
   <Alert id="error" />
-  <div class="card" id="loading"><p class="text-muted">Cargando tus familias…</p></div>
+  <Loading label="Cargando tus familias" />
   <ul class="fam-grid" id="families" hidden></ul>
   <div class="card" id="empty" hidden>
     <div class="empty">

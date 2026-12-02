@@ -1,0 +1,18 @@
+---
+// The loading placeholder of every screen that fetches before it can draw: a card of shimmering
+// lines (.skeleton, brand/components "Cargando"). Scripts hide it with `#<id>.hidden = true`.
+interface Props {
+  id?: string;
+  /** What is loading, read aloud by screen readers. */
+  label: string;
+  hidden?: boolean;
+}
+const { id = 'loading', label, hidden = false } = Astro.props;
+---
+
+<div class="card loading" id={id} role="status" aria-busy="true" hidden={hidden}>
+  <span class="skeleton skeleton--w60"></span>
+  <span class="skeleton skeleton--w90"></span>
+  <span class="skeleton skeleton--w40"></span>
+  <span class="sr-only">{label}</span>
+</div>

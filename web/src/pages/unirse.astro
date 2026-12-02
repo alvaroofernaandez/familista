@@ -4,6 +4,7 @@
 // title and description below in step with that file's test fixture.
 import Auth from '../layouts/Auth.astro';
 import Alert from '../components/Alert.astro';
+import Loading from '../components/Loading.astro';
 ---
 
 <Auth
@@ -13,7 +14,7 @@ import Alert from '../components/Alert.astro';
   logo={false}
   cardStyle="align-items:center;text-align:center"
 >
-  <p class="text-muted" id="loading">Abriendo la invitación…</p>
+  <Loading label="Abriendo la invitación" />
 
   <div class="stack" id="invite" hidden style="align-items:center;width:100%">
     <span class="avatar avatar--lg" id="inviter" aria-hidden="true"></span>

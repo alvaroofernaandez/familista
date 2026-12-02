@@ -4,10 +4,11 @@ import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
 import PhotoCrop from '../../components/PhotoCrop.astro';
 import BirthdaySheet from '../../components/BirthdaySheet.astro';
+import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Tu familia · Familista" heading="Tu familia" wallpaper="familia">
-  <div class="card" id="loading"><p class="text-muted">Cargando la familia…</p></div>
+  <Loading label="Cargando la familia" />
 
   <div class="card" id="missing" hidden>
     <div class="empty">

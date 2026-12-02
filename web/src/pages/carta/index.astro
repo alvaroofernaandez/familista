@@ -2,6 +2,7 @@
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
+import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Carta · Familista" heading="Carta" close="/inicio" wallpaper="carta">
@@ -9,7 +10,7 @@ import Confirm from '../../components/Confirm.astro';
     <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg> Añadir
   </a>
 
-  <p class="text-muted" id="loading">Cargando la carta…</p>
+  <Loading label="Cargando la carta" />
 
   <Alert id="error" />
 

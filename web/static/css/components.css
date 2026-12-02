@@ -527,6 +527,10 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 }
 .skeleton { display: block; height: 1em; }
 .skeleton--w60 { width: 60%; } .skeleton--w90 { width: 90%; } .skeleton--w40 { width: 40%; }
+/* Whole-screen loading card (components/Loading.astro). */
+.loading { display: flex; flex-direction: column; gap: var(--space-3); }
+.loading[hidden] { display: none; }
+.loading .skeleton { height: 1.1em; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .link-card--error { border-color: var(--warning-border); background: var(--warning-bg); color: var(--warning-fg); }
 .link-card--error .link-card__media { background: var(--surface); color: var(--warning-fg); border-color: var(--warning-border); }
