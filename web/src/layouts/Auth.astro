@@ -1,0 +1,36 @@
+---
+// Narrow centred card for the sign-in screens, with the Familista logo.
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<Base title={title}>
+  <main class="auth">
+    <div class="card stack">
+      <div class="row auth__logo">
+        <img class="ill-light" src="/brand/horizontal.svg" alt="Familista" height="36" />
+        <img class="ill-dark" src="/brand/horizontal-reversed.svg" alt="Familista" height="36" />
+      </div>
+      <slot />
+    </div>
+  </main>
+</Base>
+
+<style>
+  .auth {
+    max-width: 28rem;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-4);
+  }
+  .auth__logo {
+    justify-content: center;
+  }
+  .auth__logo img {
+    height: 36px;
+    width: auto;
+  }
+</style>

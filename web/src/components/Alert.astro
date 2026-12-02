@@ -1,0 +1,14 @@
+---
+// An inline error notice (brand .toast--error), filled by the page script.
+import Icon from './Icon.astro';
+
+interface Props {
+  id: string;
+}
+---
+
+<div class="toast-region toast-region--inline">
+  <div class="toast toast--error" role="alert" id={Astro.props.id} hidden>
+    <Icon name="peligro" /><span class="toast__text"></span>
+  </div>
+</div>

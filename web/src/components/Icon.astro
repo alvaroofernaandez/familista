@@ -1,0 +1,12 @@
+---
+// Inlines one brand icon (copied unchanged from brand/icons/svg) as
+// <svg class="icon" aria-hidden="true">, like the showcase's {{i:name}}.
+interface Props {
+  name: 'peligro' | 'exito' | 'salir' | 'carta';
+}
+const icons = import.meta.glob<string>('../icons/*.svg', { query: '?raw', import: 'default', eager: true });
+const raw = icons[`../icons/${Astro.props.name}.svg`] ?? '';
+const svg = raw.replace(/\swidth="\d+"\sheight="\d+"/, '').replace('<svg ', '<svg class="icon" aria-hidden="true" ');
+---
+
+<Fragment set:html={svg} />

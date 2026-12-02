@@ -1,0 +1,69 @@
+---
+import Auth from '../../layouts/Auth.astro';
+import Alert from '../../components/Alert.astro';
+import Icon from '../../components/Icon.astro';
+---
+
+<Auth title="Revisa tu correo · Familista">
+  <h1 class="title-screen">Revisa tu correo</h1>
+  <p>
+    <Icon name="carta" /> Te hemos enviado un enlace a <strong id="address">tu correo</strong>. Ábrelo y entrarás sin
+    contraseña.
+  </p>
+  <p class="text-muted text-small">Vale durante 15 minutos. Si no lo ves, mira en la carpeta de correo no deseado.</p>
+  <Alert id="error" />
+  <form id="form" class="stack" novalidate>
+    <div class="field">
+      <label class="field__label" for="code">¿Estás en otro dispositivo? Escribe el código del correo</label>
+      <input
+        class="input"
+        id="code"
+        name="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        placeholder="123456"
+        required
+      />
+    </div>
+    <button class="btn btn--block" type="submit" id="submit">Entrar</button>
+  </form>
+  <p class="text-small text-muted" style="text-align:center"><a href="/entrar">Usar otro correo</a></p>
+</Auth>
+
+<script>
+  import { api, busy, message, showAlert, AFTER_SIGN_IN, EMAIL_KEY } from '../../scripts/api';
+
+  const email = sessionStorage.getItem(EMAIL_KEY);
+  if (!email) location.replace('/entrar');
+  document.querySelector<HTMLElement>('#address')!.textContent = email ?? '';
+
+  const form = document.querySelector<HTMLFormElement>('#form')!;
+  const input = document.querySelector<HTMLInputElement>('#code')!;
+  const alert = document.querySelector<HTMLElement>('#error');
+  const submit = document.querySelector<HTMLButtonElement>('#submit')!;
+
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/\D/g, '').slice(0, 6);
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAlert(alert, '');
+    if (!/^\d{6}$/.test(input.value)) {
+      showAlert(alert, 'El código tiene seis cifras. Lo tienes en el correo.');
+      input.focus();
+      return;
+    }
+    const done = busy(submit, 'Entrando…');
+    const r = await api('POST', '/api/auth/code', { email, code: input.value });
+    if (r.ok) {
+      sessionStorage.removeItem(EMAIL_KEY);
+      location.replace(AFTER_SIGN_IN);
+      return;
+    }
+    done();
+    showAlert(alert, message(r.code));
+  });
+</script>

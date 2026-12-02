@@ -26,3 +26,10 @@ const { title, description = 'Listas de deseos en familia, con reservas en secre
     <slot />
   </body>
 </html>
+
+<style is:global>
+  /* Components set display on .btn, .toast…: keep the hidden attribute working. */
+  [hidden] {
+    display: none !important;
+  }
+</style>

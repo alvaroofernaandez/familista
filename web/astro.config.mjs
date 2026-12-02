@@ -23,6 +23,8 @@ export default defineConfig({
   server: { port: 4321 },
   integrations: [keepEmbedPlaceholder],
   vite: {
+    // Never inline scripts: the CSP allows same-origin script files only.
+    build: { assetsInlineLimit: 0 },
     server: {
       proxy: { '/api': go, '/i': go, '/health': go },
     },

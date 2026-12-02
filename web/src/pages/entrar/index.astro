@@ -1,0 +1,117 @@
+---
+import Auth from '../../layouts/Auth.astro';
+import Alert from '../../components/Alert.astro';
+import Icon from '../../components/Icon.astro';
+---
+
+<Auth title="Entrar · Familista">
+  <h1 class="title-screen">Entra en Familista</h1>
+  <p class="text-muted">Te mandamos un enlace a tu correo para entrar, sin contraseña.</p>
+  <Alert id="error" />
+  <form id="form" class="stack" novalidate>
+    <div class="field">
+      <label class="field__label" for="email">Correo</label>
+      <input
+        class="input"
+        id="email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        inputmode="email"
+        placeholder="tu@correo.es"
+        required
+        aria-describedby="email-error"
+      />
+      <span class="field__error" id="email-error" hidden><Icon name="peligro" /> Escribe tu correo para continuar.</span>
+    </div>
+    <div id="turnstile"></div>
+    <button class="btn btn--block" type="submit" id="submit">Enviar enlace</button>
+  </form>
+  <a class="btn btn--secondary btn--block" id="google" href="/api/auth/google/start" hidden>Seguir con Google</a>
+</Auth>
+
+<script>
+  import { api, busy, message, showAlert, AFTER_SIGN_IN, EMAIL_KEY } from '../../scripts/api';
+
+  type Config = { turnstileSiteKey: string; google: boolean };
+  type Turnstile = {
+    render(el: HTMLElement, opts: Record<string, unknown>): string;
+    reset(id?: string): void;
+  };
+  const w = window as unknown as { turnstile?: Turnstile };
+
+  const form = document.querySelector<HTMLFormElement>('#form')!;
+  const input = document.querySelector<HTMLInputElement>('#email')!;
+  const fieldError = document.querySelector<HTMLElement>('#email-error')!;
+  const alert = document.querySelector<HTMLElement>('#error');
+  const submit = document.querySelector<HTMLButtonElement>('#submit')!;
+  const box = document.querySelector<HTMLElement>('#turnstile')!;
+
+  let challenge = '';
+  let widget: string | undefined;
+
+  const failed = new URLSearchParams(location.search).get('error');
+  if (failed) showAlert(alert, message(failed));
+
+  // Already signed in: skip this page.
+  api('GET', '/api/me').then((r) => {
+    if (r.ok) location.replace(AFTER_SIGN_IN);
+  });
+
+  function loadTurnstile(siteKey: string) {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = () => {
+      widget = w.turnstile?.render(box, {
+        sitekey: siteKey,
+        language: 'es',
+        callback: (token: string) => (challenge = token),
+        'expired-callback': () => (challenge = ''),
+        'error-callback': () => {
+          challenge = '';
+        },
+      });
+    };
+    script.onerror = () => showAlert(alert, message('turnstile_failed'));
+    document.head.append(script);
+  }
+
+  api<Config>('GET', '/api/auth/config').then((r) => {
+    if (!r.ok) return showAlert(alert, message(r.code));
+    document.querySelector<HTMLElement>('#google')!.hidden = !r.data.google;
+    loadTurnstile(r.data.turnstileSiteKey);
+  });
+
+  input.addEventListener('input', () => {
+    input.removeAttribute('aria-invalid');
+    fieldError.hidden = true;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAlert(alert, '');
+    const email = input.value.trim();
+    if (!email || !input.checkValidity()) {
+      input.setAttribute('aria-invalid', 'true');
+      fieldError.hidden = false;
+      input.focus();
+      return;
+    }
+    if (!challenge) {
+      showAlert(alert, 'Espera un segundo a que terminemos de comprobar que eres tú.');
+      return;
+    }
+    const done = busy(submit, 'Enviando…');
+    const r = await api('POST', '/api/auth/email', { email, turnstile: challenge });
+    if (r.ok) {
+      sessionStorage.setItem(EMAIL_KEY, email);
+      location.assign('/entrar/correo');
+      return;
+    }
+    done();
+    challenge = '';
+    w.turnstile?.reset(widget);
+    showAlert(alert, message(r.code));
+  });
+</script>

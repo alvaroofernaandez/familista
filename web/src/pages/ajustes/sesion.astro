@@ -1,0 +1,48 @@
+---
+import Auth from '../../layouts/Auth.astro';
+import Alert from '../../components/Alert.astro';
+import Icon from '../../components/Icon.astro';
+---
+
+<Auth title="Tu cuenta · Familista">
+  <h1 class="title-screen">Tu cuenta</h1>
+  <p id="who" hidden>Has entrado como <strong id="address"></strong>.</p>
+  <Alert id="error" />
+  <button class="btn btn--secondary btn--block" type="button" id="signout"><Icon name="salir" /> Cerrar sesión</button>
+  <div class="stack stack--tight">
+    <button class="btn btn--danger btn--block" type="button" id="signout-all">Cerrar sesión en todos tus dispositivos</button>
+    <p class="text-small text-muted">Sales de Familista en el móvil, el ordenador y cualquier otro sitio donde hayas entrado.</p>
+  </div>
+</Auth>
+
+<script>
+  import { api, busy, message, showAlert } from '../../scripts/api';
+
+  type Me = { email: string; name: string };
+  const alert = document.querySelector<HTMLElement>('#error');
+
+  api<Me>('GET', '/api/me').then((r) => {
+    if (r.status === 401) return location.replace('/entrar');
+    if (!r.ok) return showAlert(alert, message(r.code));
+    document.querySelector<HTMLElement>('#address')!.textContent = r.data.email;
+    document.querySelector<HTMLElement>('#who')!.hidden = false;
+  });
+
+  for (const [id, path, label] of [
+    ['#signout', '/api/auth/signout', 'Cerrando…'],
+    ['#signout-all', '/api/auth/signout-all', 'Cerrando en todos…'],
+  ] as const) {
+    const button = document.querySelector<HTMLButtonElement>(id)!;
+    button.addEventListener('click', async () => {
+      showAlert(alert, '');
+      const done = busy(button, label);
+      const r = await api('POST', path);
+      if (r.ok || r.status === 401) {
+        location.replace('/entrar');
+        return;
+      }
+      done();
+      showAlert(alert, message(r.code));
+    });
+  }
+</script>

@@ -1,0 +1,64 @@
+// Small client for the JSON API, shared by the sign-in pages.
+
+/** Where the browser goes once signed in (cuentas.AfterSignInPath). */
+export const AFTER_SIGN_IN = '/ajustes/sesion';
+
+/** Remembers the address between the sign-in and check-email pages. */
+export const EMAIL_KEY = 'familista.email';
+
+export type Result<T> = { ok: true; status: number; data: T } | { ok: false; status: number; code: string };
+
+export async function api<T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Result<T>> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    return { ok: false, status: 0, code: 'offline' };
+  }
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (res.ok) return { ok: true, status: res.status, data: data as T };
+  const code = data && typeof data.error === 'string' ? data.error : 'internal';
+  return { ok: false, status: res.status, code };
+}
+
+// Error codes from the API mapped to copy. Nothing technical reaches the page.
+const messages: Record<string, string> = {
+  invalid_email: 'Revisa el correo: parece que le falta algo.',
+  turnstile_failed: 'No hemos podido comprobar que eres tú. Inténtalo otra vez.',
+  rate_limited: 'Has pedido muchos enlaces seguidos. Espera un rato y vuelve a intentarlo.',
+  mail_failed: 'No hemos podido enviar el correo. Inténtalo de nuevo en un momento.',
+  invalid_code: 'Ese código no vale o ya ha caducado. Revisa el correo o pide un enlace nuevo.',
+  invalid_link: 'Este enlace ya no vale. Pide uno nuevo y entra en un momento.',
+  google: 'No hemos podido entrar con Google. Prueba otra vez o usa tu correo.',
+  offline: 'Parece que no hay conexión. Inténtalo otra vez cuando vuelva.',
+};
+
+export function message(code: string): string {
+  return messages[code] ?? 'Algo no ha ido bien. Inténtalo de nuevo en un momento.';
+}
+
+/** Shows text in an alert element (hidden when text is empty). */
+export function showAlert(el: HTMLElement | null, text: string): void {
+  if (!el) return;
+  const slot = el.querySelector<HTMLElement>('.toast__text');
+  if (slot) slot.textContent = text;
+  el.hidden = text === '';
+}
+
+/** Marks a button busy with a temporary label; returns a function that restores it. */
+export function busy(button: HTMLButtonElement, label: string): () => void {
+  const before = button.textContent ?? '';
+  button.setAttribute('aria-busy', 'true');
+  button.disabled = true;
+  button.textContent = label;
+  return () => {
+    button.removeAttribute('aria-busy');
+    button.disabled = false;
+    button.textContent = before;
+  };
+}
