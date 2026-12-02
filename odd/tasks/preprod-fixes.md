@@ -35,6 +35,13 @@ Each task is one commit; the plan and its deck are the first commit.
   reduced-motion safe) added to the brand components page and used on every
   screen that showed plain loading text (inicio, familia, personas, invitar,
   ocasion, carta, deseo, perfil, unirse).
+- [ ] F6 Form card header: reuse the sugerencias "¿Qué te gustaría?" header (soft
+  yellow round badge with an animated hand-drawn icon, centred title and lede)
+  on /familia/invitar and every sibling single-purpose form card that fits;
+  reduced motion respected; checked at 375 and 1440 px.
+- [ ] F7 Admin resumen labels: optional Spanish `etiqueta` on runtime values,
+  db.tablas and rendimiento.rutas (schema stays 1); golden test first, then
+  docs/admin-api.md and the sample JSON.
 - [ ] F5 Verify: headless browser run, `go vet ./...`, `go test -race -count=1`
   (all but /brand/), `make test`, `make build`.
 
