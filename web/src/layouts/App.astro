@@ -5,7 +5,7 @@
 //
 // API for pages:
 //   props  title        <title> of the page.
-//          heading      topbar title (also id="topbar-title", so a page can set it later). No topbar without it.
+//          heading      topbar title (also id="topbar-title", so a page can set it later). The topbar always shows the Familista logo.
 //          close        href of a "Cerrar" icon button before the title (the reference's close screens, which have no tab bar).
 //          tabbar       show the phone tab bar; defaults to false when `close` is set, true otherwise.
 //          current      active nav entry: 'familia' | 'carta' | 'sugerencias' | 'ajustes' (default from the path).
@@ -41,7 +41,6 @@ const items = [
   { key: 'sugerencias', label: 'Sugerencias', icon: 'sugerencia', href: '/sugerencias' },
   { key: 'ajustes', label: 'Ajustes', icon: 'ajustes', href: '/ajustes' },
 ] as const;
-const hasTopbar = Boolean(heading || close || Astro.slots.has('action'));
 ---
 
 <Base title={title} description={description}>
@@ -63,17 +62,19 @@ const hasTopbar = Boolean(heading || close || Astro.slots.has('action'));
       </a>
     </nav>
     <div class="app-main">
-      {hasTopbar && (
-        <header class="topbar">
-          {close && (
-            <a class="btn btn--ghost btn--icon" href={close} aria-label="Cerrar">
-              <svg class="icon" aria-hidden="true"><use href={icon('cerrar')}></use></svg>
-            </a>
-          )}
-          <span class="topbar__title" id="topbar-title">{heading}</span>
-          <slot name="action" />
-        </header>
-      )}
+      <header class="topbar">
+        <a class="topbar__brand" href="/inicio" aria-label="Familista, inicio">
+          <img class="ill-light" src="/img/horizontal.svg" alt="" width="123" height="32" />
+          <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="" width="123" height="32" />
+        </a>
+        {close && (
+          <a class="btn btn--ghost btn--icon" href={close} aria-label="Cerrar">
+            <svg class="icon" aria-hidden="true"><use href={icon('cerrar')}></use></svg>
+          </a>
+        )}
+        <span class="topbar__title" id="topbar-title">{heading}</span>
+        <slot name="action" />
+      </header>
       <main class="app-content" id="contenido" tabindex="-1">
         <slot />
       </main>
