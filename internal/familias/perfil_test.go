@@ -431,7 +431,7 @@ func TestTallasComeFromTheLists(t *testing.T) {
 	for _, c := range []struct{ field, value string }{
 		{"tallaRopa", "XS"}, {"tallaRopa", "XXXL"}, {"tallaRopa", "2 años"}, {"tallaRopa", "16 años"},
 		{"tallaPantalon", "2 años"}, {"tallaPantalon", "EU 32"}, {"tallaPantalon", "EU 56"},
-		{"tallaCalzado", "EU 16"}, {"tallaCalzado", "EU 36,5"}, {"tallaCalzado", "EU 50"}, {"tallaCalzado", ""},
+		{"tallaCalzado", "EU 16"}, {"tallaCalzado", "EU 36.5"}, {"tallaCalzado", "EU 50"}, {"tallaCalzado", ""},
 	} {
 		r := e.mustStatus(t, e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{c.field: c.value}), http.StatusOK)
 		if r.str(c.field) != c.value {
@@ -441,7 +441,7 @@ func TestTallasComeFromTheLists(t *testing.T) {
 	for _, c := range []struct{ field, value string }{
 		{"tallaRopa", "EU 38"}, {"tallaRopa", "1 años"}, {"tallaRopa", "17 años"}, {"tallaRopa", "xl"},
 		{"tallaPantalon", "M"}, {"tallaPantalon", "EU 31"}, {"tallaPantalon", "EU 57"},
-		{"tallaCalzado", "EU 15"}, {"tallaCalzado", "EU 36,6"}, {"tallaCalzado", "EU 50,5"}, {"tallaCalzado", "EU 36.5"},
+		{"tallaCalzado", "EU 15"}, {"tallaCalzado", "EU 36.6"}, {"tallaCalzado", "EU 50.5"}, {"tallaCalzado", "EU 36,5"},
 	} {
 		if got := e.do(t, d.ana, "PUT", perfilPath(d.anaPerf), map[string]any{c.field: c.value}).status; got != http.StatusBadRequest {
 			t.Errorf("%s %q: status = %d, want 400", c.field, c.value, got)

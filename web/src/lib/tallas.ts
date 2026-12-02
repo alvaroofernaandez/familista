@@ -6,7 +6,7 @@ function eu(from: number, to: number, half: boolean): string[] {
   const out: string[] = [];
   for (let n = from; n <= to; n++) {
     out.push(`EU ${n}`);
-    if (half && n < to) out.push(`EU ${n},5`);
+    if (half && n < to) out.push(`EU ${n}.5`);
   }
   return out;
 }

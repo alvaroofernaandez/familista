@@ -18,7 +18,7 @@ test('trousers: kids then EU 32-56', () => {
 
 test('shoes: EU 16 to EU 50 with half sizes', () => {
   const v = SIZE_LISTS.calzado;
-  assert.deepEqual(v.slice(0, 3), ['EU 16', 'EU 16,5', 'EU 17']);
+  assert.deepEqual(v.slice(0, 3), ['EU 16', 'EU 16.5', 'EU 17']);
   assert.equal(v.at(-1), 'EU 50');
   assert.equal(v.length, 35 + 34);
 });

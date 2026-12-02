@@ -52,7 +52,7 @@ func euSizes(from, to int, half bool) []string {
 	for n := from; n <= to; n++ {
 		out = append(out, "EU "+strconv.Itoa(n))
 		if half && n < to {
-			out = append(out, "EU "+strconv.Itoa(n)+",5")
+			out = append(out, "EU "+strconv.Itoa(n)+".5")
 		}
 	}
 	return out
