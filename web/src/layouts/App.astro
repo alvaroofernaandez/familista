@@ -98,14 +98,10 @@ const items = [
   import { avatar, type Perfil } from '../scripts/familias';
   import '../scripts/select';
 
-  // Familia -> the person's family (/inicio picks when there are none or several);
-  // Mi carta -> their own letter.
+  // Familia stays on /inicio, the list of the person's families; Mi carta -> their own letter.
   const setHref = (key: string, href: string) =>
     document.querySelectorAll<HTMLAnchorElement>(`[data-nav="${key}"]`).forEach((a) => (a.href = href));
 
-  api<{ familias: { id: number }[] }>('GET', '/api/familias').then((r) => {
-    if (r.ok && r.data.familias.length === 1) setHref('familia', `/familia?id=${r.data.familias[0].id}`);
-  });
   api<{ perfiles: Perfil[] }>('GET', '/api/perfiles').then((r) => {
     const own = r.ok ? r.data.perfiles.find((p) => p.propio) : undefined;
     if (!own) return;

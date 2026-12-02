@@ -166,7 +166,15 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
 
     const stack = $<HTMLAnchorElement>('#stack');
     stack.href = `/familia/personas?id=${id}`;
-    stack.replaceChildren(...family.miembros.slice(0, 3).map((m) => avatar(m.nombre, m.perfilId, m.gestionado, 'sm', m)));
+    // The brand bar already shows the person's own avatar, so the stack lists the others.
+    const others = family.miembros.filter((m) => !m.yo);
+    if (others.length) {
+      stack.replaceChildren(...others.slice(0, 3).map((m) => avatar(m.nombre, m.perfilId, m.gestionado, 'sm', m)));
+    } else {
+      // Alone in the family: keep the way into people, invites and occasions as an icon.
+      stack.className = 'btn btn--ghost btn--icon';
+      stack.innerHTML = '<svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-familia"></use></svg>';
+    }
     stack.hidden = false;
 
     renderCover(family.portada, canSetCover(family.rol));
