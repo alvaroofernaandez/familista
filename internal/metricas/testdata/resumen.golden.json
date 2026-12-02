@@ -4,8 +4,14 @@
   "db": {
     "bytes": 0,
     "tablas": {
-      "cuentas": 3,
-      "eventos": 7
+      "cuentas": {
+        "etiqueta": "Cuentas",
+        "filas": 3
+      },
+      "eventos": {
+        "etiqueta": "Eventos registrados",
+        "filas": 7
+      }
     },
     "walBytes": 0
   },
@@ -105,6 +111,7 @@
       },
       {
         "errores": 0,
+        "etiqueta": "Ver una familia",
         "n": 1,
         "p50ms": 5,
         "p95ms": 5,
@@ -115,9 +122,18 @@
   },
   "revision": "abc123",
   "runtime": {
-    "goroutines": 0,
-    "memoriaMB": 0,
-    "streamsAbiertos": 0
+    "goroutines": {
+      "etiqueta": "Tareas en marcha",
+      "valor": 0
+    },
+    "memoriaMB": {
+      "etiqueta": "Memoria en uso (MB)",
+      "valor": 0
+    },
+    "streamsAbiertos": {
+      "etiqueta": "Conexiones en directo abiertas",
+      "valor": 0
+    }
   },
   "schema": 1,
   "series": {

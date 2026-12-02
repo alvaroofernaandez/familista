@@ -163,30 +163,36 @@ type usoOut struct {
 	Ultimo int64  `json:"ultimo"`
 }
 
-type runtimeOut struct {
-	MemoriaMB       float64 `json:"memoriaMB"`
-	Goroutines      int     `json:"goroutines"`
-	StreamsAbiertos int     `json:"streamsAbiertos"`
+// valorOut is one runtime figure with its Spanish label.
+type valorOut struct {
+	Valor    float64 `json:"valor"`
+	Etiqueta string  `json:"etiqueta"`
+}
+
+// tablaOut is the row count of one table with its Spanish label.
+type tablaOut struct {
+	Filas    int64  `json:"filas"`
+	Etiqueta string `json:"etiqueta"`
 }
 
 type dbOut struct {
-	Bytes    int64            `json:"bytes"`
-	WalBytes int64            `json:"walBytes"`
-	Tablas   map[string]int64 `json:"tablas"`
+	Bytes    int64               `json:"bytes"`
+	WalBytes int64               `json:"walBytes"`
+	Tablas   map[string]tablaOut `json:"tablas"`
 }
 
 type resumenOut struct {
-	Schema      int         `json:"schema"`
-	Generado    int64       `json:"generado"`
-	App         string      `json:"app"`
-	Revision    string      `json:"revision"`
-	Arranque    int64       `json:"arranque"`
-	KPIs        []kpi       `json:"kpis"`
-	Series      series      `json:"series"`
-	Uso         []usoOut    `json:"uso"`
-	Rendimiento Rendimiento `json:"rendimiento"`
-	Runtime     runtimeOut  `json:"runtime"`
-	DB          dbOut       `json:"db"`
+	Schema      int                 `json:"schema"`
+	Generado    int64               `json:"generado"`
+	App         string              `json:"app"`
+	Revision    string              `json:"revision"`
+	Arranque    int64               `json:"arranque"`
+	KPIs        []kpi               `json:"kpis"`
+	Series      series              `json:"series"`
+	Uso         []usoOut            `json:"uso"`
+	Rendimiento Rendimiento         `json:"rendimiento"`
+	Runtime     map[string]valorOut `json:"runtime"`
+	DB          dbOut               `json:"db"`
 }
 
 func (a *admin) resumen(w http.ResponseWriter, req *http.Request) {
@@ -219,10 +225,10 @@ func (a *admin) resumen(w http.ResponseWriter, req *http.Request) {
 		Arranque: a.rec.started.Unix(),
 		KPIs:     kpis, Series: ser, Uso: uso,
 		Rendimiento: a.rec.Rendimiento(),
-		Runtime: runtimeOut{
-			MemoriaMB:       float64(int64(float64(ms.Alloc)/1048576*10+0.5)) / 10,
-			Goroutines:      runtime.NumGoroutine(),
-			StreamsAbiertos: a.rec.Streams(),
+		Runtime: map[string]valorOut{
+			"memoriaMB":       {float64(int64(float64(ms.Alloc)/1048576*10+0.5)) / 10, etiquetasRuntime["memoriaMB"]},
+			"goroutines":      {float64(runtime.NumGoroutine()), etiquetasRuntime["goroutines"]},
+			"streamsAbiertos": {float64(a.rec.Streams()), etiquetasRuntime["streamsAbiertos"]},
 		},
 		DB: dbo,
 	})
@@ -343,7 +349,7 @@ func (a *admin) uso(ctx context.Context, now time.Time) ([]usoOut, error) {
 }
 
 func (a *admin) dbStats(ctx context.Context) (dbOut, error) {
-	out := dbOut{Tablas: map[string]int64{}}
+	out := dbOut{Tablas: map[string]tablaOut{}}
 	if a.info.DatabasePath != "" {
 		if st, err := os.Stat(a.info.DatabasePath); err == nil {
 			out.Bytes = st.Size()
@@ -372,7 +378,7 @@ func (a *admin) dbStats(ctx context.Context) (dbOut, error) {
 		if err != nil {
 			return out, err
 		}
-		out.Tablas[n] = c
+		out.Tablas[n] = tablaOut{Filas: c, Etiqueta: etiquetaTabla(n)}
 	}
 	return out, nil
 }

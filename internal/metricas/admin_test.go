@@ -219,10 +219,19 @@ type resumen struct {
 		Total  int
 		Ultimo int64
 	} `json:"uso"`
-	Runtime map[string]float64 `json:"runtime"`
-	DB      struct {
+	Rendimiento struct {
+		Rutas []struct{ Ruta, Etiqueta string }
+	} `json:"rendimiento"`
+	Runtime map[string]struct {
+		Valor    float64
+		Etiqueta string
+	} `json:"runtime"`
+	DB struct {
 		Bytes  int64
-		Tablas map[string]int
+		Tablas map[string]struct {
+			Filas    int
+			Etiqueta string
+		}
 	} `json:"db"`
 }
 
@@ -276,7 +285,7 @@ func TestResumenFiguresComeFromTheTablesAndEvents(t *testing.T) {
 	if u := r.Uso[2]; u.Evento != "GET /api/boom" || u.D30 != 1 {
 		t.Errorf("uso[2] = %+v", u)
 	}
-	if r.DB.Bytes <= 0 || r.DB.Tablas["cuentas"] != 3 || r.DB.Tablas["eventos"] != 7 {
+	if r.DB.Bytes <= 0 || r.DB.Tablas["cuentas"].Filas != 3 || r.DB.Tablas["eventos"].Filas != 7 {
 		t.Errorf("db = %+v", r.DB)
 	}
 	if _, ok := r.DB.Tablas["sqlite_sequence"]; ok {
@@ -286,6 +295,40 @@ func TestResumenFiguresComeFromTheTablesAndEvents(t *testing.T) {
 		if _, ok := r.Runtime[k]; !ok {
 			t.Errorf("runtime lacks %s", k)
 		}
+	}
+}
+
+func TestResumenLabelsRuntimeTablesAndRoutesInSpanish(t *testing.T) {
+	e := newAdmin(t)
+	e.seed(t)
+	e.rec.Observe("GET /api/familias/{id}", 3*time.Millisecond, 200)
+	e.rec.Observe("GET /api/not-labelled", 3*time.Millisecond, 200)
+	r, _ := e.resumen(t)
+	if got := r.Runtime["memoriaMB"].Etiqueta; got != "Memoria en uso (MB)" {
+		t.Errorf("memoriaMB label = %q", got)
+	}
+	for k, v := range r.Runtime {
+		if v.Etiqueta == "" {
+			t.Errorf("runtime %s has no etiqueta", k)
+		}
+	}
+	if got := r.DB.Tablas["cuentas"].Etiqueta; got != "Cuentas" {
+		t.Errorf("cuentas label = %q", got)
+	}
+	for name, v := range r.DB.Tablas {
+		if v.Etiqueta == "" || v.Etiqueta == name {
+			t.Errorf("table %s has no Spanish etiqueta (%q)", name, v.Etiqueta)
+		}
+	}
+	labels := map[string]string{}
+	for _, x := range r.Rendimiento.Rutas {
+		labels[x.Ruta] = x.Etiqueta
+	}
+	if labels["GET /api/familias/{id}"] != "Ver una familia" {
+		t.Errorf("route labels = %v", labels)
+	}
+	if labels["GET /api/not-labelled"] != "" {
+		t.Errorf("an unknown route got a label: %v", labels)
 	}
 }
 
@@ -350,7 +393,7 @@ func normalise(t *testing.T, body []byte) []byte {
 	}
 	rt := m["runtime"].(map[string]any)
 	for k := range rt {
-		rt[k] = 0
+		rt[k].(map[string]any)["valor"] = 0
 	}
 	dbm := m["db"].(map[string]any)
 	dbm["bytes"], dbm["walBytes"] = 0, 0

@@ -58,10 +58,17 @@ authenticated.
   "uso": [{"evento": "POST /api/familias", "d30": 88, "total": 140, "ultimo": 1796212740}],
   "rendimiento": {
     "desde": 1796200000, "peticiones": 5321, "errores5xx": 2,
-    "rutas": [{"ruta": "GET /api/familias/{id}", "n": 900, "p50ms": 3, "p95ms": 12, "p99ms": 40, "errores": 0}]
+    "rutas": [{"ruta": "GET /api/familias/{id}", "etiqueta": "Ver una familia", "n": 900, "p50ms": 3, "p95ms": 12, "p99ms": 40, "errores": 0}]
   },
-  "runtime": {"memoriaMB": 21.4, "goroutines": 14, "streamsAbiertos": 2},
-  "db": {"bytes": 5242880, "walBytes": 32768, "tablas": {"cuentas": 12, "eventos": 4100}}
+  "runtime": {
+    "memoriaMB": {"valor": 21.4, "etiqueta": "Memoria en uso (MB)"},
+    "goroutines": {"valor": 14, "etiqueta": "Tareas en marcha"},
+    "streamsAbiertos": {"valor": 2, "etiqueta": "Conexiones en directo abiertas"}
+  },
+  "db": {"bytes": 5242880, "walBytes": 32768, "tablas": {
+    "cuentas": {"filas": 12, "etiqueta": "Cuentas"},
+    "eventos": {"filas": 4100, "etiqueta": "Eventos registrados"}
+  }}
 }
 ```
 
@@ -88,10 +95,16 @@ Real responses: `admin-api.sample.resumen.json`, `admin-api.sample.eventos.json`
   Percentiles come from a fixed histogram (ms bounds 1, 2, 5, 10, 20, 50, 100,
   250, 500, 1000, 2500, 5000) and report the upper bound of the bucket that
   holds the sample; a slower sample reports 5000. `errores` counts 5xx.
-- `runtime`: all numeric. `memoriaMB` is the Go heap in use, `streamsAbiertos`
-  the open event streams (counted by the metrics middleware).
+- `runtime`: each entry is `{"valor": <number>, "etiqueta": "<Spanish label>"}`.
+  `memoriaMB` is the Go heap in use, `streamsAbiertos` the open event streams
+  (counted by the metrics middleware).
 - `db.bytes` / `walBytes`: file sizes of `DATABASE_PATH` and `-wal`;
-  `tablas` is the row count of every table.
+  `tablas` maps every table to `{"filas": <row count>, "etiqueta": "<Spanish label>"}`.
+- `etiqueta` is optional everywhere it appears (still schema 1: a consumer that
+  ignores it keeps working). It is plain Spanish for the person reading the
+  panel. `rendimiento.rutas[].etiqueta` names what the person is doing ("Ver una
+  familia") and is omitted for a route without a label; the panel humanises
+  those. Labels never change a number.
 
 ## `GET /api/admin/eventos?desde=<id>&limite=<n>`
 

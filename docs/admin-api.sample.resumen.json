@@ -55,7 +55,7 @@
         },
         {
             "id": "ocasiones_cumple",
-            "etiqueta": "Cumplea\u00f1os",
+            "etiqueta": "Cumpleaños",
             "valor": 0,
             "grupo": "Ocasiones"
         },
@@ -73,13 +73,13 @@
         },
         {
             "id": "activos_d7",
-            "etiqueta": "7 d\u00edas",
+            "etiqueta": "7 días",
             "valor": 1,
             "grupo": "Activos"
         },
         {
             "id": "activos_d30",
-            "etiqueta": "30 d\u00edas",
+            "etiqueta": "30 días",
             "valor": 1,
             "grupo": "Activos"
         }
@@ -297,6 +297,7 @@
         "rutas": [
             {
                 "ruta": "POST /api/familias",
+                "etiqueta": "Crear una familia",
                 "n": 3,
                 "p50ms": 1,
                 "p95ms": 1,
@@ -313,6 +314,7 @@
             },
             {
                 "ruta": "GET /api/familias",
+                "etiqueta": "Ver mis familias",
                 "n": 1,
                 "p50ms": 1,
                 "p95ms": 1,
@@ -321,6 +323,7 @@
             },
             {
                 "ruta": "PATCH /api/familias/{id}",
+                "etiqueta": "Cambiar el nombre de la familia",
                 "n": 1,
                 "p50ms": 1,
                 "p95ms": 1,
@@ -329,6 +332,7 @@
             },
             {
                 "ruta": "POST /api/auth/email",
+                "etiqueta": "Pedir el enlace de entrada",
                 "n": 1,
                 "p50ms": 100,
                 "p95ms": 100,
@@ -337,6 +341,7 @@
             },
             {
                 "ruta": "POST /api/auth/link",
+                "etiqueta": "Entrar con el enlace",
                 "n": 1,
                 "p50ms": 2,
                 "p95ms": 2,
@@ -346,41 +351,131 @@
         ]
     },
     "runtime": {
-        "memoriaMB": 1.9,
-        "goroutines": 47,
-        "streamsAbiertos": 0
+        "memoriaMB": {
+            "valor": 1.9,
+            "etiqueta": "Memoria en uso (MB)"
+        },
+        "goroutines": {
+            "valor": 47,
+            "etiqueta": "Tareas en marcha"
+        },
+        "streamsAbiertos": {
+            "valor": 0,
+            "etiqueta": "Conexiones en directo abiertas"
+        }
     },
     "db": {
         "bytes": 4096,
         "walBytes": 650992,
         "tablas": {
-            "amigo_cierres": 0,
-            "amigo_opciones": 0,
-            "amigo_parejas": 0,
-            "amigo_participantes": 0,
-            "amigo_sorteos": 0,
-            "amigo_votos": 0,
-            "cuentas": 1,
-            "deseo_imagenes": 0,
-            "deseo_imagenes_sin_familia": 0,
-            "deseos": 0,
-            "deseos_sin_familia": 0,
-            "eventos": 6,
-            "familias": 2,
-            "fotos": 0,
-            "invitaciones": 0,
-            "login_tokens": 1,
-            "metricas_clave": 1,
-            "miembros": 2,
-            "ocasiones": 0,
-            "perfiles": 1,
-            "preferencias": 0,
-            "recordatorios_enviados": 0,
-            "reservas": 0,
-            "reservas_sin_familia": 0,
-            "schema_migrations": 15,
-            "sesiones": 1,
-            "sugerencias": 0
+            "amigo_cierres": {
+                "filas": 0,
+                "etiqueta": "Amigo invisible: votaciones cerradas"
+            },
+            "amigo_opciones": {
+                "filas": 0,
+                "etiqueta": "Amigo invisible: opciones"
+            },
+            "amigo_parejas": {
+                "filas": 0,
+                "etiqueta": "Amigo invisible: parejas sorteadas"
+            },
+            "amigo_participantes": {
+                "filas": 0,
+                "etiqueta": "Amigo invisible: participantes"
+            },
+            "amigo_sorteos": {
+                "filas": 0,
+                "etiqueta": "Amigo invisible: sorteos"
+            },
+            "amigo_votos": {
+                "filas": 0,
+                "etiqueta": "Amigo invisible: votos"
+            },
+            "cuentas": {
+                "filas": 1,
+                "etiqueta": "Cuentas"
+            },
+            "deseo_imagenes": {
+                "filas": 0,
+                "etiqueta": "Imágenes de deseos"
+            },
+            "deseo_imagenes_sin_familia": {
+                "filas": 0,
+                "etiqueta": "Imágenes de deseos sin familia"
+            },
+            "deseos": {
+                "filas": 0,
+                "etiqueta": "Deseos"
+            },
+            "deseos_sin_familia": {
+                "filas": 0,
+                "etiqueta": "Deseos sin familia"
+            },
+            "eventos": {
+                "filas": 6,
+                "etiqueta": "Eventos registrados"
+            },
+            "familias": {
+                "filas": 2,
+                "etiqueta": "Familias"
+            },
+            "fotos": {
+                "filas": 0,
+                "etiqueta": "Fotos"
+            },
+            "invitaciones": {
+                "filas": 0,
+                "etiqueta": "Invitaciones"
+            },
+            "login_tokens": {
+                "filas": 1,
+                "etiqueta": "Enlaces de entrada"
+            },
+            "metricas_clave": {
+                "filas": 1,
+                "etiqueta": "Clave de las métricas"
+            },
+            "miembros": {
+                "filas": 2,
+                "etiqueta": "Miembros de familias"
+            },
+            "ocasiones": {
+                "filas": 0,
+                "etiqueta": "Ocasiones"
+            },
+            "perfiles": {
+                "filas": 1,
+                "etiqueta": "Personas"
+            },
+            "preferencias": {
+                "filas": 0,
+                "etiqueta": "Preferencias"
+            },
+            "recordatorios_enviados": {
+                "filas": 0,
+                "etiqueta": "Recordatorios enviados"
+            },
+            "reservas": {
+                "filas": 0,
+                "etiqueta": "Reservas"
+            },
+            "reservas_sin_familia": {
+                "filas": 0,
+                "etiqueta": "Reservas sin familia"
+            },
+            "schema_migrations": {
+                "filas": 15,
+                "etiqueta": "Versiones de la base de datos"
+            },
+            "sesiones": {
+                "filas": 1,
+                "etiqueta": "Sesiones abiertas"
+            },
+            "sugerencias": {
+                "filas": 0,
+                "etiqueta": "Sugerencias"
+            }
         }
     }
 }

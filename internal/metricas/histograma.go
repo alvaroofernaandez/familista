@@ -13,12 +13,13 @@ var bucketsMS = []float64{1, 2, 5, 10, 20, 50, 100, 250, 500, 1000, 2500, 5000}
 
 // Ruta is the in-process performance of one route pattern.
 type Ruta struct {
-	Ruta    string `json:"ruta"`
-	N       int64  `json:"n"`
-	P50ms   int    `json:"p50ms"`
-	P95ms   int    `json:"p95ms"`
-	P99ms   int    `json:"p99ms"`
-	Errores int64  `json:"errores"`
+	Ruta     string `json:"ruta"`
+	Etiqueta string `json:"etiqueta,omitempty"` // Spanish name of the route; empty when it has none
+	N        int64  `json:"n"`
+	P50ms    int    `json:"p50ms"`
+	P95ms    int    `json:"p95ms"`
+	P99ms    int    `json:"p99ms"`
+	Errores  int64  `json:"errores"`
 }
 
 // Rendimiento is the request metrics since the process started.
@@ -87,7 +88,7 @@ func (h *histogramas) snapshot() (rutas []Ruta, peticiones, errores int64) {
 	rutas = []Ruta{}
 	for name, r := range h.rutas {
 		rutas = append(rutas, Ruta{
-			Ruta: name, N: r.n, Errores: r.errores,
+			Ruta: name, Etiqueta: etiquetasRutas[name], N: r.n, Errores: r.errores,
 			P50ms: percentile(r.cubos, r.n, 0.50),
 			P95ms: percentile(r.cubos, r.n, 0.95),
 			P99ms: percentile(r.cubos, r.n, 0.99),
