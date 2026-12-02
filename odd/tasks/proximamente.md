@@ -20,4 +20,4 @@ Preprod stays behind Cloudflare Access (verified: 302 to cloudflareaccess.com).
 - [x] PX-6 README: every current feature (cartas, familias, perfiles, ocasiones, amigo
       invisible, sugerencias, PWA, fondos temáticos...), matching the current style.
 - [x] PX-7 `gh repo edit --homepage https://familista.alvarofernandez.dev`.
-- [ ] PX-8 Push, deploy prod (owner said "producción"), verify the public page.
+- [x] PX-8 Push, deploy prod (owner said "producción"), verify the public page.
