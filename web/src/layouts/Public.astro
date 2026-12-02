@@ -1,0 +1,82 @@
+---
+// Shared shell for the public pages (landing, privacy, terms, 404).
+// Self-contained on purpose: it does not touch Base.astro, which the auth pages use.
+interface Props {
+  title: string;
+  description?: string;
+  /** Path of the page, used for the canonical and og:url tags. */
+  path?: string;
+  /** Marks the matching footer link as the current page. */
+  current?: '/privacidad' | '/terminos';
+  /** Keeps the page out of search indexes (404). */
+  noindex?: boolean;
+}
+const {
+  title,
+  description = 'Listas de deseos en familia: cada persona escribe su carta y los demás reservan en secreto.',
+  path = '/',
+  current,
+  noindex = false,
+} = Astro.props;
+const site = 'https://familista.alvarofernandez.dev';
+const url = site + path;
+const fullTitle = path === '/' ? title : `${title} · Familista`;
+const links = [
+  { href: '/privacidad', label: 'Privacidad' },
+  { href: '/terminos', label: 'Términos' },
+];
+---
+
+<!doctype html>
+<html lang="es" data-theme="system" data-accent="tinta" data-text-size="m" data-density="comfortable">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Familista" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={`${site}/og/familista.png`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#2D4E9C" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/public.css" />
+  </head>
+  <body class="public">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="topbar public__header">
+      <a class="topbar__brand" href="/" aria-label="Familista, inicio">
+        <img class="ill-light" src="/img/horizontal.svg" alt="" width="138" height="32" />
+        <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="" width="138" height="32" />
+      </a>
+      <span class="topbar__title"></span>
+      <a class="btn btn--secondary" href="/entrar">Entrar</a>
+    </header>
+    <main id="contenido" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="public__footer">
+      <p class="text-muted">Familista es un proyecto personal. Sin anuncios y sin rastreo.</p>
+      <nav aria-label="Información legal">
+        <ul class="public__links">
+          {links.map((l) => (
+            <li>
+              <a href={l.href} aria-current={current === l.href ? 'page' : undefined}>{l.label}</a>
+            </li>
+          ))}
+          <li><a href="mailto:hola@alvarofernandez.dev">Contacto</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </body>
+</html>

@@ -26,7 +26,7 @@ export default defineConfig({
     // Never inline scripts: the CSP allows same-origin script files only.
     build: { assetsInlineLimit: 0 },
     server: {
-      proxy: { '/api': go, '/i': go, '/health': go },
+      proxy: { '/api': go, '^/i/': go, '/health': go },
     },
   },
 });
