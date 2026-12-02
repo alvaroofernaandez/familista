@@ -855,3 +855,26 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
   [data-theme="system"] .fam-card[data-hue="arena"] { --h-bg: var(--arena-900); --h-star: var(--arena-600); --h-ink: var(--arena-100); }
 }
 @media (forced-colors: active) { .fam-card { border: 2px solid ButtonText; } .fam-card:focus-visible { outline-color: Highlight; } }
+
+/* ---------- Amigo invisible room: a poll option is a radio row with a live bar ---------- */
+
+.amigo-opt {
+  align-items: flex-start; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+  background: var(--surface); border: var(--border-width-hairline) solid var(--border);
+}
+.amigo-opt > input { margin-block-start: var(--space-1); }
+.amigo-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-fg); }
+.amigo-opt:has(input:focus-visible) { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+.amigo-opt__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.amigo-opt__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.amigo-opt__value { font-weight: var(--weight-semibold); }
+.amigo-opt__count { margin-inline-start: auto; font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.amigo-opt__bar { display: block; height: 8px; border-radius: var(--radius-full); background: var(--surface-sunken); overflow: hidden; }
+.amigo-opt__fill {
+  display: block; height: 100%; width: var(--pct, 0%); border-radius: inherit; background: var(--accent);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+.amigo-opt[data-ganadora] { border-color: var(--success-border); }
+.amigo-opt[data-ganadora] .amigo-opt__fill { background: var(--success-border); }
+.amigo-opt[data-lider]:not(:has(input:checked)) .amigo-opt__value::after { content: " · va ganando"; font-weight: var(--weight-regular, 400); color: var(--ink-muted); font-size: var(--fs-small); }
+@media (forced-colors: active) { .amigo-opt { border: 2px solid ButtonText; } .amigo-opt__fill { background: Highlight; } .amigo-opt__bar { border: 1px solid ButtonText; } }

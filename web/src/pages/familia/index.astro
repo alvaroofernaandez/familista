@@ -78,6 +78,7 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
         <button class="input date-field" type="button" id="fecha" data-empty aria-haspopup="dialog" aria-labelledby="fecha-label fecha-value" aria-describedby="fecha-error">
           <span class="date-field__value" id="fecha-value">Elige el día</span>
         </button>
+        <span class="field__hint" id="fecha-hint" hidden>Puedes dejarla sin elegir: el día se vota en la sala.</span>
         <span class="field__error" id="fecha-error" hidden>Elige una fecha.</span>
       </div>
       <fieldset class="field" style="border:0;padding:0;margin:0;min-width:0">
@@ -85,6 +86,7 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
         <div class="segmented">
           <label><input type="radio" name="tipo" value="grupo" checked /><span>Para todos</span></label>
           <label><input type="radio" name="tipo" value="cumple" /><span>Cumpleaños de…</span></label>
+          <label><input type="radio" name="tipo" value="amigo" /><span>Amigo invisible</span></label>
         </div>
         <span class="field__hint" id="tipo-hint">Cada persona de la familia tiene su carta.</span>
       </fieldset>
@@ -189,10 +191,11 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
   let fecha = '';
   const perfilSelect = $<HTMLSelectElement>('#perfil');
   const tipoInput = (v: string) => form.querySelector<HTMLInputElement>(`input[name="tipo"][value="${v}"]`)!;
-  const tipo = () => (tipoInput('cumple').checked ? 'cumple' : 'grupo');
+  const tipo = (): Ocasion['tipo'] => (tipoInput('cumple').checked ? 'cumple' : tipoInput('amigo').checked ? 'amigo' : 'grupo');
   const base = `/api/familias/${id}/ocasiones`;
 
   function when(o: Ocasion): string {
+    if (!o.fecha) return 'El día se vota en la sala';
     if (o.pasada) return `Fue el ${longDate(o.proxima)}`;
     if (o.dias === 0) return 'Es hoy';
     if (o.dias === 1) return 'Mañana';
@@ -200,6 +203,7 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
   }
 
   function who(o: Ocasion): string {
+    if (o.tipo === 'amigo') return 'Sorteo secreto · sin cartas';
     if (o.tipo !== 'cumple') return 'Para todos';
     return `Cumpleaños de ${members.find((m) => m.perfilId === o.perfilId)?.nombre ?? 'alguien'}`;
   }
@@ -213,7 +217,7 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
     body.append(title, el('span', 'row-item__sub', when(o)), el('span', 'row-item__sub', who(o)));
     const owner = members.find((m) => m.perfilId === o.perfilId);
     link.append(owner ? avatar(owner.nombre, owner.perfilId, owner.gestionado, '', owner) : avatar(o.nombre, o.id), body);
-    if (next) link.append(el('span', 'badge badge--highlight', 'Próxima'));
+    if (next && o.fecha) link.append(el('span', 'badge badge--highlight', 'Próxima'));
     li.append(link);
     if (canEdit) {
       const edit = el('button', 'btn btn--ghost btn--icon');
@@ -271,7 +275,12 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
   function syncTipo() {
     const cumple = tipo() === 'cumple';
     $('#perfil-field').hidden = !cumple;
-    $('#tipo-hint').textContent = cumple ? 'Es el cumpleaños de una sola persona.' : 'Cada persona de la familia tiene su carta.';
+    $('#fecha-hint').hidden = tipo() !== 'amigo';
+    $('#tipo-hint').textContent = cumple
+      ? 'Es el cumpleaños de una sola persona.'
+      : tipo() === 'amigo'
+        ? 'Un sorteo secreto: cada persona regala a otra. Sin cartas ni reservas.'
+        : 'Cada persona de la familia tiene su carta.';
   }
 
   function setFecha(iso: string) {
@@ -323,7 +332,7 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
       const chip = el('button', 'chip', p.label);
       chip.type = 'button';
       chip.addEventListener('click', () => {
-        tipoInput('grupo').checked = true;
+        tipoInput(p.tipo).checked = true;
         syncTipo();
         nameInput.value = p.nombre;
         nameInput.dispatchEvent(new Event('input'));
@@ -368,6 +377,8 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
         return opt;
       }),
     );
+    // An amigo invisible keeps its draw and polls, so it never turns into another kind (nor the reverse).
+    for (const v of ['grupo', 'cumple', 'amigo'] as const) tipoInput(v).closest('label')!.hidden = o !== undefined && (v === 'amigo') !== (o.tipo === 'amigo');
     $('#occasion-title').textContent = o ? 'Editar la ocasión' : 'Añadir una ocasión';
     if (o) {
       nameInput.value = o.nombre;
@@ -397,7 +408,7 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
     e.preventDefault();
     const nombre = nameInput.value.trim();
     let invalid: HTMLElement | null = null;
-    for (const [input, ok, errorId] of [[nameInput, nombre !== '', '#nombre-error'], [dateButton, fecha !== '', '#fecha-error']] as const) {
+    for (const [input, ok, errorId] of [[nameInput, nombre !== '', '#nombre-error'], [dateButton, fecha !== '' || tipo() === 'amigo', '#fecha-error']] as const) {
       if (ok) input.removeAttribute('aria-invalid');
       else input.setAttribute('aria-invalid', 'true');
       $(errorId).hidden = ok;
@@ -420,7 +431,11 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
   });
 
   async function remove(o: Ocasion) {
-    const ok = await confirmAction(`¿Borrar ${o.nombre}?`, 'También se borrarán las cartas de esta ocasión y sus reservas.', 'Borrar');
+    const ok = await confirmAction(
+      `¿Borrar ${o.nombre}?`,
+      o.tipo === 'amigo' ? 'También se borrarán el sorteo y las votaciones.' : 'También se borrarán las cartas de esta ocasión y sus reservas.',
+      'Borrar',
+    );
     if (!ok) return;
     const r = await api('DELETE', `${base}/${o.id}`);
     if (!r.ok) return showAlert(alert, message(r.code));

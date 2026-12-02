@@ -16,14 +16,15 @@ test('29 February falls on the 28th in a year that has none', () => {
   assert.equal(nextDate(2, 29, d(2027, 3, 1)), '2028-02-29');
 });
 
-test('presets carry the year of their next date and the group tipo', () => {
+test('presets carry the year of their next date and their tipo (amigo for the draw)', () => {
   const [navidad, reyes, amigo] = occasionPresets(d(2026, 12, 2));
   assert.deepEqual(navidad, { key: 'navidad', label: 'Navidad 2026', nombre: 'Navidad 2026', fecha: '2026-12-25', tipo: 'grupo' });
   assert.equal(reyes.nombre, 'Reyes 2027');
   assert.equal(reyes.fecha, '2027-01-06');
   assert.equal(amigo.nombre, 'Amigo invisible');
   assert.equal(amigo.fecha, '');
-  assert.equal(amigo.tipo, 'grupo');
+  assert.equal(amigo.tipo, 'amigo');
+  assert.equal(navidad.tipo, 'grupo');
 });
 
 test('a birthday occasion is named after the person and dated on their next birthday', () => {

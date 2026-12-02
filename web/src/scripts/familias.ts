@@ -35,8 +35,8 @@ export type Ocasion = {
   nombre: string;
   fecha: string;
   anual: boolean;
-  /** `cumple` is the birthday of `perfilId`; `grupo` gives every member a carta. */
-  tipo: 'grupo' | 'cumple';
+  /** `cumple` is the birthday of `perfilId`; `grupo` gives every member a carta; `amigo` is the secret draw (no carta, `fecha` may be "" until voted). */
+  tipo: 'grupo' | 'cumple' | 'amigo';
   perfilId?: number;
   proxima: string;
   dias: number;
@@ -63,6 +63,14 @@ const messages: Record<string, string> = {
   too_large: 'La foto pesa demasiado, incluso reducida. Prueba con otra.',
   unsupported_type: 'Ese archivo no es una foto que podamos usar. Elige una imagen JPG, PNG o WebP.',
   too_many: 'Has subido demasiadas fotos seguidas. Espera un rato y vuelve a intentarlo.',
+  already_drawn: 'El sorteo ya está hecho: a partir de ahí no se puede votar ni cambiar a quien participa.',
+  not_enough_participants: 'Hacen falta al menos 3 personas para sortear.',
+  closed: 'Esta votación ya está cerrada.',
+  duplicate: 'Esa opción ya está propuesta.',
+  no_votes: 'Todavía no ha votado nadie: no hay opción ganadora.',
+  not_participant: 'Solo quienes participan en el amigo invisible pueden votar o proponer.',
+  invalid_valor: 'Revisa el valor: un importe en euros (de 1 a 10000) o un día que no haya pasado.',
+  invalid_vote: 'No hemos podido registrar ese voto. Inténtalo de nuevo.',
   unreadable_photo: 'No hemos podido leer esa foto. Elige otra.',
 };
 

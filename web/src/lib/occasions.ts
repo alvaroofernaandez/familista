@@ -8,7 +8,8 @@ export interface Preset {
   nombre: string;
   /** YYYY-MM-DD, or "" when the person has to choose. */
   fecha: string;
-  tipo: 'grupo';
+  /** `amigo` is the secret draw: no carta, and its day is voted later. */
+  tipo: 'grupo' | 'amigo';
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -29,7 +30,7 @@ export function occasionPresets(today: Date): Preset[] {
   return [
     { key: 'navidad', label: `Navidad ${navidad.slice(0, 4)}`, nombre: `Navidad ${navidad.slice(0, 4)}`, fecha: navidad, tipo: 'grupo' },
     { key: 'reyes', label: `Reyes ${reyes.slice(0, 4)}`, nombre: `Reyes ${reyes.slice(0, 4)}`, fecha: reyes, tipo: 'grupo' },
-    { key: 'amigo', label: 'Amigo invisible', nombre: 'Amigo invisible', fecha: '', tipo: 'grupo' },
+    { key: 'amigo', label: 'Amigo invisible', nombre: 'Amigo invisible', fecha: '', tipo: 'amigo' },
   ];
 }
 

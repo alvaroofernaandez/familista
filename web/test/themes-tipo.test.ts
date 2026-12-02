@@ -18,3 +18,7 @@ test('a cumple occasion dresses the wallpaper while it is upcoming', () => {
   assert.equal(themeFor(jul, { nombre: 'Lucía 2026', tipo: 'cumple', dias: 5, pasada: false }), 'cumpleanos');
   assert.equal(themeFor(jul, { nombre: 'Lucía 2026', tipo: 'cumple', dias: 5, pasada: true }), null);
 });
+
+test('an amigo occasion is dressed as amigo invisible whatever its name', () => {
+  assert.equal(occasionTheme({ nombre: 'Navidad en casa', tipo: 'amigo' }), 'amigo-invisible');
+});

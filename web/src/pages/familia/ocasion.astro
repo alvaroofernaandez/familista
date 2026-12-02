@@ -1,6 +1,8 @@
 ---
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
+import Confirm from '../../components/Confirm.astro';
+import BirthdaySheet from '../../components/BirthdaySheet.astro';
 ---
 
 <App title="Ocasión · Familista" close="/inicio" wallpaper="ocasiones">
@@ -27,15 +29,31 @@ import Alert from '../../components/Alert.astro';
       <h1 class="title-screen" style="color:var(--accent-soft-fg)" id="name"></h1>
       <p id="when"></p>
     </div>
-    <h2 class="card__title">Cartas</h2>
+    <h2 class="card__title" id="cartas-title">Cartas</h2>
     <ul class="list" id="cartas"></ul>
+
+    <!-- The amigo invisible room (scripts/amigo.ts fills it): who is here, polls, the draw. -->
+    <div class="stack" id="room" hidden>
+      <p class="sr-only" id="room-live" role="status" aria-live="polite"></p>
+      <section class="card" aria-labelledby="room-people-title">
+        <h2 class="card__title" id="room-people-title">En la sala</h2>
+        <p class="text-small text-muted" id="room-presence" aria-live="polite"></p>
+        <ul class="list" id="room-people"></ul>
+      </section>
+      <section class="card" id="room-presupuesto" aria-labelledby="room-presupuesto-title"></section>
+      <section class="card" id="room-fecha" aria-labelledby="room-fecha-title"></section>
+      <section class="card" id="room-draw" aria-labelledby="room-draw-title"></section>
+    </div>
   </div>
+  <Confirm />
+  <BirthdaySheet />
 </App>
 
 <script>
   import { api, showAlert } from '../../scripts/api';
   import { avatar, deseos, el, longDate, message, type Ocasion } from '../../scripts/familias';
   import { OCCASION_WINDOW_DAYS, occasionTheme } from '../../lib/themes';
+  import { daysUntil, whenText } from '../../lib/amigo';
 
   type CartaRow = { perfilId: number; nombre: string; foto: string; color: string; deseos: number; editable: boolean };
   const params = new URLSearchParams(location.search);
@@ -70,6 +88,31 @@ import Alert from '../../components/Alert.astro';
     return item;
   }
 
+  /** An amigo invisible has no cartas: the page becomes the live room. */
+  async function startAmigo(o: Ocasion) {
+    $('#cartas-title').hidden = true;
+    $('#cartas').hidden = true;
+    $('#room').hidden = false;
+    document.querySelector('#kind use')!.setAttribute('href', '/icons/sprite.svg#i-sorpresa');
+    const { startRoom } = await import('../../scripts/amigo');
+    startRoom({
+      ocasion,
+      onState: (st) => {
+        $('#name').textContent = st.ocasion.nombre;
+        $('#topbar-title').textContent = st.ocasion.nombre;
+        document.title = `${st.ocasion.nombre} · Familista`;
+        $('#when').textContent = whenText(st.ocasion.fecha, new Date(), (iso) => longDate(iso));
+        // The wallpaper dresses the room until the day is near; once voted, a far day goes back to the season.
+        const near = st.ocasion.fecha === '' || daysUntil(st.ocasion.fecha, new Date()) <= OCCASION_WINDOW_DAYS;
+        const theme = near ? occasionTheme(o) : null;
+        const apply = theme ?? season;
+        if (apply) document.documentElement.setAttribute('data-wp-theme', apply);
+      },
+      onGone: showMissing,
+      onError: (text) => showAlert($('#error'), text),
+    });
+  }
+
   async function load() {
     if (!Number.isInteger(familia) || familia <= 0 || !Number.isInteger(ocasion) || ocasion <= 0) return showMissing();
     const r = await api<{ ocasion: Ocasion; cartas: CartaRow[] }>('GET', `/api/familias/${familia}/ocasiones/${ocasion}`);
@@ -85,7 +128,8 @@ import Alert from '../../components/Alert.astro';
     document.title = `${o.nombre} · Familista`;
     $('#topbar-title').textContent = o.nombre;
     $('#name').textContent = o.nombre;
-    $('#kind-text').textContent = o.tipo === 'cumple' ? 'Cumpleaños' : 'Para todos';
+    $('#kind-text').textContent = o.tipo === 'cumple' ? 'Cumpleaños' : o.tipo === 'amigo' ? 'Amigo invisible' : 'Para todos';
+    if (o.tipo === 'amigo') return startAmigo(o);
     $('#when').textContent = when(o);
     $<HTMLUListElement>('#cartas').replaceChildren(...cartas.map((c) => row(o, c)));
     // The occasion is the subject here, so its theme wins over the season while it is near.

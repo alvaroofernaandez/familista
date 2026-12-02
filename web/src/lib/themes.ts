@@ -6,7 +6,7 @@ export type WpTheme = 'navidad' | 'cumpleanos' | 'boda' | 'bebe' | 'amigo-invisi
 export interface ThemedOccasion {
   nombre: string;
   /** `cumple` is a birthday of one person, `grupo` an occasion for everyone. */
-  tipo?: 'grupo' | 'cumple';
+  tipo?: 'grupo' | 'cumple' | 'amigo';
   /** Profile of a birthday; only used when `tipo` is not given. */
   perfilId?: number | null;
   /** Days until it happens (0 = today). */
@@ -45,6 +45,7 @@ const keywords: [RegExp, WpTheme][] = [
 export function occasionTheme(o: ThemedOccasion): WpTheme | null {
   const name = plain(o.nombre);
   for (const [re, theme] of keywords) if (re.test(name)) return theme;
+  if (o.tipo === 'amigo') return 'amigo-invisible';
   const birthday = o.tipo ? o.tipo === 'cumple' : !!o.perfilId;
   return birthday ? 'cumpleanos' : null;
 }
