@@ -79,10 +79,12 @@ import Alert from '../../components/Alert.astro';
     return `${year}-${pad(month)}-${pad(day)}`;
   }
 
-  function firstOccasion(): { nombre: string; fecha: string; anual: boolean } | null {
-    if (occasion.value === 'reyes') return { nombre: 'Reyes Magos', fecha: nextDate(1, 6), anual: true };
-    if (occasion.value === 'navidad') return { nombre: 'Navidad', fecha: nextDate(12, 25), anual: true };
-    return { nombre: 'Cumpleaños', fecha: date.value, anual: true };
+  // One occasion per year: the year is part of the name (O3), so next year gets its own cartas.
+  function firstOccasion(): { nombre: string; fecha: string } | null {
+    const named = (nombre: string, fecha: string) => ({ nombre: `${nombre} ${fecha.slice(0, 4)}`, fecha });
+    if (occasion.value === 'reyes') return named('Reyes Magos', nextDate(1, 6));
+    if (occasion.value === 'navidad') return named('Navidad', nextDate(12, 25));
+    return named('Cumpleaños', date.value);
   }
 
   form.addEventListener('submit', async (e) => {
@@ -109,8 +111,8 @@ import Alert from '../../components/Alert.astro';
       return showAlert(alert, message(r.code));
     }
     const first = firstOccasion();
-    // The family exists either way; a failed occasion can be added later from Ocasiones.
-    if (first) await api('POST', `/api/familias/${r.data.id}/ocasiones`, { ...first, perfilId: 0 });
+    // The family exists either way; a failed occasion can be added later from the family screen.
+    if (first) await api('POST', `/api/familias/${r.data.id}/ocasiones`, { ...first, tipo: 'grupo', perfilId: 0 });
     const withoutAccount = $<HTMLInputElement>('#sin-cuenta').checked;
     location.assign(withoutAccount ? `/familia/personas?id=${r.data.id}&sin-cuenta=1` : `/familia?id=${r.data.id}`);
   });

@@ -733,6 +733,20 @@ func TestMembersCarryTheirWishCount(t *testing.T) {
 	if m := member(t, d, "Bea"); m["deseos"] != float64(0) {
 		t.Errorf("Bea count = %v, want 0", m["deseos"])
 	}
+
+	// A wish in an occasion of another family is not part of this family's count.
+	other := e.createFamily(t, ana, "Otra")
+	var oc2 int64
+	if err := e.db.QueryRow(`INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, 'Navidad', '2026-12-25', 'grupo', 0) RETURNING id`, other).Scan(&oc2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.db.Exec(`INSERT INTO deseos (perfil_id, ocasion_id, titulo, posicion, created_at, updated_at) VALUES (?, ?, 'Otro', 0, 0, 0)`, ana1, oc2); err != nil {
+		t.Fatal(err)
+	}
+	d = e.mustStatus(t, e.do(t, bea, "GET", famPath(id, ""), nil), http.StatusOK)
+	if m := member(t, d, "Ana"); m["deseos"] != float64(2) {
+		t.Errorf("Ana count with a wish in another family = %v, want 2", m["deseos"])
+	}
 }
 
 // --- Invite by email ---------------------------------------------------------

@@ -242,7 +242,7 @@ type memberView struct {
 	Gestor     string `json:"gestor,omitempty"`
 	Tuyo       bool   `json:"tuyo"`   // the viewer's own perfil or one they manage
 	Yo         bool   `json:"yo"`     // the viewer's own perfil
-	Deseos     int    `json:"deseos"` // wishes on the carta; says nothing about reservations
+	Deseos     int    `json:"deseos"` // wishes in this family's occasions; says nothing about reservations
 	Foto       string `json:"foto"`   // URL of the avatar photo, "" when none
 	Color      string `json:"color"`  // avatar colour (see colors), "" when none
 }
@@ -275,7 +275,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 	}
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.nombre, m.rol, p.propio, p.cuenta_id, coalesce(g.nombre, ''),
-		        (SELECT count(*) FROM deseos d WHERE d.perfil_id = p.id),
+		        (SELECT count(*) FROM deseos d JOIN ocasiones o ON o.id = d.ocasion_id WHERE d.perfil_id = p.id AND o.familia_id = m.familia_id),
 		        `+fotoURL("p.foto_id")+`, p.color
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
 		 LEFT JOIN perfiles g ON p.propio = 0 AND g.cuenta_id = p.cuenta_id AND g.propio = 1
