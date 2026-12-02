@@ -11,3 +11,4 @@
 *.db-*
 .DS_Store
 .code-review-graph/
+/brand/manual/shots/

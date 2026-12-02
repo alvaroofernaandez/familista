@@ -1,0 +1,706 @@
+{{- define "head" -}}
+<header class="ch-head"><div class="ch-num">{{index . 0}}</div><div><div class="kicker">Capítulo {{index . 0}}</div><h1>{{index . 1}}</h1><p>{{index . 2}}</p></div></header>
+{{- end -}}
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de marca de Familista</title>
+<style>{{.CSS}}</style>
+<style>{{.PatternCSS}}</style>
+</head>
+<body>
+<div style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">{{.Sprite}}</div>
+<main class="manual">
+
+<section class="cover" id="portada">
+  <div class="pat pat-dark"></div>
+  <img class="logo" src="{{kit "stacked-reversed"}}" alt="Familista">
+  <div>
+    <h1>Manual de marca</h1>
+    <p>Todo lo que hace falta para que Familista siempre se vea, suene y se comporte como Familista.</p>
+  </div>
+  <div class="meta"><span>Para quien diseña, escribe o revisa</span><span>Diciembre de 2026</span></div>
+</section>
+
+<section class="chapter" id="indice">
+  <header class="ch-head"><div><div class="kicker">Antes de empezar</div><h1>Índice</h1><p>Cada capítulo explica una parte de la marca y termina con las reglas que se aplican para aprobar o rechazar un trabajo. El capítulo 12 las reúne en una lista de comprobación.</p></div></header>
+  <ol class="toc">
+    <li><span class="n">1</span><a href="#c1">Propósito, valores y voz<span class="d">Quiénes somos, cómo hablamos y qué no decimos nunca</span></a></li>
+    <li><span class="n">2</span><a href="#c2">Logotipo<span class="d">Versiones, espacio libre, tamaños mínimos, colores y usos incorrectos</span></a></li>
+    <li><span class="n">3</span><a href="#c3">Color<span class="d">Escalas, colores con función, temas y contraste</span></a></li>
+    <li><span class="n">4</span><a href="#c4">Tipografía<span class="d">Las tres fuentes, la escala y las reglas</span></a></li>
+    <li><span class="n">5</span><a href="#c5">Iconos<span class="d">La hoja de iconos y cómo usarlos</span></a></li>
+    <li><span class="n">6</span><a href="#c6">Ilustraciones, patrón y pegatinas<span class="d">Estados vacíos, el patrón de estrellas y las pegatinas</span></a></li>
+    <li><span class="n">7</span><a href="#c7">Fondos de pantalla<span class="d">Seis fondos, tres temas, escritorio y móvil</span></a></li>
+    <li><span class="n">8</span><a href="#c8">Componentes y pantallas<span class="d">La galería de la interfaz en claro y en oscuro</span></a></li>
+    <li><span class="n">9</span><a href="#c9">Personalización<span class="d">Lo que cada persona puede cambiar en Ajustes</span></a></li>
+    <li><span class="n">10</span><a href="#c10">Correos<span class="d">Las diez plantillas y la regla de privacidad</span></a></li>
+    <li><span class="n">11</span><a href="#c11">Redes sociales y vista previa<span class="d">Imágenes para compartir y formatos de lanzamiento</span></a></li>
+    <li><span class="n">12</span><a href="#c12">Lista de aprobación y errores comunes<span class="d">Lo que se comprueba antes de dar el visto bueno</span></a></li>
+    <li><span class="n">13</span><a href="#c13">Licencia y derechos<span class="d">Qué se puede hacer con este material</span></a></li>
+  </ol>
+</section>
+
+<!-- ===================== 1 ===================== -->
+<section class="chapter" id="c1">
+{{template "head" (list "1" "Propósito, valores y voz" "Quiénes somos, cómo hablamos y qué no decimos nunca.")}}
+<p class="lead">Familista es una aplicación web gratuita donde una familia comparte sus <em>cartas</em> (listas de deseos) para los Reyes Magos y otras ocasiones, y donde se puede reservar un regalo sin que la persona de la carta se entere.</p>
+
+<h3>Propósito</h3>
+<p>Que regalar en familia sea fácil, justo y una sorpresa. Cada persona escribe lo que le haría ilusión; las demás reservan un regalo sin que nadie se pise, y quien tiene la carta nunca ve quién ha reservado qué.</p>
+
+<h3>Valores</h3>
+<table><thead><tr><th style="width:30mm">Valor</th><th>Qué significa en el producto</th></tr></thead><tbody>
+<tr><td>Calidez</td><td>Hablamos como alguien de la familia, nunca como un servicio.</td></tr>
+<tr><td>Sorpresa protegida</td><td>La privacidad de las reservas es el producto. Nunca la insinuamos, la filtramos ni la mostramos «sin querer».</td></tr>
+<tr><td>Sencillez</td><td>Una cosa clara por pantalla. Una abuela puede usarlo sin ayuda.</td></tr>
+<tr><td>Hecho a mano</td><td>Algo imperfecto y tierno, como la carta de un niño. Nunca pulido ni corporativo.</td></tr>
+<tr><td>Gratis y honesto</td><td>Gratuito, sin trucos y sin textos que culpabilicen.</td></tr>
+</tbody></table>
+
+<h3>Personalidad</h3>
+<table><thead><tr><th style="width:50%">Es</th><th>No es</th></tr></thead><tbody>
+<tr><td>Cálida, cercana, tierna</td><td>Fría, institucional, «de empresa»</td></tr>
+<tr><td>Clara y sencilla</td><td>Técnica, llena de jerga, lista por ser lista</td></tr>
+<tr><td>Juguetona a pequeñas dosis (un guiño, una referencia a los Reyes)</td><td>Infantil, ruidosa, llena de emojis</td></tr>
+<tr><td>Tranquila cuando algo falla</td><td>Alarmista, acusadora, robótica</td></tr>
+<tr><td>Respetuosa con todas las edades</td><td>Condescendiente, que lo explica todo dos veces</td></tr>
+<tr><td>Artesana: papel, tinta, lacre</td><td>Brillante, llena de degradados, «con aspecto de IA»</td></tr>
+</tbody></table>
+
+<h3>Voz y tono</h3>
+<p>La voz es siempre la misma: cálida, sencilla, español de España, tuteo. El tono cambia según la situación. Regla práctica: di qué ha pasado y qué hacer ahora, con las palabras que usaría una persona.</p>
+<table class="tight"><thead><tr><th style="width:25mm">Situación</th><th style="width:38mm">Tono</th><th>Ejemplo</th></tr></thead><tbody>
+<tr><td>Primeros pasos</td><td>Acogedor, breve, un paso cada vez. Invita, no ordena.</td><td>«Empecemos por tu carta. ¿Qué te haría ilusión?»</td></tr>
+<tr><td>Pantalla vacía</td><td>Animado; se permite algo de humor. Dice qué va ahí y ofrece una acción.</td><td>«Aquí aparecerán tus deseos. Añade el primero.»</td></tr>
+<tr><td>Error</td><td>Tranquilo, sin culpar, sin tecnicismos. Qué ha pasado en lenguaje humano y qué puedes hacer.</td><td>«No hemos podido guardar el deseo. Inténtalo de nuevo en un momento.»</td></tr>
+<tr><td>Éxito</td><td>Corto, cálido, concreto. Confirma, sin alharacas.</td><td>«Deseo guardado.»</td></tr>
+<tr><td>Reserva (quien reserva)</td><td>Cómplice y discreto. Confirma y tranquiliza sobre el secreto.</td><td>«Reservado. Nadie de la carta lo sabrá, solo tú.»</td></tr>
+<tr><td>Reserva (quien tiene la carta)</td><td>Silencio. Nunca se mencionan reservas, cifras ni quién.</td><td>Sus pantallas no muestran ningún estado de reserva.</td></tr>
+<tr><td>Recordatorio</td><td>Un toque amable, sin presión. La fecha con palabras y una acción útil.</td><td>«Faltan 10 días para los Reyes. Quizá quieras mirar las cartas.»</td></tr>
+<tr><td>Correo</td><td>Como una nota breve de un familiar. El asunto dice lo importante, un botón, una despedida.</td><td>Asunto: «Marta te ha invitado a la familia Ruiz»</td></tr>
+</tbody></table>
+<div class="note"><p><strong>Nunca:</strong> culpabilizar («¡No te quedes sin regalo!»), crear urgencia falsa, acusar («Has introducido mal…») ni bromear con un fallo cuando alguien ha perdido datos.</p></div>
+
+<h3>Reglas de escritura en español</h3>
+<ul>
+<li><b>Siempre de tú.</b> Nunca «usted». «Vosotros» solo en los correos dirigidos a toda la familia («Ya podéis ver la carta»).</li>
+<li><b>Mayúscula solo al inicio.</b> «Añadir deseo», no «Añadir Deseo». Los nombres propios conservan su mayúscula (Reyes Magos, Navidad).</li>
+<li><b>Sin exclamaciones en cadena.</b> Como mucho una en toda la pantalla, para una alegría real (el primer deseo guardado), siempre con «¡» de apertura y nunca en un error.</li>
+<li><b>Sin emojis en la interfaz.</b> En el asunto de un correo, uno solo y solo si lo aprueba la coordinación; por defecto, ninguno.</li>
+<li><b>Botones que empiezan por verbo</b>, de 1 a 3 palabras: «Guardar deseo», «Invitar», «Reservar».</li>
+<li><b>Números y fechas a la española.</b> Coma decimal (<code>9,00 €</code>); separador de miles solo desde cinco cifras (<code>1234,50 €</code>, <code>12.345,50 €</code>); moneda después del número con espacio duro. Fechas con palabras: «6 de enero de 2027»; la forma corta <code>06/01/2027</code> solo en tablas densas. Reloj de 24 h: «18:30». Se evitan los ordinales.</li>
+<li><b>Longitud justa.</b> Títulos de hasta 6 palabras, botones de hasta 3, mensajes de error de hasta 2 frases cortas.</li>
+<li><b>Lenguaje inclusivo sin símbolos.</b> Sustantivos colectivos («la familia», «las personas de la carta»); nunca <code>@</code>, <code>x</code>, <code>e</code> ni barras («niños/as»).</li>
+<li><b>Un término por concepto.</b> Sin sinónimos para variar (glosario, abajo).</li>
+<li><b>Puntuación.</b> <code>¿ ?</code> y <code>¡ !</code> siempre en pareja. El carácter «…», no tres puntos. Comillas «latinas» solo para citar nombres cuando haga falta.</li>
+</ul>
+
+<h3>Glosario</h3>
+<p>El término exacto que se usa en la interfaz, los correos y los documentos, y los sinónimos prohibidos.</p>
+<table class="tight"><thead><tr><th style="width:36mm">Concepto</th><th style="width:48mm">Usar</th><th>Prohibido</th></tr></thead><tbody>
+<tr><td>La lista de deseos de una persona</td><td><b>carta</b> («la carta de Lucía»)</td><td>lista, wishlist, lista de deseos, perfil de regalos</td></tr>
+<tr><td>Un elemento de una carta</td><td><b>deseo</b></td><td>producto, artículo, ítem, elemento; «regalo» solo cuando alguien ya lo ha dado</td></tr>
+<tr><td>Reclamar un regalo en secreto</td><td><b>reservar</b> / «reservado»</td><td>comprar, apartar, bloquear, apuntarse, coger, marcar como comprado</td></tr>
+<tr><td>La fecha para la que es una carta</td><td><b>ocasión</b> (Reyes Magos, cumpleaños, Navidad)</td><td>evento, fecha, campaña, temporada</td></tr>
+<tr><td>El grupo</td><td><b>familia</b></td><td>grupo, equipo, comunidad, espacio, organización</td></tr>
+<tr><td>Persona con cuenta</td><td><b>miembro</b> / «persona de la familia»</td><td>usuario, cuenta, perfil, participante</td></tr>
+<tr><td>Persona sin acceso propio, gestionada por una persona adulta</td><td><b>perfil gestionado</b> solo en ajustes y textos de administración; en el resto, «[Nombre] (lo gestionas tú)»</td><td>menor, subcuenta, cuenta hija, usuario dependiente</td></tr>
+<tr><td>Quien administra una familia</td><td><b>administrador</b> / <b>administradora</b></td><td>owner, propietario, moderador, jefe</td></tr>
+<tr><td>Invitar a alguien</td><td><b>invitación</b>, «invitar»</td><td>link de acceso, enlace de registro, código de unión</td></tr>
+<tr><td>El enlace de la invitación</td><td>«enlace de invitación»</td><td>URL, link, token, código</td></tr>
+<tr><td>Idea ofrecida por una persona</td><td><b>sugerencia</b></td><td>recomendación, propuesta, feedback</td></tr>
+<tr><td>Acceder / darse de alta</td><td><b>entrar</b> / <b>crear cuenta</b></td><td>login, loguearse, registrarse, autenticarse</td></tr>
+<tr><td>Enlace a una tienda</td><td><b>enlace</b></td><td>URL, link, hipervínculo</td></tr>
+<tr><td>Quien tiene la carta</td><td>«quien tiene la carta» o «la persona de la carta» en documentos internos; en la interfaz, simplemente «tú»</td><td>owner, dueño, titular</td></tr>
+<tr><td>Los Reyes</td><td><b>Reyes Magos</b>, «los Reyes»</td><td>Santa, Papá Noel (salvo que la ocasión lo diga), Epifanía</td></tr>
+<tr><td>Quitar</td><td><b>quitar</b> (de una carta) / <b>eliminar</b> (cuenta, familia)</td><td>borrar, destruir, remove</td></tr>
+</tbody></table>
+
+<h3>Lo que la marca nunca dice (D8)</h3>
+<p>Ninguna persona que use Familista debe leer algo que solo entendería un ingeniero. Todo lo siguiente está <b>prohibido</b> en textos de la interfaz, correos, avisos, títulos de página, textos alternativos, etiquetas de accesibilidad y avisos de notificación. Una prueba automática de textos revisa las cadenas contra esta lista; si una coincide, la compilación falla.</p>
+<div class="dd"><div class="dont"><h4>Nunca aparece</h4><ul>
+<li>Identificadores: ids, UUID, claves de base de datos, hashes.</li>
+<li>Códigos y estados de error: <code>500</code>, <code>404</code>, <code>ERR_*</code>, «código de error».</li>
+<li>Trazas, nombres de excepciones, rutas de archivos, números de línea.</li>
+<li>Direcciones web como etiqueta de un enlace.</li>
+<li>Marcas de tiempo en bruto, valores internos (<code>PENDING</code>, <code>is_reserved</code>), nombres de campos.</li>
+<li>Culpar a la persona: «entrada no válida», «has introducido mal».</li>
+</ul></div><div class="dont"><h4>Jerga que no se usa</h4><ul>
+<li>token, null, undefined, NaN, servidor, base de datos, API, JSON, request, endpoint, cache, timeout, backend, query, payload, webhook, cookie, parámetro, excepción, sesión expirada, debug, log.</li>
+</ul></div></div>
+<h4>Cómo se reescribe (antes y después)</h4>
+<table class="tight"><thead><tr><th style="width:62mm">Técnico (nunca)</th><th>Humano (se usa)</th></tr></thead><tbody>
+<tr><td>Error 500: Internal Server Error</td><td>Algo no ha ido bien por nuestra parte. Inténtalo de nuevo en un momento.</td></tr>
+<tr><td>404 Not Found</td><td>No encontramos esta página. Quizá el enlace esté incompleto.</td></tr>
+<tr><td>403 Forbidden</td><td>Esta carta es solo para su familia. Pide que te inviten.</td></tr>
+<tr><td>401 Unauthorized</td><td>Necesitas entrar para ver esto.</td></tr>
+<tr><td>Sesión expirada</td><td>Hace un rato que no te veíamos. Vuelve a entrar para seguir.</td></tr>
+<tr><td>Network request failed</td><td>Parece que no hay conexión. Cuando vuelva, lo intentamos de nuevo.</td></tr>
+<tr><td>Failed to fetch wishes: undefined</td><td>No hemos podido cargar los deseos. Prueba a recargar la página.</td></tr>
+<tr><td>Invalid token</td><td>Este enlace ya no funciona. Pide a quien te invitó que te mande otro.</td></tr>
+<tr><td>Invitation token expired</td><td>La invitación ha caducado. Pide una nueva a la familia.</td></tr>
+<tr><td>Validation error: name must not be null</td><td>Pon un nombre para continuar.</td></tr>
+<tr><td>Unique constraint failed on (email)</td><td>Ya existe una cuenta con este correo. ¿Quieres entrar?</td></tr>
+<tr><td>Database connection error</td><td>No podemos guardar nada ahora mismo. Tus cambios siguen aquí; vuelve a intentarlo en un rato.</td></tr>
+<tr><td>Rate limit exceeded (429)</td><td>Vas muy rápido para nosotros. Espera un minuto y sigue.</td></tr>
+<tr><td>Wish id 3f2a-… not found</td><td>Este deseo ya no está en la carta. Puede que alguien lo haya quitado.</td></tr>
+<tr><td>TypeError: cannot read properties of undefined</td><td>Algo ha fallado al abrir esto. Ya estamos en ello; prueba de nuevo en un momento.</td></tr>
+<tr><td>Request timeout</td><td>Está tardando más de lo normal. ¿Lo intentamos otra vez?</td></tr>
+<tr><td>Invalid input</td><td>Revisa el correo: parece que falta algo.</td></tr>
+<tr><td>https://www.tienda.es/p/8837?ref=abc como etiqueta</td><td>Ver en la tienda</td></tr>
+<tr><td>Reservation status: RESERVED</td><td>Reservado (solo lo ve quien reserva y el resto de la familia, nunca quien tiene la carta)</td></tr>
+<tr><td>Upload failed: file too large (max 5242880 bytes)</td><td>La foto pesa demasiado. Prueba con una más pequeña (máximo 5 MB).</td></tr>
+<tr><td>Magic link expired</td><td>El enlace de entrada ha caducado. Te enviamos otro al correo.</td></tr>
+<tr><td>Email delivery failed (SMTP 550)</td><td>No hemos podido enviar el correo. Revisa que la dirección esté bien escrita.</td></tr>
+<tr><td>Concurrent modification detected</td><td>Alguien ha cambiado esto a la vez que tú. Recargamos para que veas lo último.</td></tr>
+<tr><td>Deleted 1 row</td><td>Deseo quitado de la carta.</td></tr>
+</tbody></table>
+<div class="note"><p><strong>Privacidad en los textos.</strong> Ningún texto que vea quien tiene la carta puede contener «reservado», «reservar», «alguien ha reservado», recuentos de reservas ni ninguna pista de que existe una reserva. Los textos de reserva son solo para el resto de miembros.</p></div>
+<p class="src">Fuente: brand/manual/01-foundations.md, decisión D8.</p>
+</section>
+
+<!-- ===================== 2 ===================== -->
+<section class="chapter" id="c2">
+{{template "head" (list "2" "Logotipo" "Un sobre dibujado a mano, coronado como una carta a los Reyes Magos, con el nombre en Gluten.")}}
+<p class="lead">El temblor del trazo es deliberado: tiene que parecer escrito por un niño, nunca un icono de catálogo. Todo el dibujo son trazados vectoriales, sin texto vivo, imágenes, filtros ni máscaras.</p>
+
+<h3>Versiones</h3>
+<div class="cols3">
+<figure><div class="tile t-papel"><img src="{{kit "horizontal"}}" alt="Logotipo horizontal" style="width:100%"></div><figcaption><b>Horizontal.</b> La versión por defecto: cabecera de la aplicación, web y documentos.</figcaption></figure>
+<figure><div class="tile t-papel"><img src="{{kit "stacked"}}" alt="Logotipo apilado" style="width:80%"></div><figcaption><b>Apilada.</b> Cuando falta ancho: portadas, publicaciones, formatos cuadrados.</figcaption></figure>
+<figure><div class="tile t-papel"><img src="{{kit "symbol"}}" alt="Símbolo" style="width:38%"></div><figcaption><b>Símbolo.</b> Solo donde el nombre ya está cerca: avatar, sello, carga.</figcaption></figure>
+</div>
+<div class="cols3">
+<figure><div class="tile t-papel"><img src="{{kit "wordmark"}}" alt="Nombre" style="width:90%"></div><figcaption><b>Nombre.</b> «familista» en Gluten (peso 640, minúsculas, trazado a contorno).</figcaption></figure>
+<figure><div class="tile t-papel"><img src="{{kit "symbol-small"}}" alt="Símbolo reducido" style="width:30%"></div><figcaption><b>Corte pequeño.</b> De 16 a 48 px: trazo más grueso, sin temblor fino. El símbolo completo nunca se usa por debajo de 49 px.</figcaption></figure>
+<figure><div class="tile t-papel"><img src="{{kit "app-icon"}}" alt="Icono de la aplicación" style="width:36%"></div><figcaption><b>Icono de la aplicación</b> (y su versión «maskable»).</figcaption></figure>
+</div>
+
+<h3>Espacio libre</h3>
+<p>Alrededor del logotipo, por los cuatro lados, queda libre una distancia <b>x</b> igual a la altura de la corona (aproximadamente 60/256 de la altura del símbolo).</p>
+<div class="tile t-white" style="padding:7mm"><div class="clear"><img src="{{kit "horizontal"}}" alt="Logotipo con espacio libre"><i class="t">x</i><i class="l">x</i></div></div>
+<p class="cap">La zona marcada en rojo discontinuo es el espacio libre mínimo.</p>
+
+<h3>Tamaños mínimos</h3>
+<div class="tile t-white" style="justify-items:start"><div class="minrow">
+<figure><img src="{{kit "horizontal"}}" style="width:30mm;display:block" alt=""><figcaption>Horizontal<br>30 mm / 120 px</figcaption></figure>
+<figure><img src="{{kit "stacked"}}" style="width:20mm;display:block" alt=""><figcaption>Apilada<br>20 mm / 72 px</figcaption></figure>
+<figure><img src="{{kit "symbol"}}" style="width:49px;display:block" alt=""><figcaption>Símbolo<br>49 px</figcaption></figure>
+<figure><img src="{{kit "symbol-small"}}" style="width:16px;display:block;margin:0 auto" alt=""><figcaption>Corte pequeño<br>16 px</figcaption></figure>
+</div></div>
+
+<h3>Versiones de color</h3>
+<div class="cols4">
+<figure><div class="tile t-papel"><img src="{{kit "stacked"}}" alt="" style="width:80%"></div><figcaption><b>Color</b> sobre Papel o blanco.</figcaption></figure>
+<figure><div class="tile t-tinta"><img src="{{kit "stacked-reversed"}}" alt="" style="width:80%"></div><figcaption><b>Invertida</b> (<code>-reversed</code>) sobre Tinta.</figcaption></figure>
+<figure><div class="tile t-papel"><img src="{{kit "stacked-black"}}" alt="" style="width:80%"></div><figcaption><b>Negro</b> (<code>-black</code>).</figcaption></figure>
+<figure><div class="tile t-tinta"><img src="{{kit "stacked-white"}}" alt="" style="width:80%"></div><figcaption><b>Blanco</b> (<code>-white</code>).</figcaption></figure>
+</div>
+<p><b>Fondos aprobados:</b> Papel, blanco, Tinta (con la versión invertida) y cualquier fotografía lo bastante oscura o clara como para mantener 4,5:1 con la versión elegida. Sobre relleno Corona o Lacre solo se usan las versiones negro o blanco, y solo si el contraste se mantiene: el logotipo en color sobre Corona esconde la corona.</p>
+
+<h3>Usos incorrectos</h3>
+<p>Cada ejemplo tachado muestra algo que no se hace.</p>
+<div class="cols3">
+<figure><div class="bad"><img src="{{kit "horizontal"}}" alt="" style="width:34mm;transform:scaleX(1.55) scaleY(.8)"></div><div class="bad-cap"><b>Deformarlo.</b> Ni estirarlo ni aplastarlo.</div></figure>
+<figure><div class="bad"><img src="{{kit "horizontal"}}" alt="" style="width:40mm;transform:rotate(-14deg)"></div><div class="bad-cap"><b>Girarlo.</b></div></figure>
+<figure><div class="bad"><img src="{{kit "horizontal"}}" alt="" style="width:40mm;filter:hue-rotate(150deg) saturate(1.6)"></div><div class="bad-cap"><b>Cambiar los colores.</b></div></figure>
+<figure><div class="bad"><img src="{{kit "horizontal"}}" alt="" style="width:40mm;filter:drop-shadow(1.2mm 1.6mm .8mm rgba(0,0,0,.55))"></div><div class="bad-cap"><b>Añadir sombras</b> (ni degradados).</div></figure>
+<figure><div class="bad"><div class="row2"><img src="{{kit "symbol"}}" alt="" style="width:15mm"><span class="serif">familista</span></div></div><div class="bad-cap"><b>Poner el nombre en otra tipografía.</b></div></figure>
+<figure><div class="bad on-corona"><img src="{{kit "horizontal"}}" alt="" style="width:40mm"></div><div class="bad-cap"><b>Fondo sin contraste.</b> En color sobre Corona la corona desaparece.</div></figure>
+</div>
+<p class="small muted">Tampoco se redibuja el temblor a mano: cualquier cambio parte de los archivos vectoriales originales.</p>
+<p class="src">Fuente: brand/logo/kit/README.md.</p>
+</section>
+
+<!-- ===================== 3 ===================== -->
+<section class="chapter" id="c3">
+{{template "head" (list "3" "Color" "Cuatro colores del logotipo, un neutro cálido y colores con función. La fuente de verdad es el archivo de tokens.")}}
+
+<h3>Colores de marca</h3>
+<div class="cols4">
+<figure><div class="tile t-tinta" style="min-height:24mm;color:#fff;font-weight:700">Tinta</div><figcaption><code>#2D4E9C</code><br>Principal: texto, trazos, acciones, enlaces.</figcaption></figure>
+<figure><div class="tile t-corona" style="min-height:24mm;color:#081431;font-weight:700">Corona</div><figcaption><code>#F7C843</code><br>Relleno de la corona y destacados.</figcaption></figure>
+<figure><div class="tile" style="min-height:24mm;background:#E94B3C;color:#fff;font-weight:700">Lacre</div><figcaption><code>#E94B3C</code><br>Perlas y pequeños acentos.</figcaption></figure>
+<figure><div class="tile t-papel" style="min-height:24mm;font-weight:700;border-color:#BBB7AE">Papel</div><figcaption><code>#FFFDF6</code><br>Fondo.</figcaption></figure>
+</div>
+<p class="small">Contrastes medidos: Tinta sobre Papel 7,69:1 (cualquier texto, AA y AAA); Tinta sobre Corona 4,96:1 (texto, AA); Lacre sobre Papel 3,73:1 (gráficos y texto de 24 px o más); Corona sobre Papel 1,55:1 (nunca para texto ni líneas finas).</p>
+
+<h3>Escalas de 50 a 950</h3>
+<p>Construidas en OKLCH alrededor de los colores de marca: se conserva el tono, se escalona la luminosidad y se suaviza la intensidad en los extremos. El neutro es <b>arena</b>, un gris cálido ligeramente amarillo. Acebo (verde) y ciruela (morado) no son colores del logotipo: existen para el estado de éxito y para los acentos que elige cada persona.</p>
+<div class="scales">
+<div class="scale"><b></b>{{range (index .Scales 0).Steps}}<span class="cap" style="text-align:center;margin:0">{{.N}}</span>{{end}}</div>
+{{range .Scales}}<div class="scale"><b>{{.Name}}</b>{{range .Steps}}<div class="sw {{if .Dark}}dk{{else}}lt{{end}}" style="background:{{.Hex}}"><span class="n">{{.N}}</span>{{.Hex}}{{if .Anchor}}<span class="anc">{{.Anchor}}</span>{{end}}</div>{{end}}</div>
+{{end}}</div>
+
+<h3>Proporción de uso</h3>
+<div class="ratio">
+<div style="flex:60;background:#FFFDF6;color:#132652">60 % Papel / arena</div>
+<div style="flex:25;background:#2D4E9C;color:#fff">25 % Tinta</div>
+<div style="flex:10;background:#F7C843;color:#081431">10 %</div>
+<div style="flex:5;background:#E94B3C;color:#fff">5 %</div>
+</div>
+<table class="tight"><thead><tr><th style="width:22mm">Parte</th><th style="width:30mm">Color</th><th>Dónde</th></tr></thead><tbody>
+<tr><td>~60 %</td><td>Papel / arena</td><td>Página, tarjetas, espacio en blanco</td></tr>
+<tr><td>~25 %</td><td>Tinta</td><td>Texto, trazos, acciones principales, enlaces</td></tr>
+<tr><td>~10 %</td><td>Corona</td><td>Destacados, la insignia «Reservado», rellenos de ilustraciones</td></tr>
+<tr><td>~5 %</td><td>Lacre</td><td>El lacre: un único acento pequeño por pantalla (un punto, una cinta, un contador)</td></tr>
+</tbody></table>
+<ul>
+<li>Corona y Lacre nunca llevan texto de cuerpo. Corona nunca va como línea fina ni como texto sobre Papel (1,55:1); solo como relleno con texto Tinta encima.</li>
+<li>Texto en Lacre, solo de 24 px o más, o en negrita de 19 px o más.</li>
+<li>Un solo color de acento por pantalla: el acento elegido sustituye a Tinta en acciones y enlaces; el logotipo conserva sus colores.</li>
+</ul>
+
+<h3>Colores con función</h3>
+<p>Los nombres son los mismos en todos los temas; cambian los valores según el tema, el acento y el contraste. Los componentes usan siempre estos nombres, nunca un color de las escalas.</p>
+<table class="tight"><thead><tr><th style="width:42mm">Nombre</th><th style="width:26mm">Claro</th><th>Función</th></tr></thead><tbody>
+<tr><td><code>bg</code></td><td>arena-50</td><td>Página</td></tr>
+<tr><td><code>surface</code>, <code>surface-raised</code></td><td>blanco</td><td>Tarjetas, diálogos</td></tr>
+<tr><td><code>surface-sunken</code></td><td>arena-100</td><td>Fondos hundidos, entorno de los campos</td></tr>
+<tr><td><code>border</code></td><td>arena-300</td><td>Separadores decorativos</td></tr>
+<tr><td><code>border-strong</code></td><td>arena-600</td><td>Bordes de campos (3:1)</td></tr>
+<tr><td><code>ink</code></td><td>tinta-900</td><td>Texto principal</td></tr>
+<tr><td><code>ink-muted</code></td><td>arena-700</td><td>Texto secundario, marcadores de posición</td></tr>
+<tr><td><code>ink-inverse</code></td><td>arena-50</td><td>Texto sobre <code>ink</code> (avisos, ayudas)</td></tr>
+<tr><td><code>highlight</code> / <code>highlight-fg</code></td><td>corona-300 / tinta-950</td><td>Insignia amarilla de la corona</td></tr>
+<tr><td><code>accent</code>, <code>accent-hover</code>, <code>accent-fg</code></td><td>acento</td><td>Botones principales</td></tr>
+<tr><td><code>accent-text</code></td><td>acento apto para texto</td><td>Enlaces y texto pequeño de color</td></tr>
+<tr><td><code>accent-display</code></td><td>acento</td><td>Títulos grandes de color (3:1)</td></tr>
+<tr><td><code>accent-soft</code> / <code>accent-soft-fg</code></td><td>tinte / texto sobre él</td><td>Etiquetas, filas seleccionadas</td></tr>
+<tr><td><code>accent-ring</code></td><td>acento</td><td>Anillo de foco</td></tr>
+</tbody></table>
+<div class="cols4">
+<div class="themebox"><span class="chip2 c-success">Éxito</span><p class="cap">acebo 100 / 900 / 600</p></div>
+<div class="themebox"><span class="chip2 c-warning">Aviso</span><p class="cap">corona 100 / 900 / 700</p></div>
+<div class="themebox"><span class="chip2 c-danger">Peligro</span><p class="cap">lacre 100 / 900 / 600</p></div>
+<div class="themebox"><span class="chip2 c-info">Información</span><p class="cap">tinta 100 / 900 / 600</p></div>
+</div>
+<p class="small">Cada estado tiene fondo, texto y borde. El estado nunca se transmite solo con el color: siempre hay también un icono o una palabra.</p>
+
+<h3>Temas</h3>
+<p>El tema <b>claro</b> usa Papel de fondo. El <b>oscuro</b>, «noche de tinta», es un azul tinta profundo, nunca negro puro, y el texto es papel cálido (arena-100), no blanco. La opción «sistema» sigue la preferencia del dispositivo. Cada recuadro se dibuja con los valores reales del tema.</p>
+<div class="cols2">
+<div class="themebox" data-theme="light"><h4>Claro</h4><div class="s">Carta de Lucía<br><span class="m">Texto secundario sobre la tarjeta</span></div><span class="btn2">Guardar deseo</span> &nbsp;<a>Ver en la tienda</a><div class="chips"><span class="chip2 c-success">Éxito</span><span class="chip2 c-warning">Aviso</span><span class="chip2 c-danger">Peligro</span><span class="chip2 c-info">Información</span></div></div>
+<div class="themebox" data-theme="dark"><h4>Oscuro</h4><div class="s">Carta de Lucía<br><span class="m">Texto secundario sobre la tarjeta</span></div><span class="btn2">Guardar deseo</span> &nbsp;<a>Ver en la tienda</a><div class="chips"><span class="chip2 c-success">Éxito</span><span class="chip2 c-warning">Aviso</span><span class="chip2 c-danger">Peligro</span><span class="chip2 c-info">Información</span></div></div>
+<div class="themebox" data-theme="light" data-contrast="more"><h4>Claro, contraste alto</h4><div class="s">Carta de Lucía<br><span class="m">Texto secundario sobre la tarjeta</span></div><span class="btn2">Guardar deseo</span> &nbsp;<a>Ver en la tienda</a><div class="chips"><span class="chip2 c-success">Éxito</span><span class="chip2 c-warning">Aviso</span><span class="chip2 c-danger">Peligro</span><span class="chip2 c-info">Información</span></div></div>
+<div class="themebox" data-theme="dark" data-contrast="more"><h4>Oscuro, contraste alto</h4><div class="s">Carta de Lucía<br><span class="m">Texto secundario sobre la tarjeta</span></div><span class="btn2">Guardar deseo</span> &nbsp;<a>Ver en la tienda</a><div class="chips"><span class="chip2 c-success">Éxito</span><span class="chip2 c-warning">Aviso</span><span class="chip2 c-danger">Peligro</span><span class="chip2 c-info">Información</span></div></div>
+</div>
+<p><b>Contraste alto</b> sube el listón de AA a <b>AAA para el texto (7:1)</b> y a 4,5:1 para texto grande e interfaz. En claro, el texto pasa a tinta-950 y los bordes y el texto secundario se oscurecen; en oscuro, el fondo es <code>#050A1A</code> y los bordes y anillos se aclaran. Se combina con todos los acentos y temas.</p>
+
+<h3>Acentos que elige cada persona</h3>
+<table class="tight"><thead><tr><th style="width:26mm">Acento</th><th style="width:36mm">Sólido en claro</th><th style="width:36mm">Sólido en oscuro</th><th>Por qué</th></tr></thead><tbody>
+<tr><td>tinta (por defecto)</td><td><span style="display:inline-block;width:3mm;height:3mm;background:#2D4E9C;border-radius:50%;vertical-align:-.4mm"></span> <code>#2D4E9C</code></td><td><span style="display:inline-block;width:3mm;height:3mm;background:#7998CA;border-radius:50%;vertical-align:-.4mm"></span> <code>#7998CA</code></td><td>La marca misma</td></tr>
+<tr><td>lacre</td><td><span style="display:inline-block;width:3mm;height:3mm;background:#C5322A;border-radius:50%;vertical-align:-.4mm"></span> <code>#C5322A</code></td><td><span style="display:inline-block;width:3mm;height:3mm;background:#F37362;border-radius:50%;vertical-align:-.4mm"></span> <code>#F37362</code></td><td>El rojo del logotipo, oscurecido para que el texto blanco llegue a 5,3:1</td></tr>
+<tr><td>acebo</td><td><span style="display:inline-block;width:3mm;height:3mm;background:#3E7B4F;border-radius:50%;vertical-align:-.4mm"></span> <code>#3E7B4F</code></td><td><span style="display:inline-block;width:3mm;height:3mm;background:#7BA584;border-radius:50%;vertical-align:-.4mm"></span> <code>#7BA584</code></td><td>El verde navideño que no es rojo</td></tr>
+<tr><td>ciruela</td><td><span style="display:inline-block;width:3mm;height:3mm;background:#7B3F6E;border-radius:50%;vertical-align:-.4mm"></span> <code>#7B3F6E</code></td><td><span style="display:inline-block;width:3mm;height:3mm;background:#B48BA9;border-radius:50%;vertical-align:-.4mm"></span> <code>#B48BA9</code></td><td>Un morado cálido que combina con Tinta y Corona</td></tr>
+</tbody></table>
+<p class="small">Corona no es un acento a propósito: no puede llevar texto sobre Papel.</p>
+
+<h3>Reglas de contraste</h3>
+<table class="tight"><thead><tr><th>Uso</th><th style="width:30mm">Mínimo normal</th><th style="width:34mm">Contraste alto</th></tr></thead><tbody>
+<tr><td>Texto</td><td>4,5:1</td><td>7:1</td></tr>
+<tr><td>Texto grande</td><td>3:1</td><td>4,5:1</td></tr>
+<tr><td>Interfaz y anillo de foco</td><td>3:1</td><td>4,5:1</td></tr>
+</tbody></table>
+<p>Una prueba automática comprueba los 48 pares de texto y fondo declarados en cada combinación de tema, acento y contraste. Los umbrales nunca se rebajan para que una paleta pase: se cambia la paleta. Los márgenes más justos encontrados:</p>
+<table class="tight"><thead><tr><th>Combinación</th><th>Par más justo</th><th style="width:16mm">Ratio</th><th style="width:20mm">Exigido</th></tr></thead><tbody>
+<tr><td>claro / acebo</td><td><code>accent-fg</code> sobre <code>accent</code></td><td>4,97</td><td>4,5</td></tr>
+<tr><td>claro / lacre</td><td><code>accent-fg</code> sobre <code>accent</code></td><td>5,34</td><td>4,5</td></tr>
+<tr><td>oscuro / tinta</td><td><code>ink-muted</code> sobre <code>surface-raised</code></td><td>5,50</td><td>4,5</td></tr>
+<tr><td>claro / tinta</td><td><code>ink-muted</code> sobre <code>surface-sunken</code></td><td>6,24</td><td>4,5</td></tr>
+<tr><td>cualquiera / contraste alto</td><td><code>ink-muted</code> sobre <code>surface-sunken</code></td><td>9,13</td><td>7</td></tr>
+</tbody></table>
+<div class="dd"><div class="do"><h4>Sí</h4><ul>
+<li>Usar siempre los colores con función (<code>ink</code>, <code>accent</code>…) para que funcionen los temas, los acentos y el contraste alto.</li>
+<li>Añadir cualquier combinación nueva de texto y fondo a la lista de pares comprobados.</li>
+<li>Usar <code>overlay</code> para velos y <code>shadow-color</code> para sombras.</li>
+</ul></div><div class="dont"><h4>No</h4><ul>
+<li>Usar un color de las escalas (<code>tinta-500</code>) en un componente.</li>
+<li>Escribir colores <code>rgba</code> a mano.</li>
+<li>Usar Corona como texto o como línea fina sobre Papel.</li>
+</ul></div></div>
+<p class="src">Fuente: brand/manual/02-colour.md y brand/tokens/tokens.json.</p>
+</section>
+
+<!-- ===================== 4 ===================== -->
+<section class="chapter" id="c4">
+{{template "head" (list "4" "Tipografía" "Tres fuentes, todas con licencia OFL, alojadas en la propia aplicación.")}}
+<h3>Las tres familias</h3>
+<div class="cols3">
+<div class="spec"><div class="big f1">Aa</div><h4 style="margin-top:0">Gluten</h4><p class="small muted">Títulos y encabezados (display, h1, h2). Peso 600.</p><p class="f1" style="font-size:13pt">Cartas para los Reyes</p></div>
+<div class="spec"><div class="big f2">Aa</div><h4 style="margin-top:0">Schibsted Grotesk</h4><p class="small muted">Cuerpo e interfaz, por defecto.</p><p class="f2" style="font-size:11pt">Reservado. Nadie de la carta lo sabrá, solo tú.</p></div>
+<div class="spec"><div class="big f3">Aa</div><h4 style="margin-top:0">Atkinson Hyperlegible Next</h4><p class="small muted">Lectura fácil, opción de cada persona.</p><p class="f3" style="font-size:11pt">Reservado. Nadie de la carta lo sabrá, solo tú.</p></div>
+</div>
+<p>Nunca hay tipografía monoespaciada en la interfaz. Para comprobar en cada versión que se ven los signos del español: <b>¿ ¡ ñ á é í ó ú ü €</b>.</p>
+
+<h3>Escala</h3>
+<p>El tamaño base es 17 px y cambia con el ajuste de tamaño de texto (15, 17, 19 y 21 px). Todo se mide en <code>rem</code>, así que el ajuste escala todo. Solo los encabezados grandes son fluidos.</p>
+<div class="scale-demo">
+<div><span class="r">display</span><span class="g" style="font-size:30pt;line-height:1.1">Cartas y reyes</span></div>
+<div><span class="r">h1</span><span class="g" style="font-size:24pt;line-height:1.2">Familia Ruiz</span></div>
+<div><span class="r">h2</span><span class="g" style="font-size:19pt;line-height:1.2">Cartas de la familia</span></div>
+<div><span class="r">h3</span><span style="font-size:14pt;font-weight:650;line-height:1.3">Zapatillas de correr</span></div>
+<div><span class="r">h4</span><span style="font-size:12pt;font-weight:650;line-height:1.3">Reservado por ti</span></div>
+<div><span class="r">lead</span><span style="font-size:11pt;line-height:1.65">Empecemos por tu carta: ¿qué te haría ilusión?</span></div>
+<div><span class="r">body</span><span style="font-size:10pt;line-height:1.55">Aquí aparecerán tus deseos. Añade el primero.</span></div>
+<div><span class="r">small</span><span style="font-size:8.8pt">Talla 38, las azules.</span></div>
+<div><span class="r">label</span><span style="font-size:8pt;font-weight:600;letter-spacing:.02em">Fecha de la ocasión</span></div>
+<div><span class="r">numeric</span><span style="font-weight:500;font-variant-numeric:tabular-nums">12,50 €&nbsp;&nbsp;&nbsp;24,90 €</span></div>
+</div>
+<table class="tight"><thead><tr><th>Rol</th><th>Familia y peso</th><th>Tamaño (m)</th><th>Interlínea</th><th>Espaciado</th></tr></thead><tbody>
+<tr><td>display</td><td>Gluten 600</td><td>47 a 81 px</td><td>1,1</td><td>-0,01em</td></tr>
+<tr><td>h1</td><td>Gluten 600</td><td>36 a 55 px</td><td>1,2</td><td>-0,005em</td></tr>
+<tr><td>h2</td><td>Gluten 600</td><td>30 a 38 px</td><td>1,2</td><td>-0,005em</td></tr>
+<tr><td>h3</td><td>Schibsted 650</td><td>25,5 px</td><td>1,3</td><td>-0,005em</td></tr>
+<tr><td>h4</td><td>Schibsted 650</td><td>21 px</td><td>1,3</td><td>0</td></tr>
+<tr><td>lead</td><td>Schibsted 400</td><td>20 px</td><td>1,65</td><td>0</td></tr>
+<tr><td>body</td><td>Schibsted 400</td><td>17 px</td><td>1,55</td><td>0</td></tr>
+<tr><td>small</td><td>Schibsted 400</td><td>15 px</td><td>1,55</td><td>0</td></tr>
+<tr><td>label</td><td>Schibsted 600</td><td>14 px</td><td>1,55</td><td>+0,02em</td></tr>
+<tr><td>button</td><td>Schibsted 600</td><td>17 px</td><td>una línea</td><td>0</td></tr>
+<tr><td>numeric</td><td>Schibsted 500, cifras tabulares</td><td>17 px</td><td>1,55</td><td>0</td></tr>
+</tbody></table>
+<ul>
+<li><b>Cifras tabulares</b> para precios, recuentos, fechas en tablas y cuentas atrás, para que las columnas queden alineadas.</li>
+<li><b>Longitud de línea:</b> 64 caracteres como máximo en el cuerpo, 44 en columnas estrechas. Los encabezados se reparten equilibrados.</li>
+<li><b>Tamaño mínimo:</b> 14 px (etiqueta). Nunca menos, ni siquiera con el tamaño de texto más pequeño.</li>
+</ul>
+
+<h3>Cuándo se usa Gluten</h3>
+<div class="dd"><div class="do"><h4>Permitido</h4><ul>
+<li>display, h1 y h2.</li>
+<li>El nombre del logotipo (ya dibujado a contorno).</li>
+<li>Títulos decorativos cortos en ilustraciones e imágenes sociales.</li>
+</ul></div><div class="dont"><h4>Nunca</h4><ul>
+<li>Cuerpo de texto, párrafos y listas.</li>
+<li>Botones, enlaces, etiquetas, pestañas.</li>
+<li>Campos, rótulos, ayudas y errores.</li>
+<li>Números, precios, fechas y tablas.</li>
+<li>Nada por debajo de 28 px.</li>
+</ul></div></div>
+<p>Gluten es ancho y llamativo: más de un encabezado en Gluten por vista compite consigo mismo. h3 y los siguientes son siempre Schibsted.</p>
+
+<h3>Encabezados sencillos y lectura fácil</h3>
+<p><b>Encabezados a mano desactivados.</b> Los encabezados pasan de Gluten a Schibsted Grotesk (peso 700). Mantienen sus tamaños e interlíneas. Ningún diseño puede depender del ancho de Gluten: Schibsted es más estrecha, así que nada se ajusta «justo» a un encabezado en Gluten. Si Gluten no carga, la pila de reserva es Gluten, Schibsted Grotesk, ui-rounded, system-ui, sans-serif.</p>
+<p><b>Lectura fácil.</b> El cuerpo pasa a Atkinson Hyperlegible Next y la interlínea del cuerpo a 1,65. Los encabezados no cambian (eso lo gestiona el ajuste anterior); h3 y h4 siguen la familia del cuerpo.</p>
+
+<h3>Reglas</h3>
+<ul>
+<li>Un solo peso por nivel jerárquico; nunca negrita ni cursiva simuladas.</li>
+<li>Sin mayúsculas sostenidas en frases; las etiquetas van con mayúscula solo al inicio.</li>
+<li>Sin espaciado entre letras en el texto de cuerpo.</li>
+<li>Las fuentes se alojan en la aplicación: ningún servidor de fuentes de terceros.</li>
+</ul>
+<p class="src">Fuente: brand/manual/03-typography.md.</p>
+</section>
+
+<!-- ===================== 5 ===================== -->
+<section class="chapter" id="c5">
+{{template "head" (list "5" "Iconos" (printf "%d iconos dibujados a mano, con el mismo temblor que el símbolo del logotipo." (len .Icons)))}}
+<p class="lead">Deben parecer escritos por un niño, nunca un juego de iconos de catálogo. Se generan desde el código: no se editan a mano.</p>
+<h3>La hoja</h3>
+<div class="cols6">
+{{range .Icons}}<div class="icon-cell"><svg aria-hidden="true"><use href="#i-{{.}}"/></svg><span>{{.}}</span></div>
+{{end}}</div>
+<h3>Tamaños</h3>
+<div class="sizes">
+<figure><svg width="16" height="16" aria-hidden="true"><use href="#i-carta"/></svg><figcaption>16</figcaption></figure>
+<figure><svg width="20" height="20" aria-hidden="true"><use href="#i-carta"/></svg><figcaption>20</figcaption></figure>
+<figure><svg width="24" height="24" aria-hidden="true"><use href="#i-carta"/></svg><figcaption>24 (interfaz)</figcaption></figure>
+<figure><svg width="48" height="48" aria-hidden="true"><use href="#i-carta"/></svg><figcaption>48 (pantallas vacías, primeros pasos)</figcaption></figure>
+</div>
+<h3>Reglas</h3>
+<table class="tight"><thead><tr><th style="width:30mm">Regla</th><th>Valor</th></tr></thead><tbody>
+<tr><td>Cuadrícula</td><td>24 × 24, contenido entre 3 y 21 (margen de seguridad de 2 px)</td></tr>
+<tr><td>Tamaños</td><td>16, 20, 24 (interfaz) y 48 (botones vacíos, primeros pasos). Nunca por debajo de 16</td></tr>
+<tr><td>Trazo</td><td>2 unidades, extremos y uniones redondeados. Escala con el icono: a 16 px mide 1,33 px</td></tr>
+<tr><td>Color</td><td>Solo <code>currentColor</code>: se define en el icono o en su contenedor y cambia con el tema</td></tr>
+<tr><td>Rellenos</td><td><code>currentColor</code> al 18 %, solo donde el significado necesita un cuerpo (sobre, corona, estrella, cabeza). Los puntos pequeños son sólidos</td></tr>
+<tr><td>Zona de pulsación</td><td>El icono no es el objetivo: va dentro de un botón de 40 × 40 (mínimo 32 × 32)</td></tr>
+<tr><td>Junto a texto</td><td>Como máximo 1 × la interlínea, separación de 8 px, mismo color que el texto</td></tr>
+</tbody></table>
+<div class="dd"><div class="do"><h4>Sí</h4><ul>
+<li>Usar <code>reservar</code> y <code>reservado</code> solo en la vista de quien reserva y de las personas de la familia que no tienen la carta.</li>
+<li><code>reservado</code> es una caja de regalo con lazo y una marca grande en el cuerpo. Esa marca lo distingue de <code>regalo</code> y de <code>reservar</code>: se conserva.</li>
+<li>Usar <code>corona</code> para el tema de los Reyes y <code>carta</code> para una lista de deseos.</li>
+<li>Un solo estilo de iconos por fila.</li>
+<li>Los botones solo de icono llevan un nombre accesible en español; el icono va oculto a lectores de pantalla.</li>
+</ul></div><div class="dont"><h4>No</h4><ul>
+<li>Escribir un color a mano, añadir un segundo color de trazo o usar Lacre o Corona en iconos (son colores de ilustración).</li>
+<li>Cambiar el grosor del trazo, añadir sombras, girar iconos o redibujar el temblor.</li>
+<li>Mostrar <code>reservar</code>, <code>reservado</code> o <code>sorpresa</code> donde quien tiene la carta pueda ver su propia lista.</li>
+<li>Mezclarlos con Lucide, Heroicons o Material.</li>
+</ul></div></div>
+<p class="src">Fuente: brand/icons/README.md.</p>
+</section>
+
+<!-- ===================== 6 ===================== -->
+<section class="chapter" id="c6">
+{{template "head" (list "6" "Ilustraciones, patrón y pegatinas" "Dibujadas a mano como la carta de un niño: trazos temblorosos con extremos redondeados.")}}
+<h3>Estados vacíos y de error</h3>
+<p>Cada ilustración existe en versión clara (sobre Papel y superficies claras) y oscura (<code>-dark</code>, para superficies oscuras). Son transparentes, de 320 × 240; se escalan en proporción, con un ancho mínimo de 200 px y máximo de 320 px en el móvil y 400 px en escritorio.</p>
+<div class="cols2 ill">
+{{range .Illus}}<figure><div class="cols2" style="gap:2mm;margin:0"><div class="tile t-papel"><img src="{{illu .Name false}}" alt=""></div><div class="tile ill-d"><img src="{{illu .Name true}}" alt=""></div></div><figcaption><b>{{.Name}}</b><br>{{.Where}}</figcaption></figure>
+{{end}}</div>
+<p class="cap">A la derecha de cada una, la versión oscura (<code>-dark</code>): trazos en Papel y cuerpos en Tinta.</p>
+<div class="note"><p><b>Sobre «todo-reservado».</b> El nombre del archivo se conserva, pero su significado es «carta completa»: una celebración neutra que se muestra a quien tiene la carta cuando está terminada. No lleva lazos, cajas ni marcas ligadas a reservas, así que no revela nada sobre quién ha reservado qué.</p></div>
+
+<h3>Patrón de estrellas</h3>
+<p>Una baldosa de 240 × 240 que se repite sin costuras (estrellas, coronas, sobres pequeños), de baja densidad y ya atenuada. Se usa como fondo repetido en bandas de cabecera, la cabecera de la casa de la familia y la temporada de los Reyes. Tamaño de baldosa: 240 px (160 px en paneles pequeños).</p>
+<div class="cols2"><figure><div class="pat pat-light"></div><figcaption>Claro: <code>estrellas.svg</code></figcaption></figure><figure><div class="pat pat-dark"></div><figcaption>Oscuro: <code>estrellas-dark.svg</code></figcaption></figure></div>
+
+<h3>Pegatinas</h3>
+<p>De 160 × 160, con borde de papel recortado y un halo tenue de Tinta, de modo que funcionan sobre cualquier fondo. Para premios, primeros pasos y correos; una o dos a la vez, giradas como mucho 8 grados.</p>
+<div class="cols6">
+{{range $n := list "corona" "carta" "regalo" "estrella" "camello" "roscon"}}<div class="stk"><img src="{{sticker $n}}" alt="">{{$n}}</div>
+{{end}}</div>
+
+<h3>Reglas</h3>
+<ol>
+<li>Como máximo <b>una ilustración por pantalla</b>, y solo en un estado vacío o de error. Nunca junto a una banda con el patrón en la misma pantalla.</li>
+<li><b>Nunca texto encima</b> de una ilustración ni del patrón. El título, una frase en español y un botón van debajo, con al menos 16 px de separación.</li>
+<li><b>Patrón</b>: solo detrás de zonas vacías (bandas, cabeceras, barras laterales), nunca detrás de listas, formularios o texto. Fuera de la impresión y de los correos con las imágenes desactivadas.</li>
+<li>Superficie clara: archivo normal. Superficie oscura (tema oscuro o fondos Tinta o noche): versión <code>-dark</code>. Nunca se recolorean.</li>
+<li><b>Decorativas</b>: <code>alt=""</code> en ilustraciones y pegatinas; el título visible lleva el significado.</li>
+<li>Los textos no mencionan causas técnicas (ni códigos ni «error»). Las ilustraciones no contienen letras ni números.</li>
+<li><b>Privacidad</b>: quien tiene la carta nunca ve una ilustración que insinúe reservas. Para el estado «completa» solo existe <code>todo-reservado</code> (neutra).</li>
+<li>Las pegatinas son celebración, no navegación: ninguna pegatina como icono de botón (para eso, los iconos).</li>
+</ol>
+<p class="src">Fuente: brand/illustrations/README.md.</p>
+</section>
+
+<!-- ===================== 7 ===================== -->
+<section class="chapter" id="c7">
+{{template "head" (list "7" "Fondos de pantalla" "Decoración dibujada a mano que da calidez sin quitar legibilidad.")}}
+<p class="lead">La decoración vive en los bordes. La <b>zona segura</b>, donde van textos y tarjetas, queda vacía o casi: como mucho un 8 % de tinta (hoy el máximo medido es un 0,4 %, los renglones de «carta»).</p>
+<p>Cada fondo existe en tres temas (claro, oscuro y alto contraste, con solo contornos al 16 %, casi apagado) y dos formatos: escritorio (1920 × 1080) y móvil (1080 × 2340, pensado a 3×). Todos pesan menos de 21 KB.</p>
+{{range .Wallpapers}}<div class="wp-row">
+<div><h4>{{.Name}}</h4><p>{{.What}}</p><p class="muted">Zona segura (x, y, ancho × alto): {{.Safe}}<br>Posición: <code>{{.Position}}</code></p></div>
+<div><div class="wp l"><img src="{{wp .Name "light" "desktop"}}" alt=""></div><div class="wp-lab">Claro</div></div>
+<div><div class="wp d"><img src="{{wp .Name "dark" "desktop"}}" alt=""></div><div class="wp-lab">Oscuro</div></div>
+<div><div class="wp h"><img src="{{wp .Name "hc" "desktop"}}" alt=""></div><div class="wp-lab">Contraste alto</div></div>
+</div>
+{{end}}
+<h3>Formato móvil</h3>
+<div class="cols6">
+{{range .Wallpapers}}<div><div class="wpm"><img src="{{wp .Name "light" "mobile"}}" alt=""></div><div class="wp-lab">{{.Name}}</div></div>
+{{end}}</div>
+
+<h3>Reglas</h3>
+<ol>
+<li>Un fondo por pantalla; nunca junto al patrón de estrellas en la misma vista.</li>
+<li>Textos y tarjetas siempre dentro de la zona segura. Si el diseño no cabe, tarjetas con superficie opaca.</li>
+<li>En oscuro con contraste alto, sin fondo: el de contraste alto actual está pensado para fondo claro.</li>
+<li>Decorativo: se aplica con CSS, nunca como imagen, para que los lectores de pantalla lo ignoren.</li>
+<li>Estáticos: no hay animación. Si algún día se animan, solo cuando la persona no ha pedido menos movimiento.</li>
+</ol>
+<p class="src">Fuente: brand/wallpapers/README.md.</p>
+</section>
+
+<!-- ===================== 8 ===================== -->
+<section class="chapter" id="c8">
+{{template "head" (list "8" "Componentes y pantallas" "La galería de la interfaz tal como se ve en el navegador, en tema claro y oscuro.")}}
+<p class="lead">Todos los componentes usan solo los colores, tamaños y duraciones de los tokens y se adaptan solos a los ejes de personalización. Las capturas siguientes son estáticas.</p>
+<h3>Reglas generales</h3>
+<ul>
+<li>Objetivo táctil mínimo de 44 px. La densidad compacta solo baja a 40 px con ratón.</li>
+<li>Foco visible siempre. Nunca se quita el contorno de foco.</li>
+<li>Iconos solo del juego oficial, ocultos a lectores de pantalla; un botón solo de icono lleva un nombre accesible en español.</li>
+<li>Gluten solo en títulos de pantalla (28 px o más); todo lo demás, la fuente del cuerpo.</li>
+<li>Textos en español neutro, con el glosario de este manual. Nada técnico a la vista.</li>
+</ul>
+<h3>Cómo se usa cada componente</h3>
+<table class="tight"><thead><tr><th style="width:35mm">Componente</th><th>Uso</th></tr></thead><tbody>
+<tr><td>Botón</td><td>Uno principal por pantalla. Variantes secundaria, discreta, de peligro, solo icono y de ancho completo. Cargando y desactivado tienen su estado propio.</td></tr>
+<tr><td>Campos</td><td>La etiqueta siempre es visible. El error lleva icono y frase, nunca solo color.</td></tr>
+<tr><td>Casillas, interruptores, opciones en grupo, colores</td><td>La etiqueta entera es el objetivo táctil.</td></tr>
+<tr><td>Tarjeta</td><td>Sobre fondos decorativos, siempre opaca.</td></tr>
+<tr><td>Deseo</td><td>Quien tiene la carta: sin estado de reserva, jamás. Familia: libre (botón Reservar), reservado por ti (con Cancelar reserva) o reservado por otra persona (sin nombre).</td></tr>
+<tr><td>Avatar</td><td>Con cuenta: borde continuo. Perfil gestionado: borde discontinuo y siempre «(lo gestionas tú)» en el texto.</td></tr>
+<tr><td>Insignia y etiqueta</td><td>La insignia informa; la etiqueta filtra.</td></tr>
+<tr><td>Enlace con vista previa</td><td>Normal, cargando o con error. Nunca la dirección como etiqueta: «Ver en la tienda».</td></tr>
+<tr><td>Aviso</td><td>Una frase corta. Solo los errores se anuncian como alerta.</td></tr>
+<tr><td>Diálogo</td><td>Título en forma de pregunta; el botón de acción lleva el verbo exacto. En el móvil sale desde abajo.</td></tr>
+<tr><td>Navegación</td><td>Barra inferior en el móvil, lateral en pantallas anchas. La página actual queda marcada.</td></tr>
+<tr><td>Estado vacío</td><td>Ilustración, título, una frase y un botón. Uno por pantalla.</td></tr>
+<tr><td>Fondo decorativo</td><td>Contenido dentro de la zona segura y en tarjetas opacas. Sin fondo en oscuro con contraste alto.</td></tr>
+</tbody></table>
+<div class="note"><p><strong>Privacidad de las reservas.</strong> Las pantallas de quien tiene la carta no incluyen la palabra «reservar», recuentos, insignias ni los iconos <code>reservar</code>, <code>reservado</code> o <code>sorpresa</code>. La vista de la familia es otra plantilla, no la misma con elementos ocultos.</p></div>
+
+<h3>Galería, tema claro</h3>
+<div class="shots">{{range .CompLight}}<img class="shot" src="{{.}}" alt="Captura de la galería de componentes en tema claro">{{else}}<p class="muted">Captura no disponible.</p>{{end}}</div>
+<h3>Galería, tema oscuro</h3>
+<div class="shots">{{range .CompDark}}<img class="shot" src="{{.}}" alt="Captura de la galería de componentes en tema oscuro">{{else}}<p class="muted">Captura no disponible.</p>{{end}}</div>
+<p class="src">Fuente: brand/components/README.md y brand/components/index.html.</p>
+</section>
+
+<!-- ===================== 9 ===================== -->
+<section class="chapter" id="c9">
+{{template "head" (list "9" "Personalización" "Cada persona adapta la interfaz en Ajustes. Todo se basa en los tokens: nada se diseña dos veces.")}}
+<p class="lead">Ocho ejes, todos controlados por atributos <code>data-*</code> en la raíz de la página. Cualquier trabajo nuevo debe verse bien con todas las combinaciones.</p>
+<table class="tight"><thead><tr><th style="width:30mm">Eje</th><th style="width:30mm">Atributo</th><th>Opciones</th></tr></thead><tbody>
+<tr><td>Tema</td><td><code>data-theme</code></td><td>sistema, claro, oscuro</td></tr>
+<tr><td>Acento</td><td><code>data-accent</code></td><td>4 opciones seguras para la marca: tinta (por defecto), lacre, acebo, ciruela</td></tr>
+<tr><td>Tamaño de texto</td><td><code>data-text-size</code></td><td>4 pasos: 15, 17 (por defecto), 19 y 21 px de base</td></tr>
+<tr><td>Densidad</td><td><code>data-density</code></td><td>cómoda, compacta</td></tr>
+<tr><td>Fuente de lectura</td><td><code>data-font</code></td><td>Schibsted Grotesk (por defecto) o Atkinson Hyperlegible Next («lectura fácil»)</td></tr>
+<tr><td>Encabezados a mano</td><td><code>data-headings</code></td><td>activados (Gluten) o desactivados (Schibsted Grotesk)</td></tr>
+<tr><td>Movimiento reducido</td><td><code>data-motion</code></td><td>normal o reducido</td></tr>
+<tr><td>Contraste alto</td><td><code>data-contrast</code></td><td>normal o alto (AAA para el texto)</td></tr>
+</tbody></table>
+
+<h3>Acento y tema, en vivo</h3>
+<p>El acento sustituye a Tinta en acciones y enlaces. El logotipo conserva siempre sus colores. Cada recuadro está dibujado con los valores reales.</p>
+<div class="cols4">
+{{range $a := list "tinta" "lacre" "acebo" "ciruela"}}<div class="demo" data-theme="light" data-accent="{{$a}}"><h4>{{$a}}</h4><div class="row-a"><span class="btn2">Guardar</span><span class="ghost">Enlace</span></div><p style="margin-top:2mm"><span class="row-a"><span class="soft">Etiqueta</span></span></p></div>
+{{end}}</div>
+<div class="cols4">
+{{range $a := list "tinta" "lacre" "acebo" "ciruela"}}<div class="demo" data-theme="dark" data-accent="{{$a}}"><h4>{{$a}}</h4><div class="row-a"><span class="btn2">Guardar</span><span class="ghost">Enlace</span></div><p style="margin-top:2mm"><span class="row-a"><span class="soft">Etiqueta</span></span></p></div>
+{{end}}</div>
+
+<h3>Tipografía y contraste, en vivo</h3>
+<div class="cols2">
+<div class="demo"><h4>Por defecto</h4><p>Reservado. Nadie de la carta lo sabrá, solo tú.</p><span class="small muted">Gluten en títulos, Schibsted Grotesk en el cuerpo.</span></div>
+<div class="demo" data-font="easy"><h4>Lectura fácil</h4><p>Reservado. Nadie de la carta lo sabrá, solo tú.</p><span class="small muted">Cuerpo en Atkinson Hyperlegible Next, interlínea 1,65.</span></div>
+<div class="demo" data-headings="plain"><h4>Encabezados sencillos</h4><p>Reservado. Nadie de la carta lo sabrá, solo tú.</p><span class="small muted">Títulos en Schibsted Grotesk, peso 700.</span></div>
+<div class="demo" data-contrast="more"><h4>Contraste alto</h4><p>Reservado. Nadie de la carta lo sabrá, solo tú.</p><span class="small muted">Texto a 7:1 como mínimo.</span></div>
+</div>
+<h4>Tamaño de texto</h4>
+<div class="demo" style="display:flex;gap:6mm;align-items:baseline">
+<span style="font-size:15px">s · 15 px</span><span style="font-size:17px">m · 17 px</span><span style="font-size:19px">l · 19 px</span><span style="font-size:21px">xl · 21 px</span>
+</div>
+
+<h3>Reglas</h3>
+<ul>
+<li>Nada se fija en píxeles o colores a mano: todo sale de los tokens, para que la personalización funcione sola.</li>
+<li>Corona no es un acento: no puede llevar texto sobre Papel.</li>
+<li>El diseño no puede depender del ancho de Gluten (los encabezados sencillos usan una fuente más estrecha).</li>
+<li>El tamaño mínimo de texto es 14 px incluso con el tamaño más pequeño.</li>
+<li>La pantalla de Ajustes agrupa estos ejes: tema, color, letra, espacio y movimiento (aparece en las capturas del capítulo 8).</li>
+</ul>
+<p class="src">Fuente: odd/tasks/brand-system.md (D2, D6, D7), brand/manual/02-colour.md y 03-typography.md, brand/components/README.md.</p>
+</section>
+
+<!-- ===================== 10 ===================== -->
+<section class="chapter" id="c10">
+{{template "head" (list "10" "Correos" "Diez plantillas con el mismo diseño, en español y con versión de solo texto.")}}
+<p class="lead">Los correos suenan como una nota breve de un familiar: el asunto dice lo importante, hay un único botón y una despedida. Cada plantilla lleva texto de previsualización, versión de solo texto y es segura en modo oscuro.</p>
+<div class="note"><p><strong>Regla de privacidad.</strong> Ningún correo dirigido a quien tiene la carta contiene datos de reservas: ni la palabra «reservar», ni el deseo reservado, ni quién ha reservado. Solo los dos correos de reserva (confirmación y deseo reservado que se quita) van a quien reservó. Una prueba automática lo comprueba en asunto, previsualización, HTML y texto de los ocho correos que llegan a quien tiene la carta.</p></div>
+<h3>Bienvenida, en claro y en oscuro</h3>
+<div class="cols2">
+{{with index .Emails 0}}<div class="mail mail-big"><div class="frame">{{if .Light}}<img src="{{.Light}}" alt="Correo de bienvenida en tema claro">{{end}}</div><b>Claro</b></div>
+<div class="mail mail-big"><div class="frame">{{if .Dark}}<img src="{{.Dark}}" alt="Correo de bienvenida en tema oscuro">{{end}}</div><b>Oscuro</b></div>{{end}}
+</div>
+<h3>Las diez plantillas</h3>
+<div class="cols3">
+{{range .Emails}}<div class="mail"><div class="frame">{{if .Light}}<img src="{{.Light}}" alt="{{.Label}}">{{end}}</div><b>{{.Label}}</b><span>{{.Subject}}</span></div>
+{{end}}</div>
+<h3>Reglas</h3>
+<ul>
+<li>El asunto dice el punto; un botón; despedida breve. Sin tecnicismos, ni siquiera en la previsualización (D8).</li>
+<li>Un emoji en el asunto solo si lo aprueba la coordinación; por defecto, ninguno.</li>
+<li>Plural («vosotros») solo en correos dirigidos a toda la familia.</li>
+<li>Las pegatinas pueden aparecer en correos, una o dos a la vez.</li>
+<li>Fuente de las plantillas: internal/email; las vistas previas están en brand/emails/preview.</li>
+</ul>
+</section>
+
+<!-- ===================== 11 ===================== -->
+<section class="chapter" id="c11">
+{{template "head" (list "11" "Redes sociales y vista previa" "Tarjetas de vista previa, formatos de lanzamiento y maquetas de la portada.")}}
+<div class="cols2">
+{{range .Social}}<figure class="soc{{if eq .Name "lanzamiento-1080x1920"}} tall{{end}}"><div class="frame"><img src="{{social .Name}}" alt="{{.Name}}"></div><figcaption><b>{{.Name}}</b> · {{.Size}}<br>{{.Use}}</figcaption></figure>
+{{end}}</div>
+<p class="small muted">Además existen las plantillas <code>og-invitacion-plantilla</code> y <code>og-carta-plantilla</code> (con el nombre «Nombre» para sustituir). Cada imagen existe en SVG y PNG.</p>
+<h3>Reglas</h3>
+<ol>
+<li>Se usan los archivos tal cual: sin recortar, sin cambiar colores ni tipografía, sin añadir texto encima.</li>
+<li>Para invitaciones y cartas se parte de la plantilla: en su SVG, el nombre es el texto con identificador <code>nombre</code>; se cambia y se vuelve a generar el PNG. Los nombres largos se encogen solos hasta unos 560 px; si no caben, se acortan.</li>
+<li>La vista previa de una carta nunca muestra deseos reales, reservas ni quién ha reservado. El ejemplo solo enseña una carta de muestra.</li>
+<li>Un solo mensaje por imagen. Textos en español de España, tuteando, sin tecnicismos ni enlaces como texto.</li>
+<li>Mínimo en pantalla: 1200 × 630 para vistas previas. En redes, margen de seguridad de 60 px.</li>
+<li>Fondo claro por defecto; el fondo noche solo en la invitación y en la historia vertical.</li>
+<li>Las maquetas de la portada son una guía de diseño, no la portada final: la maquetación real vive en la web.</li>
+</ol>
+<p class="src">Fuente: brand/social/README.md.</p>
+</section>
+
+<!-- ===================== 12 ===================== -->
+<section class="chapter" id="c12">
+{{template "head" (list "12" "Lista de aprobación y errores comunes" "Qué se comprueba antes de dar el visto bueno. Si una respuesta es «no», el trabajo se rechaza.")}}
+<h3>Lista de aprobación</h3>
+<h4>Texto</h4>
+<ul class="cklist">
+<li>Está en español de España, de tú, con mayúscula solo al inicio y sin emojis (salvo la excepción de los correos).</li>
+<li>Usa solo los términos del glosario: carta, deseo, reservar, ocasión, familia, miembro, administrador/a, invitación, sugerencia, entrar, crear cuenta, enlace, Reyes Magos, quitar o eliminar.</li>
+<li>No contiene nada técnico: ids, códigos, jerga, direcciones como etiqueta, marcas de tiempo, culpa a la persona.</li>
+<li>Los botones empiezan por verbo (1 a 3 palabras); los títulos tienen 6 palabras como máximo; los errores, 2 frases cortas como máximo.</li>
+<li>Números, fechas y moneda siguen el formato español.</li>
+<li><b>Privacidad:</b> nada de lo que ve quien tiene la carta (pantallas, correos, textos, ilustraciones, vistas previas) contiene reservas, recuentos o pistas de que existen.</li>
+</ul>
+<h4>Logotipo</h4>
+<ul class="cklist">
+<li>Es una versión oficial (horizontal, apilada, símbolo, nombre, corte pequeño) en color, invertida, negro o blanco, sin retocar.</li>
+<li>Respeta el espacio libre (x = altura de la corona) y el tamaño mínimo de su versión.</li>
+<li>Está sobre un fondo aprobado con contraste suficiente (4,5:1).</li>
+</ul>
+<h4>Color y tipografía</h4>
+<ul class="cklist">
+<li>Usa colores con función, no colores de las escalas ni colores escritos a mano.</li>
+<li>Corona y Lacre no llevan texto de cuerpo; hay un solo acento por pantalla y como mucho un acento de Lacre pequeño.</li>
+<li>Todas las combinaciones de texto y fondo cumplen el contraste (4,5:1 texto, 3:1 texto grande e interfaz) y se ven en claro, oscuro y contraste alto.</li>
+<li>El estado nunca depende solo del color.</li>
+<li>Gluten solo en display, h1 y h2 (28 px o más), como mucho un encabezado en Gluten por vista; el resto, Schibsted Grotesk.</li>
+<li>Ningún texto por debajo de 14 px; líneas de 64 caracteres como máximo.</li>
+</ul>
+<h4>Iconos, ilustraciones y fondos</h4>
+<ul class="cklist">
+<li>Los iconos son del juego oficial, solo con <code>currentColor</code>, de 16, 20, 24 o 48 px, y los botones solo de icono tienen nombre accesible.</li>
+<li>Una sola ilustración por pantalla, solo en estados vacíos o de error, con la versión adecuada al tema y sin texto encima.</li>
+<li>Patrón y fondos de pantalla nunca juntos; el patrón no va detrás de listas, formularios o texto.</li>
+<li>El contenido queda dentro de la zona segura del fondo, sobre tarjetas opacas.</li>
+</ul>
+<h4>Interfaz, correos e imágenes sociales</h4>
+<ul class="cklist">
+<li>Objetivos táctiles de 44 px como mínimo, foco visible, etiquetas de campo siempre visibles.</li>
+<li>Se ve bien con los ocho ejes de personalización, incluidos texto grande, lectura fácil y encabezados sencillos.</li>
+<li>Las imágenes sociales son los archivos originales; las vistas previas de cartas no muestran deseos reales ni reservas.</li>
+<li>Los correos tienen asunto claro, un botón, versión de solo texto y se ven bien en oscuro.</li>
+</ul>
+
+<h3>Resumen de errores comunes</h3>
+<table class="tight"><thead><tr><th style="width:32mm">Área</th><th>No se hace</th></tr></thead><tbody>
+<tr><td>Textos</td><td>Usar «lista», «usuario», «comprar» o cualquier sinónimo prohibido; exclamaciones en cadena; «usted»; símbolos como <code>@</code> o «niños/as»; tecnicismos; culpar a la persona.</td></tr>
+<tr><td>Privacidad</td><td>Mencionar reservas a quien tiene la carta; mostrar los iconos <code>reservar</code>, <code>reservado</code> o <code>sorpresa</code> en su vista; ocultar con CSS elementos de reserva en lugar de usar otra plantilla.</td></tr>
+<tr><td>Logotipo</td><td>Deformarlo, girarlo, recolorearlo, añadir sombras o degradados, cambiar la tipografía del nombre, ponerlo sobre un fondo sin contraste, usar el símbolo completo por debajo de 49 px.</td></tr>
+<tr><td>Color</td><td>Colores de escala en componentes, <code>rgba</code> a mano, Corona como texto o línea fina, Lacre en texto pequeño, rebajar un umbral de contraste para que pase una paleta.</td></tr>
+<tr><td>Tipografía</td><td>Gluten en cuerpo, botones, campos o cifras; fingir negrita o cursiva; mayúsculas sostenidas; espaciado en el cuerpo; tipografía monoespaciada; tamaños por debajo de 14 px.</td></tr>
+<tr><td>Iconos</td><td>Cambiar el trazo, añadir sombras, girarlos, usar Lacre o Corona, mezclarlos con otros juegos.</td></tr>
+<tr><td>Ilustraciones y patrón</td><td>Más de una ilustración por pantalla; texto encima; recolorear; patrón detrás de listas o formularios; una pegatina como icono de botón.</td></tr>
+<tr><td>Fondos</td><td>Usarlos como imagen en lugar de CSS; poner contenido fuera de la zona segura; combinarlos con el patrón.</td></tr>
+<tr><td>Interfaz</td><td>Quitar el contorno de foco; mostrar la dirección de un enlace como etiqueta; una pantalla que solo se vea bien con un tema, un acento o un tamaño.</td></tr>
+<tr><td>Imágenes sociales</td><td>Recortarlas, cambiar colores o tipografía, añadir texto encima, mostrar deseos reales o reservas.</td></tr>
+</tbody></table>
+</section>
+
+<!-- ===================== 13 ===================== -->
+<section class="chapter" id="c13">
+{{template "head" (list "13" "Licencia y derechos" "Qué se puede hacer con este material.")}}
+<div class="lic-note">
+<p class="lead" style="margin-bottom:3mm">Todos los derechos reservados. El repositorio es público para que cualquiera pueda leerlo y revisarlo, pero publicarlo no concede ninguna licencia.</p>
+<ul>
+<li><b>Sin licencia de código abierto.</b> Sin permiso previo por escrito de la persona titular de los derechos no se puede copiar, modificar, publicar, distribuir, sublicenciar, vender, alojar ni ofrecer como servicio, total o parcialmente, el código, la documentación, los diseños ni el resto del material, ni crear obras derivadas.</li>
+<li><b>Marca reservada.</b> El nombre «Familista», sus logotipos, símbolos, nombres de marca, iconos, ilustraciones, pegatinas, fondos de pantalla, sistema de color y el resto de la identidad visual no pueden usarse para identificar ningún otro producto o servicio.</li>
+<li><b>Las fuentes conservan su licencia.</b> Gluten, Schibsted Grotesk y Atkinson Hyperlegible Next se distribuyen con la licencia SIL Open Font License 1.1; el texto de cada licencia está junto a los archivos de las fuentes.</li>
+<li><b>Contribuciones.</b> Las incidencias y los avisos de seguridad son bienvenidos. Las solicitudes de cambio solo se aceptan después de que quien contribuye haya aceptado por escrito ceder los derechos de su contribución a la persona titular.</li>
+</ul>
+</div>
+<p class="src">Fuente: LICENSE y odd/tasks/brand-system.md (D14). Este resumen no sustituye al texto de la licencia.</p>
+</section>
+
+</main>
+</body>
+</html>
