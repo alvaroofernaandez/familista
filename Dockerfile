@@ -17,7 +17,8 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=web /src/web/dist ./web/dist
-RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/familista ./cmd/familista \
+ARG REVISION=unknown
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/alvaroofernaandez/familista/internal/app.revision=${REVISION}" -o /out/familista ./cmd/familista \
  && mkdir -p /out/data
 
 # Stage 3: distroless runtime, non-root.

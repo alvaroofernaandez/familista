@@ -21,7 +21,15 @@ type Config struct {
 
 	TurnstileSiteKey   string
 	TurnstileSecretKey string
+
+	// AdminAddr is the listener of the read-only admin API (/api/admin/*), meant
+	// for loopback only; empty means no admin listener. It needs MetricsToken.
+	AdminAddr    string
+	MetricsToken string
 }
+
+// ErrMetricsToken is returned by Validate when ADMIN_ADDR has no METRICS_TOKEN.
+var ErrMetricsToken = errors.New("METRICS_TOKEN is required with ADMIN_ADDR")
 
 // Cloudflare's documented always-pass Turnstile test keys (development only).
 const (
@@ -44,6 +52,8 @@ func LoadConfig(getenv func(string) string) Config {
 		GoogleClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
 		TurnstileSiteKey:   getenv("TURNSTILE_SITE_KEY"),
 		TurnstileSecretKey: getenv("TURNSTILE_SECRET_KEY"),
+		AdminAddr:          getenv("ADMIN_ADDR"),
+		MetricsToken:       getenv("METRICS_TOKEN"),
 	}
 	if dev {
 		c.PublicURL = or(c.PublicURL, "http://localhost:4321")
@@ -61,6 +71,9 @@ func (c Config) Validate() error {
 	var errs []error
 	if c.GoogleClientID != "" && c.GoogleClientSecret == "" {
 		errs = append(errs, errors.New("GOOGLE_CLIENT_SECRET is required with GOOGLE_CLIENT_ID"))
+	}
+	if c.AdminAddr != "" && c.MetricsToken == "" {
+		errs = append(errs, ErrMetricsToken)
 	}
 	if !c.Dev {
 		if !strings.HasPrefix(c.PublicURL, "https://") {

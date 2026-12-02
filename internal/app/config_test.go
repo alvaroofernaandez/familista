@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/alvaroofernaandez/familista/internal/app"
@@ -88,6 +89,26 @@ func TestDevNeedsNoSecrets(t *testing.T) {
 	}
 	if !app.LoadConfig(env(map[string]string{"PUBLIC_URL": "https://f.test"})).SecureCookies() {
 		t.Error("production cookies are not Secure")
+	}
+}
+
+func TestAdminListenerNeedsATokenEvenInDev(t *testing.T) {
+	for _, dev := range []string{"", "1"} {
+		c := app.LoadConfig(env(map[string]string{"DEV": dev, "ADMIN_ADDR": "127.0.0.1:9090"}))
+		if c.AdminAddr != "127.0.0.1:9090" {
+			t.Fatalf("AdminAddr = %q", c.AdminAddr)
+		}
+		err := c.Validate()
+		if !errors.Is(err, app.ErrMetricsToken) {
+			t.Errorf("DEV=%q: ADMIN_ADDR without token: err = %v", dev, err)
+		}
+	}
+	c := app.LoadConfig(env(map[string]string{"DEV": "1", "ADMIN_ADDR": ":9090", "METRICS_TOKEN": "t"}))
+	if err := c.Validate(); err != nil || c.MetricsToken != "t" {
+		t.Errorf("with a token: err = %v, token %q", err, c.MetricsToken)
+	}
+	if c := app.LoadConfig(env(map[string]string{"DEV": "1"})); c.AdminAddr != "" || c.Validate() != nil {
+		t.Errorf("no admin listener by default: %+v", c)
 	}
 }
 

@@ -195,6 +195,19 @@ func TestRootRedirectsToSignIn(t *testing.T) {
 	}
 }
 
+func TestAdminRoutesAreNotOnThePublicListener(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	for _, p := range []string{"/api/admin/resumen", "/api/admin/eventos", "/api/admin/eventos?desde=0"} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, p, nil)
+		req.Header.Set("Authorization", "Bearer dev-token")
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNotFound || strings.Contains(rec.Body.String(), `"schema"`) {
+			t.Errorf("GET %s on the public listener = %d, want 404", p, rec.Code)
+		}
+	}
+}
+
 func TestResponseControllerReachesTheServerThroughTheWholeChain(t *testing.T) {
 	var flushErr error
 	h := app.NewHandler(site(), okPing, nil, func(mux *http.ServeMux) {
