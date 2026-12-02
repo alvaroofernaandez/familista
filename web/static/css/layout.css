@@ -116,9 +116,16 @@
 
 /* ---------- Page glue (what .frame, .frame__body and the toast region are in the reference) ---------- */
 
+/* --top is a share of the width (padding percentages), so on a wide screen it is taller than the art's
+   safe zone and made short pages scroll. --top-safe caps it at a share of the viewport height; the
+   decorative art is a background and never adds to the scrollable area (clip, not hidden: sticky keeps working). */
+html, body { overflow-x: clip; }
+.wallpaper, .wp-page { --top-safe: min(var(--top, var(--space-4)), 12dvh); overflow-x: clip; }
+@media (min-width: 48rem) { .wallpaper, .wp-page { --top-safe: min(var(--top, var(--space-8)), 12dvh); } }
+
 /* Standalone screens on a wallpaper (sign-in, invitation, 404, landing, legal): the card sits in the safe zone. */
 .wp-page { min-height: 100dvh; display: flex; flex-direction: column; }
-.wp-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); width: 100%; max-width: 28rem; margin-inline: auto; padding: var(--space-4); padding-top: var(--top, var(--space-4)); }
+.wp-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); width: 100%; max-width: 28rem; margin-inline: auto; padding: var(--space-4); padding-top: var(--top-safe, var(--space-4)); }
 .wp-body--wide { max-width: 44rem; }
 @media (min-width: 48rem) {
   .wp-body { justify-content: center; padding-block: var(--space-8); }
@@ -126,11 +133,11 @@
 
 /* Signed-in screens: topbar, then the body with the safe-zone offset (--top), then the tabbar (phones). */
 .app-shell > .app-main { display: flex; flex-direction: column; min-width: 0; padding: 0; max-width: none; }
-.app-content { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); width: 100%; max-width: 56rem; padding: var(--space-4); padding-top: var(--top, var(--space-4)); }
+.app-content { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); width: 100%; max-width: 56rem; padding: var(--space-4); padding-top: var(--top-safe, var(--space-4)); }
 .app-content:focus { outline: none; }
 .app-shell > .toast-region { inset-block-end: var(--space-20); }
 @media (min-width: 48rem) {
-  .app-content { padding: var(--space-8); padding-top: var(--top, var(--space-8)); }
+  .app-content { padding: var(--space-8); padding-top: var(--top-safe, var(--space-8)); }
   .app-shell > .toast-region { inset-block-end: var(--space-4); }
 }
 
