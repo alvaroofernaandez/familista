@@ -438,8 +438,9 @@ const colors: [value: string, label: string][] = [
   $<HTMLInputElement>('#photo-file').addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     const file = t.files?.[0];
-    t.value = '';
-    if (file) pickPhoto(file);
+    // Clearing the input early makes iOS drop the file before it is read.
+    if (file) pickPhoto(file).finally(() => (t.value = ''));
+    else t.value = '';
   });
   $('#photo-remove').addEventListener('click', async () => {
     await savePhoto(null, 'Foto quitada.');

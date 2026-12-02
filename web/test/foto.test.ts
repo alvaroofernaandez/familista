@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItems, fotoId, canSetCover, cropRect, encodeUnder, joinItems, maxDay, splitItems, MAX_BYTES } from '../src/lib/foto.ts';
+import { addItems, decodeFirst, fotoId, canSetCover, cropRect, encodeUnder, joinItems, maxDay, outputType, splitItems, MAX_BYTES } from '../src/lib/foto.ts';
 
 test('cropRect fills the target aspect from the largest centred rectangle', () => {
   // 4000x3000 photo, 1600x600 cover (aspect 8/3): full width, height 1500.
@@ -69,4 +69,34 @@ test('addItems adds trimmed entries, skips repeats and stops at the cap', () => 
   assert.deepEqual(addItems([], '   '), []);
   const nine = Array.from({ length: 9 }, (_, i) => `x${i}`);
   assert.deepEqual(addItems(nine, 'a, b'), [...nine, 'a']);
+});
+
+test('decodeFirst falls back to the next decoder when one throws (Safari rejects imageOrientation)', async () => {
+  const tried: string[] = [];
+  const out = await decodeFirst<string>([
+    async () => { tried.push('bitmap-from-image'); throw new TypeError('bad enum'); },
+    async () => { tried.push('bitmap'); throw new Error('no'); },
+    async () => { tried.push('img'); return 'decoded'; },
+  ]);
+  assert.equal(out, 'decoded');
+  assert.deepEqual(tried, ['bitmap-from-image', 'bitmap', 'img']);
+});
+
+test('decodeFirst stops at the first decoder that works', async () => {
+  let second = false;
+  const out = await decodeFirst<number>([async () => 1, async () => { second = true; return 2; }]);
+  assert.equal(out, 1);
+  assert.equal(second, false);
+});
+
+test('decodeFirst throws unreadable when every decoder fails', async () => {
+  await assert.rejects(decodeFirst<number>([async () => { throw new Error('a'); }, async () => { throw new Error('b'); }]), { message: 'unreadable' });
+  await assert.rejects(decodeFirst<number>([]), { message: 'unreadable' });
+});
+
+test('outputType keeps WebP only when the browser really encoded WebP', () => {
+  assert.equal(outputType({ type: 'image/webp' }), 'image/webp');
+  // Safari answers a WebP request with a PNG, and may answer null.
+  assert.equal(outputType({ type: 'image/png' }), 'image/jpeg');
+  assert.equal(outputType(null), 'image/jpeg');
 });

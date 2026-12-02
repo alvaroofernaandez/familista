@@ -175,8 +175,9 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
   $<HTMLInputElement>('#cover-file').addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     const file = t.files?.[0];
-    t.value = '';
-    if (file) pickCover(file);
+    // Clearing the input early makes iOS drop the file before it is read.
+    if (file) pickCover(file).finally(() => (t.value = ''));
+    else t.value = '';
   });
   $('#cover-remove').addEventListener('click', removeCover);
 

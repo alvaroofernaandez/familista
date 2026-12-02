@@ -80,3 +80,24 @@ export function fotoId(url: string): number | null {
   const m = /^\/api\/fotos\/(\d+)(?:\?|$)/.exec(url);
   return m ? Number(m[1]) : null;
 }
+
+/**
+ * Runs the decoders in order and returns the first result. Browsers differ in
+ * what they decode (Safari rejects `imageOrientation: 'from-image'`), so each
+ * failure just moves on; `unreadable` means none of them could open the file.
+ */
+export async function decodeFirst<T>(decoders: (() => Promise<T>)[]): Promise<T> {
+  for (const decode of decoders) {
+    try {
+      return await decode();
+    } catch {
+      // try the next one
+    }
+  }
+  throw new Error('unreadable');
+}
+
+/** WebP when the browser really produced one; Safari answers a WebP request with a PNG (or null), so JPEG then. */
+export function outputType(first: { type: string } | null): 'image/webp' | 'image/jpeg' {
+  return first?.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+}

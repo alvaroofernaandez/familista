@@ -1,7 +1,7 @@
 // Frames a picked photo in the <dialog id="crop"> (components/PhotoCrop.astro),
 // resizes it to WebP and uploads it. The result of the upload is the photo id
 // the profile or family endpoints take.
-import { AVATAR, COVER, cropRect, encodeUnder, MAX_BYTES } from '../lib/foto';
+import { AVATAR, COVER, cropRect, decodeFirst, encodeUnder, MAX_BYTES, outputType } from '../lib/foto';
 import type { Result } from './api';
 
 export type Spec = { width: number; height: number; title: string; round?: boolean };
@@ -26,13 +26,39 @@ async function render(img: ImageBitmap, spec: Spec, zoom: number, cx: number, cy
   canvas.height = spec.height;
   draw(canvas.getContext('2d')!, img, spec, zoom, cx, cy);
   const first = await toBlob(canvas, 'image/webp', 0.86);
-  const type = first?.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+  const type = outputType(first);
   return encodeUnder((q) => toBlob(canvas, type, q), MAX_BYTES);
+}
+
+/** Source of a drawable that is not an ImageBitmap (older Safari): the file in an <img>. */
+function loadImage(file: File): Promise<ImageBitmap> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const el = new Image();
+    el.onload = async () => {
+      URL.revokeObjectURL(url);
+      try {
+        resolve(await createImageBitmap(el));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    el.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('decode'));
+    };
+    el.src = url;
+  });
 }
 
 /** Opens the cropper for a file; resolves with the encoded photo, null when cancelled, or throws when unreadable. */
 export async function cropPhoto(file: File, spec: Spec): Promise<Blob | null> {
-  const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  // Safari rejects the 'from-image' option, so fall back to a plain decode and then to an <img>.
+  const img = await decodeFirst<ImageBitmap>([
+    () => createImageBitmap(file, { imageOrientation: 'from-image' }),
+    () => createImageBitmap(file),
+    () => loadImage(file),
+  ]);
   const dialog = document.querySelector<HTMLDialogElement>('#crop')!;
   const frame = dialog.querySelector<HTMLElement>('#crop-frame')!;
   const canvas = dialog.querySelector<HTMLCanvasElement>('#crop-canvas')!;
