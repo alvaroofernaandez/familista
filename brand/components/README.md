@@ -1,0 +1,35 @@
+# Componentes de Familista
+
+CSS: `web/static/css/components.css`, después de `tokens.css`. Solo variables de `tokens.css`: sin colores ni duraciones sueltas. Se adapta solo a los ejes de personalización del `<html>`: `data-theme`, `data-accent`, `data-text-size`, `data-density`, `data-font`, `data-headings`, `data-motion`, `data-contrast`.
+
+Muestra: `index.html` (autocontenida: CSS, iconos, fuentes, fondos e ilustraciones dentro). Se genera desde `index.src.html` con `go run ./brand/components/build` desde la raíz. Parámetros de prueba: `index.html?theme=dark&contrast=more&accent=lacre&text-size=xl&font=easy&headings=plain&density=compact&motion=reduce`.
+
+## Reglas generales
+
+- Objetivo táctil mínimo de 44 px. La densidad compacta solo baja a 40 px con ratón (`--tap`).
+- Foco visible siempre (`:focus-visible` de tokens). Nunca `outline: none`.
+- Iconos solo del sprite, con `aria-hidden`; un botón solo de icono lleva `aria-label` en español.
+- Gluten solo en títulos de pantalla (28 px o más). Todo lo demás, fuente del cuerpo.
+- Textos en español neutro, glosario del manual. Nada técnico a la vista.
+
+## Por componente
+
+| Componente | Uso |
+|---|---|
+| `.btn` | Un principal por pantalla. Variantes `--secondary`, `--ghost`, `--danger`, `--icon`, `--block`. Cargando: `aria-busy="true"`. Desactivado: `disabled`. |
+| `.field` + `.input` `.select` `.textarea` | Etiqueta siempre visible. Error con `aria-invalid="true"` y `.field__error` (icono y frase, nunca solo color). `.select` va dentro de `.select-wrap`. |
+| `.check`, `.switch`, `.segmented`, `.swatches` | Casillas, interruptores (`role="switch"`), opciones en grupo y colores. La etiqueta entera es el objetivo táctil. |
+| `.card` | Variantes `--accent`, `--sunken`, `--flat`, `--link`. Sobre fondos decorativos, siempre opaca. |
+| `.wish` | Un deseo. Quien tiene la carta: sin `data-reservation` ni `.wish__reservation`, jamás. Familia: `data-reservation="free"` (botón Reservar), `"mine"` (Reservado por ti + Cancelar reserva), `"other"` (Reservado por otra persona, sin nombre). |
+| `.avatar` | Con cuenta: borde continuo. Perfil gestionado: `--managed` (discontinuo) y siempre «(lo gestionas tú)» en el texto. Tonos `data-tone` 2 a 4. |
+| `.badge`, `.chip` | Badge informa; chip filtra (`aria-pressed`). |
+| `.link-card` | Vista previa de enlace: normal, `--loading`, `--error`. Nunca la dirección como etiqueta: «Ver en la tienda». |
+| `.toast` | Dentro de `.toast-region`. `role="status"`; `role="alert"` solo en errores. Una frase corta. |
+| `.dialog` | `<dialog>` modal. Título como pregunta, botón de acción con el verbo exacto. En móvil sale desde abajo. |
+| `.topbar`, `.tabbar`, `.sidebar`, `.app-shell` | Barra inferior en móvil, lateral desde 48 rem. Página actual con `aria-current="page"`. |
+| `.empty` | Ilustración (`.ill-light` y `.ill-dark`), título, frase y un botón. Una por pantalla. |
+| `.wallpaper` | Fondo decorativo con `--wallpaper` y `--wallpaper-pos`. Contenido en la zona segura, en tarjetas opacas. Sin fondo en oscuro con contraste alto. |
+
+## Privacidad de reservas
+
+Las pantallas de quien tiene la carta no incluyen la palabra «reservar», conteos, insignias ni iconos `reservar`, `reservado` o `sorpresa`. La vista de la familia es otra plantilla, no la misma con elementos ocultos.
