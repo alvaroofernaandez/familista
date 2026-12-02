@@ -115,7 +115,7 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	families := familias.New(database, func(w http.ResponseWriter, r *http.Request) (familias.Viewer, bool) {
 		c, ok := accounts.Authenticate(w, r)
 		return familias.Viewer{CuentaID: c.ID, Name: c.Name, Email: c.Email}, ok
-	}, familias.Config{PublicURL: cfg.PublicURL, Site: web.Dist(), Log: log})
+	}, familias.Config{PublicURL: cfg.PublicURL, Site: web.Dist(), Log: log, Mail: sender})
 
 	reservations := reservas.New(database, func(w http.ResponseWriter, r *http.Request) (reservas.Viewer, bool) {
 		c, ok := accounts.Authenticate(w, r)

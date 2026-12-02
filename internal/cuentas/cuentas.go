@@ -21,6 +21,7 @@ import (
 	"github.com/alvaroofernaandez/familista/internal/db"
 	"github.com/alvaroofernaandez/familista/internal/email"
 	"github.com/alvaroofernaandez/familista/internal/mail"
+	"github.com/alvaroofernaandez/familista/internal/ratelimit"
 )
 
 // Limits. Exported so tests read the same numbers.
@@ -65,7 +66,7 @@ type Service struct {
 	client *http.Client
 	google *google
 
-	perEmail, perIP, verifyPerIP *limiter
+	perEmail, perIP, verifyPerIP *ratelimit.Limiter
 }
 
 // New builds the service. log may be nil.
@@ -85,9 +86,9 @@ func New(d *db.DB, sender mail.Sender, cfg Config, log *slog.Logger) *Service {
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
 	s := &Service{
 		cfg: cfg, store: store{d}, mail: sender, log: log, now: cfg.Now, client: cfg.HTTPClient,
-		perEmail:    newLimiter(EmailRequestsPerEmail, time.Hour),
-		perIP:       newLimiter(EmailRequestsPerIP, time.Hour),
-		verifyPerIP: newLimiter(VerifyAttemptsPerIP, 15*time.Minute),
+		perEmail:    ratelimit.New(EmailRequestsPerEmail, time.Hour),
+		perIP:       ratelimit.New(EmailRequestsPerIP, time.Hour),
+		verifyPerIP: ratelimit.New(VerifyAttemptsPerIP, 15*time.Minute),
 	}
 	s.google = newGoogle(cfg, s)
 	return s
@@ -304,8 +305,8 @@ func (s *Service) handleSignOutAll(w http.ResponseWriter, r *http.Request) {
 }
 
 // limit records a hit and, when over the limit, answers 429 and returns false.
-func (s *Service) limit(w http.ResponseWriter, l *limiter, key string, now time.Time) bool {
-	ok, wait := l.allow(key, now)
+func (s *Service) limit(w http.ResponseWriter, l *ratelimit.Limiter, key string, now time.Time) bool {
+	ok, wait := l.Allow(key, now)
 	if !ok {
 		w.Header().Set("Retry-After", strconv.Itoa(int(wait/time.Second)+1))
 		writeError(w, http.StatusTooManyRequests, "rate_limited")

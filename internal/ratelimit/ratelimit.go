@@ -1,13 +1,15 @@
-package cuentas
+// Package ratelimit is the in-process fixed-window limiter shared by the
+// features that send email.
+package ratelimit
 
 import (
 	"sync"
 	"time"
 )
 
-// limiter is an in-process fixed-window counter per key. One process serves
+// Limiter is an in-process fixed-window counter per key. One process serves
 // Familista, so no shared store is needed; limits reset on restart.
-type limiter struct {
+type Limiter struct {
 	mu     sync.Mutex
 	max    int
 	window time.Duration
@@ -20,13 +22,14 @@ type window struct {
 	reset time.Time
 }
 
-func newLimiter(max int, per time.Duration) *limiter {
-	return &limiter{max: max, window: per, hits: map[string]window{}}
+// New builds a limiter allowing max hits per key every per.
+func New(max int, per time.Duration) *Limiter {
+	return &Limiter{max: max, window: per, hits: map[string]window{}}
 }
 
-// allow records one hit for key at now and reports whether it is within the
+// Allow records one hit for key at now and reports whether it is within the
 // limit; when not, it also returns how long until the window resets.
-func (l *limiter) allow(key string, now time.Time) (bool, time.Duration) {
+func (l *Limiter) Allow(key string, now time.Time) (bool, time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if now.After(l.sweep) {

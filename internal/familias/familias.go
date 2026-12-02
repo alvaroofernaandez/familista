@@ -24,6 +24,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/alvaroofernaandez/familista/internal/db"
+	"github.com/alvaroofernaandez/familista/internal/email"
+	"github.com/alvaroofernaandez/familista/internal/mail"
+	"github.com/alvaroofernaandez/familista/internal/ratelimit"
+	netmail "net/mail"
 )
 
 const (
@@ -32,6 +36,8 @@ const (
 	// MaxName is the longest family or perfil name, in characters.
 	MaxName = 60
 	maxBody = 4 << 10
+	// EmailInvitesPerHour bounds the invitation emails one cuenta may send.
+	EmailInvitesPerHour = 10
 )
 
 // Viewer is the signed-in account, as the composition root resolves it.
@@ -50,6 +56,7 @@ type Config struct {
 	Site      fs.FS            // built site; holds the join page
 	Now       func() time.Time // default time.Now
 	Log       *slog.Logger     // default: discard
+	Mail      mail.Sender      // sends invitation emails; nil disables them
 }
 
 // Service holds the families feature.
@@ -58,6 +65,8 @@ type Service struct {
 	auth Authenticator
 	cfg  Config
 	log  *slog.Logger
+	// mailLimit caps invitation emails per cuenta.
+	mailLimit *ratelimit.Limiter
 }
 
 // New builds the service.
@@ -69,7 +78,7 @@ func New(d *db.DB, auth Authenticator, cfg Config) *Service {
 		cfg.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
 	cfg.PublicURL = strings.TrimRight(cfg.PublicURL, "/")
-	return &Service{db: d, auth: auth, cfg: cfg, log: cfg.Log}
+	return &Service{db: d, auth: auth, cfg: cfg, log: cfg.Log, mailLimit: ratelimit.New(EmailInvitesPerHour, time.Hour)}
 }
 
 // Routes registers the families API and the invite page on mux.
@@ -80,6 +89,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /api/familias/{id}", s.signedIn(s.handleRename))
 	mux.HandleFunc("POST /api/familias/{id}/invitacion", s.signedIn(s.handleCreateInvite))
 	mux.HandleFunc("DELETE /api/familias/{id}/invitacion", s.signedIn(s.handleRevokeInvite))
+	mux.HandleFunc("POST /api/familias/{id}/invitacion/correo", s.signedIn(s.handleEmailInvite))
 	mux.HandleFunc("POST /api/familias/{id}/salir", s.signedIn(s.handleLeave))
 	mux.HandleFunc("POST /api/familias/{id}/perfiles", s.signedIn(s.handleAddPerfil))
 	mux.HandleFunc("PATCH /api/familias/{id}/miembros/{perfil}", s.signedIn(s.handleSetRole))
@@ -301,13 +311,7 @@ func (s *Service) handleCreateInvite(w http.ResponseWriter, r *http.Request, v V
 		if err := revokeInvites(ctx, tx, id, now); err != nil {
 			return err
 		}
-		code := newCode()
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO invitaciones (familia_id, code, perfil_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
-			id, code, m.PerfilID, now.Unix(), now.Add(InviteTTL).Unix()); err != nil {
-			return err
-		}
-		in, err = activeInvite(ctx, tx, code, now)
+		in, err = s.insertInvite(ctx, tx, id, m.PerfilID, now)
 		return err
 	})
 	if err != nil {
@@ -315,6 +319,101 @@ func (s *Service) handleCreateInvite(w http.ResponseWriter, r *http.Request, v V
 		return
 	}
 	writeJSON(w, http.StatusOK, s.inviteView(in))
+}
+
+// insertInvite stores a fresh invite for a family, made by perfil.
+func (s *Service) insertInvite(ctx context.Context, tx *sql.Tx, familiaID, perfilID int64, now time.Time) (invite, error) {
+	code := newCode()
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO invitaciones (familia_id, code, perfil_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
+		familiaID, code, perfilID, now.Unix(), now.Add(InviteTTL).Unix()); err != nil {
+		return invite{}, err
+	}
+	return activeInvite(ctx, tx, code, now)
+}
+
+// handleEmailInvite emails the family's current invite link to an address.
+// Any member may do it; the link is the one an admin shares, or a new one
+// when none is active.
+func (s *Service) handleEmailInvite(w http.ResponseWriter, r *http.Request, v Viewer) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	var in struct {
+		Email string `json:"email"`
+	}
+	ctx := r.Context()
+	m, err := memberOf(ctx, s.db, id, v.CuentaID)
+	if err != nil {
+		s.answer(w, "email invite", err)
+		return
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	to, ok := cleanEmail(in.Email)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "invalid_email")
+		return
+	}
+	if s.cfg.Mail == nil {
+		writeError(w, http.StatusServiceUnavailable, "mail_unavailable")
+		return
+	}
+	if allowed, wait := s.mailLimit.Allow(strconv.FormatInt(v.CuentaID, 10), s.cfg.Now()); !allowed {
+		w.Header().Set("Retry-After", strconv.Itoa(int(wait/time.Second)+1))
+		writeError(w, http.StatusTooManyRequests, "rate_limited")
+		return
+	}
+	var inv invite
+	var inviter, family string
+	err = s.inFamilyTx(ctx, id, func(tx *sql.Tx) error {
+		var err error
+		now := s.cfg.Now()
+		inv, err = familyInvite(ctx, tx, id, now)
+		if errors.Is(err, errNotFound) {
+			inv, err = s.insertInvite(ctx, tx, id, m.PerfilID, now)
+		}
+		if err != nil {
+			return err
+		}
+		family = inv.Familia
+		return tx.QueryRowContext(ctx, `SELECT nombre FROM perfiles WHERE id = ?`, m.PerfilID).Scan(&inviter)
+	})
+	if err != nil {
+		s.answer(w, "email invite", err)
+		return
+	}
+	msg, err := email.Render(email.KindFamilyInvite, email.FamilyInvite{
+		InviterName: inviter, FamilyName: family, InviteURL: s.inviteView(inv).URL,
+	})
+	if err == nil {
+		err = s.cfg.Mail.Send(ctx, mail.Message{To: to, Subject: msg.Subject, Text: msg.Text, HTML: msg.HTML})
+	}
+	if err != nil {
+		s.log.Error("send invitation email", "err", err)
+		writeError(w, http.StatusBadGateway, "mail_failed")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// cleanEmail trims and lower-cases a bare address and validates it.
+func cleanEmail(in string) (string, bool) {
+	e := strings.ToLower(strings.TrimSpace(in))
+	if e == "" || len(e) > 254 || strings.ContainsAny(e, "\r\n<> ") {
+		return "", false
+	}
+	a, err := netmail.ParseAddress(e)
+	if err != nil || a.Address != e || a.Name != "" {
+		return "", false
+	}
+	// An invitation goes to a person on the internet: the domain needs a dot.
+	if _, domain, _ := strings.Cut(e, "@"); !strings.Contains(domain, ".") {
+		return "", false
+	}
+	return e, true
 }
 
 func (s *Service) handleRevokeInvite(w http.ResponseWriter, r *http.Request, v Viewer) {

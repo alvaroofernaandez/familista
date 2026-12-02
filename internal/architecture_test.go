@@ -19,7 +19,7 @@ type listedPkg struct {
 var featurePkgs = []string{"cuentas", "familias", "listas", "reservas", "ocasiones", "sugerencias"}
 
 // sharedPkgs may be imported by any feature package.
-var sharedPkgs = []string{"db", "mail", "email"}
+var sharedPkgs = []string{"db", "mail", "email", "ratelimit"}
 
 // exceptions lists extra allowed edges, package -> imported packages (both
 // relative to the module). Start empty; every entry needs a reason.
@@ -51,7 +51,7 @@ func allowed(from, to string) bool {
 	switch {
 	case from == "internal/app":
 		return true // composition root
-	case from == "internal/db", from == "internal/mail", from == "internal/email":
+	case from == "internal/db", from == "internal/mail", from == "internal/email", from == "internal/ratelimit":
 		return false // leaf packages import no internal package
 	case strings.HasPrefix(from, "cmd/"):
 		return to == "internal/app"

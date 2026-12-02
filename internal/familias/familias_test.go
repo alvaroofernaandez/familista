@@ -3,6 +3,7 @@ package familias_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +18,31 @@ import (
 
 	"github.com/alvaroofernaandez/familista/internal/db"
 	"github.com/alvaroofernaandez/familista/internal/familias"
+	"github.com/alvaroofernaandez/familista/internal/mail"
 )
+
+// outbox records the emails the service sends; fail makes Send return an error.
+type outbox struct {
+	mu   sync.Mutex
+	sent []mail.Message
+	fail bool
+}
+
+func (o *outbox) Send(_ context.Context, m mail.Message) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.fail {
+		return errors.New("smtp down")
+	}
+	o.sent = append(o.sent, m)
+	return nil
+}
+
+func (o *outbox) messages() []mail.Message {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.sent)
+}
 
 type clock struct {
 	mu  sync.Mutex
@@ -48,6 +73,7 @@ type env struct {
 	h     http.Handler
 	db    *db.DB
 	clock *clock
+	mail  *outbox
 }
 
 // testCuenta is the header the fake authenticator reads the account id from.
@@ -63,7 +89,7 @@ func newEnv(t *testing.T) *env {
 	if err := db.Migrate(context.Background(), d, db.Migrations()); err != nil {
 		t.Fatal(err)
 	}
-	e := &env{db: d, clock: &clock{now: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)}}
+	e := &env{db: d, mail: &outbox{}, clock: &clock{now: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)}}
 	auth := func(_ http.ResponseWriter, r *http.Request) (familias.Viewer, bool) {
 		id, err := strconv.ParseInt(r.Header.Get(testCuenta), 10, 64)
 		if err != nil {
@@ -74,7 +100,7 @@ func newEnv(t *testing.T) *env {
 		return v, err == nil
 	}
 	site := fstest.MapFS{"unirse/index.html": {Data: []byte(joinPage)}}
-	svc := familias.New(d, auth, familias.Config{PublicURL: publicURL, Site: site, Now: e.clock.Now})
+	svc := familias.New(d, auth, familias.Config{PublicURL: publicURL, Site: site, Now: e.clock.Now, Mail: e.mail})
 	mux := http.NewServeMux()
 	svc.Routes(mux)
 	e.h = mux
@@ -702,5 +728,130 @@ func TestMembersCarryTheirWishCount(t *testing.T) {
 	}
 	if m := member(t, d, "Bea"); m["deseos"] != float64(0) {
 		t.Errorf("Bea count = %v, want 0", m["deseos"])
+	}
+}
+
+// --- Invite by email ---------------------------------------------------------
+
+func invitePath(family int64) string { return famPath(family, "/invitacion/correo") }
+
+func TestInviteByEmailSendsTheCurrentLink(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Familia Ruiz")
+	code := e.invite(t, ana, id)
+	e.mustStatus(t, e.join(t, bea, code), http.StatusOK)
+
+	// Any member may invite, not only admins.
+	if r := e.do(t, bea, "POST", invitePath(id), map[string]string{"email": "  Abuela@X.es "}); r.status != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204; %s", r.status, r.raw)
+	}
+	sent := e.mail.messages()
+	if len(sent) != 1 || sent[0].To != "abuela@x.es" {
+		t.Fatalf("sent = %+v", sent)
+	}
+	m := sent[0]
+	for _, want := range []string{publicURL + "/i/" + code, "Bea", "Familia Ruiz"} {
+		if !strings.Contains(m.Text, want) {
+			t.Errorf("text lacks %q:\n%s", want, m.Text)
+		}
+	}
+	if !strings.Contains(m.HTML, publicURL+"/i/"+code) || !strings.Contains(m.Subject, "Familia Ruiz") {
+		t.Errorf("html or subject incomplete: %q", m.Subject)
+	}
+	for _, part := range []string{m.Subject, m.Text, m.HTML} {
+		if strings.Contains(strings.ToLower(part), "reserv") {
+			t.Errorf("invitation mentions reservations: %q", part)
+		}
+	}
+	// The link in the email is the one that is still current: no new invite was made.
+	if got := e.do(t, ana, "GET", famPath(id, ""), nil).body["invitacion"].(map[string]any)["code"]; got != code {
+		t.Errorf("current invite changed to %v", got)
+	}
+}
+
+func TestInviteByEmailCreatesAnInviteWhenNoneIsActive(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, "Ruiz")
+	if r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": "tio@x.es"}); r.status != http.StatusNoContent {
+		t.Fatalf("status = %d; %s", r.status, r.raw)
+	}
+	inv, _ := e.do(t, ana, "GET", famPath(id, ""), nil).body["invitacion"].(map[string]any)
+	if inv == nil {
+		t.Fatal("no invitation was created")
+	}
+	sent := e.mail.messages()
+	if len(sent) != 1 || !strings.Contains(sent[0].Text, inv["url"].(string)) {
+		t.Fatalf("mail does not carry the new invite link: %+v", sent)
+	}
+}
+
+func TestInviteByEmailAccess(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	cai := e.cuenta(t, "cai@x.es", "Cai")
+	id := e.createFamily(t, ana, "Ruiz")
+	body := map[string]string{"email": "tio@x.es"}
+	if r := e.do(t, 0, "POST", invitePath(id), body); r.status != http.StatusUnauthorized {
+		t.Errorf("signed out = %d, want 401", r.status)
+	}
+	if r := e.do(t, cai, "POST", invitePath(id), body); r.status != http.StatusNotFound {
+		t.Errorf("non-member = %d, want 404", r.status)
+	}
+	if n := len(e.mail.messages()); n != 0 {
+		t.Errorf("%d emails sent without access", n)
+	}
+}
+
+func TestInviteByEmailValidatesTheAddress(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, "Ruiz")
+	for _, addr := range []string{"", "  ", "sin-arroba", "a@b", "Ana <ana@x.es>", "a@x.es\r\nBcc: z@x.es", "a b@x.es", strings.Repeat("a", 250) + "@x.es"} {
+		if r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": addr}); r.status != http.StatusBadRequest {
+			t.Errorf("email %q: status %d, want 400", addr, r.status)
+		}
+	}
+	if r := e.do(t, ana, "POST", invitePath(id), nil); r.status != http.StatusBadRequest {
+		t.Errorf("no body: status %d, want 400", r.status)
+	}
+	if n := len(e.mail.messages()); n != 0 {
+		t.Errorf("%d emails sent for invalid input", n)
+	}
+}
+
+func TestInviteByEmailIsRateLimitedPerCuenta(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mustStatus(t, e.join(t, bea, e.invite(t, ana, id)), http.StatusOK)
+	for i := 0; i < familias.EmailInvitesPerHour; i++ {
+		if r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": "p" + strconv.Itoa(i) + "@x.es"}); r.status != http.StatusNoContent {
+			t.Fatalf("invite %d: %d", i, r.status)
+		}
+	}
+	r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": "mas@x.es"})
+	if r.status != http.StatusTooManyRequests || r.header.Get("Retry-After") == "" {
+		t.Fatalf("over the limit: %d retry-after=%q", r.status, r.header.Get("Retry-After"))
+	}
+	if r := e.do(t, bea, "POST", invitePath(id), map[string]string{"email": "mas@x.es"}); r.status != http.StatusNoContent {
+		t.Errorf("another cuenta was limited: %d", r.status)
+	}
+	e.clock.Advance(61 * time.Minute)
+	if r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": "mas@x.es"}); r.status != http.StatusNoContent {
+		t.Errorf("after the window: %d", r.status)
+	}
+}
+
+func TestInviteByEmailReportsADeliveryFailure(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, "Ruiz")
+	e.mail.fail = true
+	if r := e.do(t, ana, "POST", invitePath(id), map[string]string{"email": "tio@x.es"}); r.status != http.StatusBadGateway {
+		t.Errorf("status = %d, want 502", r.status)
 	}
 }
