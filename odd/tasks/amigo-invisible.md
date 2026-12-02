@@ -23,7 +23,7 @@ there is no carta, no wish list and no reservation.
 
 ## Tasks
 
-- [ ] AI-1 Migration 0014: `ocasiones.tipo` accepts `amigo`; tables `amigo_participantes`, `amigo_parejas` (giver → receiver, unique both ways), `amigo_opciones` (kind presupuesto|fecha, value) and `amigo_votos` (one per participant and kind). RED first: the tipo check, and the migration keeps existing occasions.
+- [x] AI-1 Migration 0014: `ocasiones.tipo` accepts `amigo`; tables `amigo_participantes`, `amigo_parejas` (giver → receiver, unique both ways), `amigo_opciones` (kind presupuesto|fecha, value) and `amigo_votos` (one per participant and kind). RED first: the tipo check, and the migration keeps existing occasions.
 - [ ] AI-2 `internal/amigo` draw: a derangement over n ≥ 3, deterministic under an injected rand for tests; a property test over many seeds (a permutation, no fixed point). Draw, redraw and lock rules; A4 visibility (another account's pair is never returned).
 - [ ] AI-3 Polls: add option, vote, change vote, close (admin only), tie rules A5/A6, the date winner written to `ocasiones.fecha`; `listas`/`reservas` return 404 for `amigo`.
 - [ ] AI-4 Live hub and `GET …/directo` SSE: subscribe and unsubscribe per occasion, presence, events published after each write commits; a test with `httptest` reading the stream; the write deadline is cleared; the service worker skips it.

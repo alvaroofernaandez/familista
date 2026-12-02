@@ -125,16 +125,17 @@ type input struct {
 	Fecha    string `json:"fecha"`
 	Anual    bool   `json:"anual"` // ignored: occasions are one-offs (O3), legacy rows keep their value
 	PerfilID int64  `json:"perfilId"`
-	Tipo     string `json:"tipo"` // "grupo" or "cumple"; inferred from perfilId when empty
+	Tipo     string `json:"tipo"` // "grupo", "cumple" or "amigo"; inferred from perfilId when empty
 }
 
 const (
 	tipoGrupo  = "grupo"
 	tipoCumple = "cumple"
+	tipoAmigo  = "amigo"
 )
 
 // tipo is the validated occasion type: a cumple needs the perfil it is about,
-// a grupo has none. An empty tipo is inferred from perfilId.
+// a grupo or an amigo has none. An empty tipo is inferred from perfilId.
 func (in input) tipo() (string, error) {
 	t := in.Tipo
 	if t == "" {
@@ -144,7 +145,7 @@ func (in input) tipo() (string, error) {
 		}
 	}
 	switch {
-	case t == tipoCumple && in.PerfilID != 0, t == tipoGrupo && in.PerfilID == 0:
+	case t == tipoCumple && in.PerfilID != 0, (t == tipoGrupo || t == tipoAmigo) && in.PerfilID == 0:
 		return t, nil
 	}
 	return "", errInvalid
@@ -160,6 +161,9 @@ func (in input) clean() (string, error) {
 		if unicode.IsControl(r) {
 			return "", errInvalid
 		}
+	}
+	if in.Tipo == tipoAmigo && in.Fecha == "" {
+		return n, nil // the day of an amigo invisible is chosen by vote
 	}
 	d, err := time.Parse(dateFmt, in.Fecha)
 	if err != nil || d.Year() < minYear || d.Year() > maxYear {
@@ -204,6 +208,9 @@ type view struct {
 
 func (o occasion) view(today time.Time) view {
 	next, upcoming := o.next(today)
+	if o.Fecha.IsZero() {
+		return view{ID: o.ID, Nombre: o.Nombre, Tipo: o.Tipo}
+	}
 	return view{
 		ID: o.ID, Nombre: o.Nombre, Fecha: o.Fecha.Format(dateFmt), Anual: o.Anual, Tipo: o.Tipo, PerfilID: o.PerfilID,
 		Proxima: next.Format(dateFmt), Dias: int(next.Sub(today).Hours() / 24), Pasada: !upcoming,
@@ -232,6 +239,9 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 		out = append(out, o.view(today))
 	}
 	sort.SliceStable(out, func(i, j int) bool {
+		if undated := out[i].Fecha == ""; undated != (out[j].Fecha == "") {
+			return !undated
+		}
 		if out[i].Pasada != out[j].Pasada {
 			return !out[i].Pasada
 		}
@@ -286,8 +296,8 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 		   coalesce((SELECT '/api/fotos/' || f.id || '?v=' || substr(f.sha256, 1, 16) FROM fotos f WHERE f.id = p.foto_id), ''), p.color,
 		   (SELECT count(*) FROM deseos d WHERE d.ocasion_id = ? AND d.perfil_id = p.id), p.cuenta_id = ?
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
-		 WHERE m.familia_id = ? AND (? = 0 OR p.id = ?) ORDER BY m.joined_at, p.id`,
-		o.ID, v.CuentaID, id, o.PerfilID, o.PerfilID)
+		 WHERE m.familia_id = ? AND ? <> 'amigo' AND (? = 0 OR p.id = ?) ORDER BY m.joined_at, p.id`,
+		o.ID, v.CuentaID, id, o.Tipo, o.PerfilID, o.PerfilID)
 	if err != nil {
 		s.fail(w, "list cartas", err)
 		return
@@ -335,14 +345,42 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		s.answer(w, "create occasion", err)
 		return
 	}
-	var oid int64
-	if err := s.db.QueryRowContext(ctx,
-		`INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, tipo, created_at) VALUES (?, ?, ?, 0, ?, ?, ?) RETURNING id`,
-		id, name, in.Fecha, in.perfilArg(), tipo, s.cfg.Now().Unix()).Scan(&oid); err != nil {
+	oid, err := s.insert(ctx, id, name, tipo, in)
+	if err != nil {
 		s.fail(w, "create occasion", err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]int64{"id": oid})
+}
+
+// insert stores the occasion; an amigo also gets every family member as a
+// participant and the suggested budgets, in the same transaction.
+func (s *Service) insert(ctx context.Context, familiaID int64, name, tipo string, in input) (int64, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	now := s.cfg.Now().Unix()
+	var oid int64
+	if err := tx.QueryRowContext(ctx,
+		`INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, tipo, created_at) VALUES (?, ?, ?, 0, ?, ?, ?) RETURNING id`,
+		familiaID, name, in.Fecha, in.perfilArg(), tipo, now).Scan(&oid); err != nil {
+		return 0, err
+	}
+	if tipo == tipoAmigo {
+		if _, err := tx.ExecContext(ctx,
+			`INSERT INTO amigo_participantes (ocasion_id, perfil_id) SELECT ?, perfil_id FROM miembros WHERE familia_id = ?`, oid, familiaID); err != nil {
+			return 0, err
+		}
+		for _, euros := range []string{"10", "20", "30", "50"} {
+			if _, err := tx.ExecContext(ctx,
+				`INSERT INTO amigo_opciones (ocasion_id, tipo, valor, created_at) VALUES (?, 'presupuesto', ?, ?)`, oid, euros, now); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return oid, tx.Commit()
 }
 
 func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer) {
@@ -363,14 +401,18 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 		s.answer(w, "update occasion", err)
 		return
 	}
-	if !s.exists(ctx, id, oid) {
-		writeError(w, http.StatusNotFound, "not_found")
+	var current string
+	if err := s.db.QueryRowContext(ctx, `SELECT tipo FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id).Scan(&current); err != nil {
+		s.answer(w, "update occasion", notFound(err))
 		return
 	}
 	name, err := in.clean()
 	tipo := ""
 	if err == nil {
 		tipo, err = in.tipo()
+	}
+	if err == nil && (tipo == tipoAmigo) != (current == tipoAmigo) {
+		err = errInvalid // an amigo has participants and polls: it cannot change kind
 	}
 	if err == nil {
 		err = s.checkPerfil(ctx, id, in)
@@ -414,10 +456,11 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request, v Viewer)
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s *Service) exists(ctx context.Context, familiaID, oid int64) bool {
-	var n int
-	s.db.QueryRowContext(ctx, `SELECT count(*) FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, familiaID).Scan(&n)
-	return n > 0
+func notFound(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
+		return errNotFound
+	}
+	return err
 }
 
 // today is the calendar day in the configured location, as UTC midnight so

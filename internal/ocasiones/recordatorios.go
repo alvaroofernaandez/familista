@@ -41,8 +41,10 @@ func (s *Service) query(ctx context.Context, q string, args ...any) ([]occasion,
 		if err := rows.Scan(&o.ID, &o.FamiliaID, &o.Nombre, &fecha, &o.Anual, &o.Tipo, &o.PerfilID); err != nil {
 			return nil, err
 		}
-		if o.Fecha, err = time.Parse(dateFmt, fecha); err != nil {
-			return nil, fmt.Errorf("occasion %d: %w", o.ID, err)
+		if fecha != "" { // an amigo invisible has no day until the vote closes
+			if o.Fecha, err = time.Parse(dateFmt, fecha); err != nil {
+				return nil, fmt.Errorf("occasion %d: %w", o.ID, err)
+			}
 		}
 		out = append(out, o)
 	}

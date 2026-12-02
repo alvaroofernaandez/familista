@@ -688,3 +688,67 @@ func TestDetailIsNotReachableOutsideTheFamily(t *testing.T) {
 		t.Errorf("signed out = %d, want 401", r.status)
 	}
 }
+
+func TestAmigoOccasionNeedsNoDateAndSeedsParticipantsAndBudgets(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+
+	if r := e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "X", "fecha": "", "tipo": "grupo"}); r.status != 400 {
+		t.Errorf("grupo without date = %d, want 400", r.status)
+	}
+	if r := e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "X", "fecha": "", "tipo": "amigo", "perfilId": ana.perfil}); r.status != 400 {
+		t.Errorf("amigo with perfil = %d, want 400", r.status)
+	}
+	if r := e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "X", "fecha": "mañana", "tipo": "amigo"}); r.status != 400 {
+		t.Errorf("amigo with a bad date = %d, want 400", r.status)
+	}
+	r := e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "Amigo invisible", "fecha": "", "tipo": "amigo"})
+	if r.status != 201 {
+		t.Fatalf("create amigo = %d %v", r.status, r.body)
+	}
+	oid := int64(r.body["id"].(float64))
+	count := func(q string) int {
+		var n int
+		if err := e.db.QueryRow(q, oid).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if got := count(`SELECT count(*) FROM amigo_participantes WHERE ocasion_id = ?`); got != 2 {
+		t.Errorf("participants = %d, want every member (2)", got)
+	}
+	var vals string
+	e.db.QueryRow(`SELECT group_concat(valor) FROM (SELECT valor FROM amigo_opciones WHERE ocasion_id = ? AND tipo = 'presupuesto' ORDER BY CAST(valor AS INTEGER))`, oid).Scan(&vals)
+	if vals != "10,20,30,50" {
+		t.Errorf("seeded budgets = %q", vals)
+	}
+
+	if r := e.do(t, ana.cuenta, "PATCH", path(fam, "/", strconv.FormatInt(oid, 10)), map[string]any{"nombre": "X", "fecha": "2027-01-01", "tipo": "grupo"}); r.status != 400 {
+		t.Errorf("turning an amigo into a grupo = %d, want 400", r.status)
+	}
+	// An undated amigo is safe everywhere: update, list (last, no countdown), detail, reminders.
+	if r := e.do(t, ana.cuenta, "PATCH", path(fam, "/", strconv.FormatInt(oid, 10)), map[string]any{"nombre": "Amigo", "fecha": "", "tipo": "amigo"}); r.status != 200 {
+		t.Errorf("update undated amigo = %d %v", r.status, r.body)
+	}
+	e.occasion(t, fam, "Navidad", "2026-12-25", false, 0)
+	e.occasion(t, fam, "Vieja", "2020-01-01", false, 0)
+	list := e.do(t, ben.cuenta, "GET", path(fam), nil).list("ocasiones")
+	if len(list) != 3 {
+		t.Fatalf("list = %v", list)
+	}
+	if last := list[2]; last["tipo"] != "amigo" || last["fecha"] != "" || last["proxima"] != "" || last["dias"] != float64(0) || last["pasada"] == true {
+		t.Errorf("undated amigo should sort last with no countdown, got %v", last)
+	}
+	d := e.do(t, ben.cuenta, "GET", path(fam, "/", strconv.FormatInt(oid, 10)), nil)
+	if d.status != 200 || len(d.list("cartas")) != 0 {
+		t.Errorf("amigo detail = %d cartas %v, want 200 and no cartas", d.status, d.list("cartas"))
+	}
+	e.clock.Set(day(2026, 12, 2, 10))
+	e.tick(t)
+	for _, m := range e.out.sent {
+		if strings.Contains(m.Subject, "Amigo") {
+			t.Errorf("an undated amigo was reminded: %q", m.Subject)
+		}
+	}
+}
