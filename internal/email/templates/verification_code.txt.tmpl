@@ -1,0 +1,10 @@
+{{define "body"}}Confirma tu correo
+
+Escribe este código en Familista para continuar:
+
+  {{.Data.Code}}
+
+El código vale durante {{.Data.Minutes}} minutos.
+
+Si no has pedido este código, puedes ignorar este correo.{{end}}
+{{define "reason"}}Si no has sido tú, ignora este correo: nadie podrá entrar sin el código.{{end}}

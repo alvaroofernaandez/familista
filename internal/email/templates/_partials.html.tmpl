@@ -1,0 +1,7 @@
+{{define "button"}}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 8px 0;"><tr><td align="center" bgcolor="#F7C843" style="background-color:#F7C843;border-radius:999px;"><a href="{{.URL}}" style="display:inline-block;padding:14px 30px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;font-weight:bold;color:#081431;text-decoration:none;border-radius:999px;">{{.Label}}</a></td></tr></table>{{end}}
+{{define "wishcard"}}<table role="presentation" class="wish" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 4px 0;background-color:#F8F4EC;border:1px solid #D8D4CA;border-radius:12px;"><tr><td style="padding:16px 20px;font-family:Georgia,'Times New Roman',serif;color:#2B2924;">
+<span class="ink" style="display:block;font-size:19px;line-height:25px;font-weight:bold;color:#2B2924;">{{.Title}}</span>
+{{if .Note}}<span class="soft" style="display:block;font-size:15px;line-height:22px;color:#5E5A54;margin-top:4px;">{{.Note}}</span>{{end}}
+{{if .Price}}<span class="ink" style="display:block;font-size:15px;line-height:22px;color:#2B2924;margin-top:6px;">{{.Price}}</span>{{end}}
+{{if .StoreURL}}<a class="link" href="{{.StoreURL}}" style="display:inline-block;margin-top:8px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#2D4E9C;">Ver en la tienda</a>{{end}}
+</td></tr></table>{{end}}

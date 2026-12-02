@@ -1,0 +1,5 @@
+{{define "content"}}<h1 class="title" style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:32px;font-weight:bold;color:#203976;">{{if eq .Data.DaysLeft 1}}Falta 1 día{{else}}Faltan {{.Data.DaysLeft}} días{{end}} para {{.Data.OccasionName}}</h1>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Hola, {{.Data.Name}}. {{.Data.OccasionName}} es el {{date .Data.OccasionDate}}.</p>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Quizá quieras mirar las cartas de la familia y repasar la tuya, por si se te ha ocurrido algo más.</p>
+{{template "button" (btn .Data.FamilyURL "Ver las cartas")}}{{end}}
+{{define "reason"}}Recibes este correo porque formas parte de una familia en Familista. Solo te escribimos antes de una ocasión.{{end}}

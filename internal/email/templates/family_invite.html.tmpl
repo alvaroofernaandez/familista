@@ -1,0 +1,6 @@
+{{define "content"}}<h1 class="title" style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:32px;font-weight:bold;color:#203976;">{{.Data.InviterName}} te ha invitado a la {{.Data.FamilyName}}</h1>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">En Familista, cada persona escribe su carta y el resto de la familia la mira con calma. Es gratis y se entra en un momento.</p>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Pulsa el botón para aceptar la invitación y crear tu carta.</p>
+{{template "button" (btn .Data.InviteURL "Aceptar invitación")}}
+<p class="soft" style="margin:18px 0 0 0;font-size:15px;line-height:22px;color:#5E5A54;">Si el botón no funciona, copia este enlace de invitación en tu navegador:<br><a class="link" href="{{.Data.InviteURL}}" style="color:#2D4E9C;word-break:break-all;">{{.Data.InviteURL}}</a></p>{{end}}
+{{define "reason"}}Recibes este correo porque alguien de la familia ha pensado en ti. Si no lo esperabas, puedes ignorarlo.{{end}}

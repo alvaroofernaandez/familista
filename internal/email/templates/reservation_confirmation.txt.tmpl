@@ -1,0 +1,13 @@
+{{define "body"}}Reservado. Nadie de la carta lo sabrá, solo tú.
+
+Hola, {{.Data.ReserverName}}. Has reservado este deseo de la carta de {{.Data.HolderName}}:
+
+* {{.Data.Wish.Title}}{{if .Data.Wish.Note}}
+  {{.Data.Wish.Note}}{{end}}{{if .Data.Wish.Price}}
+  {{.Data.Wish.Price}}{{end}}{{if .Data.Wish.StoreURL}}
+  Ver en la tienda: {{.Data.Wish.StoreURL}}{{end}}
+
+El resto de la familia verá que ya está reservado, así nadie repite regalo. {{.Data.HolderName}} no verá nada.
+
+Ver la familia: {{.Data.FamilyURL}}{{end}}
+{{define "reason"}}Recibes este correo porque formas parte de una familia en Familista.{{end}}

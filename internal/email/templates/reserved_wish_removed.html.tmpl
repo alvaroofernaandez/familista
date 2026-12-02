@@ -1,0 +1,5 @@
+{{define "content"}}<h1 class="title" style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:32px;font-weight:bold;color:#203976;">Un deseo reservado ya no está en la carta</h1>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Hola, {{.Data.ReserverName}}. {{.Data.HolderName}} ha quitado de su carta «{{.Data.WishTitle}}», que tenías reservado.</p>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Tu reserva queda sin efecto, así que no hace falta que lo compres. Si quieres, mira qué otros deseos hay en su carta.</p>
+{{template "button" (btn .Data.FamilyURL "Ver la familia")}}{{end}}
+{{define "reason"}}Recibes este correo porque formas parte de una familia en Familista.{{end}}

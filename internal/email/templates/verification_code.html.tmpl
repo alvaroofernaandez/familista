@@ -1,0 +1,6 @@
+{{define "content"}}<h1 class="title" style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:32px;font-weight:bold;color:#203976;">Confirma tu correo</h1>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Escribe este código en Familista para continuar:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0;"><tr><td align="center" class="wish" bgcolor="#F8F4EC" style="background-color:#F8F4EC;border:1px solid #D8D4CA;border-radius:12px;padding:20px;font-family:'Courier New',Courier,monospace;font-size:36px;line-height:44px;letter-spacing:10px;font-weight:bold;color:#203976;"><span class="title" style="color:#203976;">{{.Data.Code}}</span></td></tr></table>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">El código vale durante {{.Data.Minutes}} minutos.</p>
+<p class="soft" style="margin:18px 0 0 0;font-size:15px;line-height:22px;color:#5E5A54;">Si no has pedido este código, puedes ignorar este correo.</p>{{end}}
+{{define "reason"}}Si no has sido tú, ignora este correo: nadie podrá entrar sin el código.{{end}}

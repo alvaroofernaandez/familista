@@ -1,0 +1,22 @@
+Asunto: Reservado: Zapatillas de running
+Previsualización: Nadie de la carta lo sabrá, solo tú.
+
+Reservado. Nadie de la carta lo sabrá, solo tú.
+
+Hola, Pablo. Has reservado este deseo de la carta de Lucía:
+
+* Zapatillas de running
+  Talla 38, color azul
+  49,90 €
+  Ver en la tienda: https://tienda.example/p
+
+El resto de la familia verá que ya está reservado, así nadie repite regalo. Lucía no verá nada.
+
+Ver la familia: https://familista.app/familia
+
+Un abrazo,
+el equipo de Familista
+
+--
+Familista: las cartas de la familia, gratis y con sorpresa.
+Recibes este correo porque formas parte de una familia en Familista.

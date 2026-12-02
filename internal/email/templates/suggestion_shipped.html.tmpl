@@ -1,0 +1,6 @@
+{{define "content"}}<h1 class="title" style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:32px;font-weight:bold;color:#203976;">Tu sugerencia ya está en Familista</h1>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Hola, {{.Data.Name}}. Nos propusiste esto:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="soft" style="border-left:4px solid #F7C843;padding:4px 0 4px 16px;font-style:italic;color:#5E5A54;">{{.Data.SuggestionTitle}}</td></tr></table>
+<p class="ink" style="margin:14px 0 14px 0;color:#2B2924;">Ya se puede usar. Gracias por ayudarnos a que Familista sea mejor para todas las familias.</p>
+{{template "button" (btn .Data.AppURL "Entrar en Familista")}}{{end}}
+{{define "reason"}}Recibes este correo porque nos enviaste una sugerencia desde Familista.{{end}}

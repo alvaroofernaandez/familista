@@ -1,0 +1,6 @@
+{{define "content"}}<h1 class="title" style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:32px;font-weight:bold;color:#203976;">Entra en Familista</h1>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Pulsa el botón para entrar, sin contraseña. El enlace vale durante {{.Data.Minutes}} minutos y solo se puede usar una vez.</p>
+{{template "button" (btn .Data.EntryURL "Entrar")}}
+<p class="soft" style="margin:18px 0 0 0;font-size:15px;line-height:22px;color:#5E5A54;">Si el botón no funciona, copia este enlace de entrada en tu navegador:<br><a class="link" href="{{.Data.EntryURL}}" style="color:#2D4E9C;word-break:break-all;">{{.Data.EntryURL}}</a></p>
+<p class="soft" style="margin:12px 0 0 0;font-size:15px;line-height:22px;color:#5E5A54;">Si no has pedido este enlace, puedes ignorar este correo.</p>{{end}}
+{{define "reason"}}Si no has sido tú, ignora este correo: nadie podrá entrar sin este enlace.{{end}}

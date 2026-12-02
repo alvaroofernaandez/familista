@@ -1,0 +1,8 @@
+{{define "body"}}{{if eq .Data.DaysLeft 1}}Falta 1 día{{else}}Faltan {{.Data.DaysLeft}} días{{end}} para {{.Data.OccasionName}}
+
+Hola, {{.Data.Name}}. {{.Data.OccasionName}} es el {{date .Data.OccasionDate}}.
+
+Quizá quieras mirar las cartas de la familia y repasar la tuya, por si se te ha ocurrido algo más.
+
+Ver las cartas: {{.Data.FamilyURL}}{{end}}
+{{define "reason"}}Recibes este correo porque formas parte de una familia en Familista. Solo te escribimos antes de una ocasión.{{end}}

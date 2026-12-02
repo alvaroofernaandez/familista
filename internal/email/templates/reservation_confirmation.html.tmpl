@@ -1,0 +1,6 @@
+{{define "content"}}<h1 class="title" style="margin:0 0 16px 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:32px;font-weight:bold;color:#203976;">Reservado. Nadie de la carta lo sabrá, solo tú.</h1>
+<p class="ink" style="margin:0 0 14px 0;color:#2B2924;">Hola, {{.Data.ReserverName}}. Has reservado este deseo de la carta de {{.Data.HolderName}}:</p>
+{{template "wishcard" .Data.Wish}}
+<p class="ink" style="margin:18px 0 14px 0;color:#2B2924;">El resto de la familia verá que ya está reservado, así nadie repite regalo. {{.Data.HolderName}} no verá nada.</p>
+{{template "button" (btn .Data.FamilyURL "Ver la familia")}}{{end}}
+{{define "reason"}}Recibes este correo porque formas parte de una familia en Familista.{{end}}
