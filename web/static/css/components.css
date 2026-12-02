@@ -527,6 +527,20 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 }
 .skeleton { display: block; height: 1em; }
 .skeleton--w60 { width: 60%; } .skeleton--w90 { width: 90%; } .skeleton--w40 { width: 40%; }
+/* Header of a single-purpose form card (components/CardHead.astro, from the sugerencias card). */
+.card-head { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
+.card-head__art {
+  display: grid; place-items: center; width: 5.5rem; height: 5.5rem; margin-block-end: var(--space-2);
+  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%; background: var(--corona-100); border: 2px solid var(--corona-300);
+  transform: rotate(-4deg); color: var(--tinta-800);
+}
+.card-head__icon { width: 3rem; height: 3rem; vertical-align: baseline; }
+@media (prefers-reduced-motion: no-preference) {
+  .card-head__icon { animation: card-head-wiggle 3.2s var(--ease-out) infinite; transform-origin: 50% 70%; }
+}
+[data-motion="reduce"] .card-head__icon { animation: none; }
+@keyframes card-head-wiggle { 0%, 72%, 100% { transform: none; } 80% { transform: rotate(-9deg) scale(1.06); } 88% { transform: rotate(7deg) scale(1.06); } 94% { transform: rotate(-3deg); } }
+
 /* Whole-screen loading card (components/Loading.astro). */
 .loading { display: flex; flex-direction: column; gap: var(--space-3); }
 .loading[hidden] { display: none; }

@@ -1,6 +1,7 @@
 ---
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
+import CardHead from '../../components/CardHead.astro';
 import Confirm from '../../components/Confirm.astro';
 import Loading from '../../components/Loading.astro';
 ---
@@ -19,8 +20,7 @@ import Loading from '../../components/Loading.astro';
   </div>
 
   <div class="card" id="page" hidden>
-    <h1 class="title-screen">Invita a tu familia</h1>
-    <p class="text-muted" id="intro"></p>
+    <CardHead title="Invita a tu familia" icon="invitar" ledeId="intro" />
     <Alert id="error" />
 
     <div class="stack" id="link-block" hidden>

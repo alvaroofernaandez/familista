@@ -1,12 +1,12 @@
 ---
 import Auth from '../../layouts/Auth.astro';
 import Alert from '../../components/Alert.astro';
+import CardHead from '../../components/CardHead.astro';
 import Icon from '../../components/Icon.astro';
 ---
 
 <Auth title="Entrar · Familista" wallpaper="acceso">
-  <h1 class="title-screen">Crea tu cuenta</h1>
-  <p class="text-muted">Escribe tu carta y compártela con tu familia.</p>
+  <CardHead title="Crea tu cuenta" icon="carta">Escribe tu carta y compártela con tu familia.</CardHead>
   <Alert id="error" />
   <form id="form" class="stack" novalidate>
     <div class="field">

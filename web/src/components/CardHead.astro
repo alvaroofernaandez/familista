@@ -1,0 +1,28 @@
+---
+// The header of a single-purpose form card, taken from the sugerencias "¿Qué te gustaría?" card: a
+// soft-yellow round badge with a hand-drawn icon that moves a little, then a centred title and lede.
+// The default slot is the lede (it may hold markup or be filled by a script through `ledeId`);
+// the `art` slot replaces the sprite icon with a custom drawing. Styles: .card-head in components.css.
+interface Props {
+  title: string;
+  /** Brand sprite icon (web/static/icons/sprite.svg, without the "i-"). */
+  icon?: string;
+  /** id of the <h1>, for scripts that fill the title in. */
+  titleId?: string;
+  /** id of the lede <p>, for scripts that fill it in. */
+  ledeId?: string;
+  hidden?: boolean;
+}
+const { title, icon, titleId, ledeId } = Astro.props;
+const hasLede = Astro.slots.has('default');
+---
+
+<header class="card-head">
+  <span class="card-head__art" aria-hidden="true">
+    <slot name="art">
+      {icon && <svg class="card-head__icon icon" aria-hidden="true"><use href={`/icons/sprite.svg#i-${icon}`}></use></svg>}
+    </slot>
+  </span>
+  <h1 class="title-screen" id={titleId}>{title}</h1>
+  {(hasLede || ledeId) && <p class="text-muted" id={ledeId}><slot /></p>}
+</header>

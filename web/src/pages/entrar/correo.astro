@@ -1,13 +1,13 @@
 ---
 import Auth from '../../layouts/Auth.astro';
 import Alert from '../../components/Alert.astro';
+import CardHead from '../../components/CardHead.astro';
 ---
 
 <Auth title="Revisa tu correo · Familista" wallpaper="acceso">
-  <h1 class="title-screen">Revisa tu correo</h1>
-  <p class="text-muted">
+  <CardHead title="Revisa tu correo" icon="recibida">
     Te hemos enviado un enlace a <strong id="address">tu correo</strong>. Ábrelo y entrarás sin contraseña.
-  </p>
+  </CardHead>
   <Alert id="error" />
   <form id="form" class="stack" novalidate>
     <div class="field">
