@@ -6,7 +6,7 @@ import CardHead from '../../components/CardHead.astro';
 
 <App title="Crear familia · Familista" heading="Tu familia" close="/inicio" wallpaper="familia">
   <div class="card">
-    <CardHead title="Crea tu familia" icon="familia">Dale un nombre y elige la primera ocasión.</CardHead>
+    <CardHead level="h2" title="Crea tu familia" icon="familia">Dale un nombre y elige la primera ocasión.</CardHead>
     <Alert id="error" />
     <form id="form" class="stack" novalidate>
       <div class="field">
@@ -87,8 +87,11 @@ import CardHead from '../../components/CardHead.astro';
     return named('Cumpleaños', date.value);
   }
 
+  // Where to go once the family exists; set when only the first occasion failed.
+  let created = '';
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (created) return location.assign(created);
     showAlert(alert, '');
     const nombre = input.value.trim();
     if (!nombre) {
@@ -111,9 +114,15 @@ import CardHead from '../../components/CardHead.astro';
       return showAlert(alert, message(r.code));
     }
     const first = firstOccasion();
-    // The family exists either way; a failed occasion can be added later from the family screen.
-    if (first) await api('POST', `/api/familias/${r.data.id}/ocasiones`, { ...first, tipo: 'grupo', perfilId: 0 });
+    const o = first ? await api('POST', `/api/familias/${r.data.id}/ocasiones`, { ...first, tipo: 'grupo', perfilId: 0 }) : null;
     const withoutAccount = $<HTMLInputElement>('#sin-cuenta').checked;
-    location.assign(withoutAccount ? `/familia/personas?id=${r.data.id}&sin-cuenta=1` : `/familia?id=${r.data.id}`);
+    created = withoutAccount ? `/familia/personas?id=${r.data.id}&sin-cuenta=1` : `/familia?id=${r.data.id}`;
+    if (o && !o.ok) {
+      // The family exists; say what failed and let the next press continue to it.
+      done();
+      submit.textContent = 'Seguir a la familia';
+      return showAlert(alert, 'Hemos creado la familia, pero no la primera ocasión. Puedes añadirla desde la familia.');
+    }
+    location.assign(created);
   });
 </script>
