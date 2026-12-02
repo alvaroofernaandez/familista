@@ -69,13 +69,13 @@ Cada uno escribe su carta y el resto de la familia elige el regalo en secreto.
 - **Entrar sin contraseña**: con un enlace al correo o con Google.
 - **Amigo invisible en vivo**: sala con presupuesto y fecha votados, sorteo animado y cada cual ve solo su resultado.
 - **Ocasiones con tema**: Navidad, cumpleaños, boda, bebé y amigo invisible, cada una con su fondo.
-- **Avisos por correo**: 14 y 3 días antes de cada ocasión, y al reservar o unirse alguien.
+- **Avisos por correo**: 14 y 3 días antes de cada ocasión, cuando alguien se une a la familia y, a quien reserva, la confirmación de su reserva.
 - **Perfil con foto, tallas y gustos**, para que acertar sea fácil.
 - **Portada para cada familia**.
 - **Tu estilo**: tema claro u oscuro, color, letra y menos movimiento si lo prefieres.
 - **Sugerencias**: cuéntanos qué te falta y sigue su estado.
 - **Se instala en el móvil** como una app y avisa cuando no hay conexión.
-- **Tus datos, tuyos**: cierra sesión en todos los dispositivos o borra tu cuenta cuando quieras. Consulta la [privacidad](web/src/pages/privacidad.astro) y los [términos](web/src/pages/terminos.astro).
+- **Tus datos, tuyos**: cierra sesión en todos los dispositivos o borra tu cuenta cuando quieras.
 
 ---
 
