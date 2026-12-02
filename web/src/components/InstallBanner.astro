@@ -34,14 +34,12 @@ const icon = (name: string) => `/icons/sprite.svg#i-${name}`;
 
 <style is:global>
   .install {
-    position: fixed; inset-inline: var(--space-3); inset-block-end: max(var(--space-3), env(safe-area-inset-bottom, 0px));
-    z-index: calc(var(--z-nav) + 1); max-width: 28rem; margin-inline: auto;
+    position: sticky; inset-block-end: 0; z-index: var(--z-nav); flex: none;
     display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: var(--space-2) var(--space-3); padding: var(--space-3);
-    background: var(--surface); color: var(--ink); border: var(--border-width-base) solid var(--border);
-    border-radius: var(--radius-md); box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+    background: var(--surface); color: var(--ink); border-block-start: var(--border-width-base) solid var(--border);
   }
-  /* Room for the banner at the end of the page container: only scrolls if the content needs it. */
-  .install-open .app-content::after, .install-open .wp-page::after { content: ""; flex: none; block-size: var(--install-room, 0px); }
+  .install[hidden] { display: none; }
+  .wp-page > .install { padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); }
   .install__logo { flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); }
   .install__body { min-width: 0; }
   .install__title { font-weight: var(--weight-bold); line-height: 1.2; }

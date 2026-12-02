@@ -46,16 +46,14 @@ export function setupInstall() {
   const blocked = () =>
     standalone() || local?.getItem(INSTALLED) === '1' || session?.getItem(DISMISSED) === '1' || !phone.matches;
 
-  // Keep the banner above the tab bar (the sticky bar is in the flow, so measure it). The room
-  // under the content is a spacer inside the 100dvh shell (CSS), not body padding: padding the
-  // body made every page taller than the screen and scrollable.
+  // Dock the banner in the page flow, glued on top of the tab bar (or at the end of a public
+  // page): a floating card let the content scroll behind it and grew the page.
+  const bar = document.querySelector<HTMLElement>('.tabbar');
+  if (bar) bar.before(banner);
+  else document.querySelector('.wp-page')?.append(banner);
   const place = () => {
-    const bar = document.querySelector<HTMLElement>('.tabbar');
     const barHeight = bar && bar.offsetParent !== null ? bar.offsetHeight : 0;
-    banner.style.insetBlockEnd = barHeight ? `${barHeight + 12}px` : '';
-    const root = document.documentElement;
-    root.classList.toggle('install-open', !banner.hidden);
-    root.style.setProperty('--install-room', banner.hidden ? '0px' : `${banner.offsetHeight + 24}px`);
+    banner.style.insetBlockEnd = `${barHeight}px`;
   };
 
   const render = () => {
