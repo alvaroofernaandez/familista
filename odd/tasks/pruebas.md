@@ -26,7 +26,7 @@ the amigo invisible draw can be tried without real emails or more people.
 
 ## Tasks
 
-- [ ] PT-1 Migration: `prueba` flag on cuentas. Config `Pruebas` from
+- [x] PT-1 Migration: `prueba` flag on cuentas. Config `Pruebas` from
   `PRUEBAS`. Tests: flag parsing, default off.
 - [ ] PT-2 Backend: `POST /api/pruebas/cuenta` (P2) and
   `POST /api/familias/{id}/pruebas` (P3), registered only when on. Tests:

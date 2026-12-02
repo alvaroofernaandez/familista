@@ -117,3 +117,14 @@ func TestMailFromDefault(t *testing.T) {
 		t.Errorf("MailFrom = %q", got)
 	}
 }
+
+func TestLoadConfigPruebasIsOffByDefaultAndParsesBooleans(t *testing.T) {
+	for v, want := range map[string]bool{"": false, "0": false, "false": false, "nope": false, "1": true, "true": true} {
+		if got := app.LoadConfig(env(map[string]string{"PRUEBAS": v})).Pruebas; got != want {
+			t.Errorf("PRUEBAS=%q -> %v, want %v", v, got, want)
+		}
+	}
+	if app.LoadConfig(env(nil)).Pruebas {
+		t.Error("Pruebas is on by default")
+	}
+}

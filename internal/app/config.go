@@ -26,6 +26,10 @@ type Config struct {
 	// for loopback only; empty means no admin listener. It needs MetricsToken.
 	AdminAddr    string
 	MetricsToken string
+
+	// Pruebas turns on the test accounts and test members of preprod
+	// (PRUEBAS=true). Off by default; production never sets it.
+	Pruebas bool
 }
 
 // ErrMetricsToken is returned by Validate when ADMIN_ADDR has no METRICS_TOKEN.
@@ -41,6 +45,7 @@ const (
 // In development, missing values get local defaults so no secret is needed.
 func LoadConfig(getenv func(string) string) Config {
 	dev, _ := strconv.ParseBool(getenv("DEV"))
+	pruebas, _ := strconv.ParseBool(getenv("PRUEBAS"))
 	c := Config{
 		Addr:               or(getenv("ADDR"), ":8080"),
 		PublicURL:          strings.TrimRight(getenv("PUBLIC_URL"), "/"),
@@ -54,6 +59,7 @@ func LoadConfig(getenv func(string) string) Config {
 		TurnstileSecretKey: getenv("TURNSTILE_SECRET_KEY"),
 		AdminAddr:          getenv("ADMIN_ADDR"),
 		MetricsToken:       getenv("METRICS_TOKEN"),
+		Pruebas:            pruebas,
 	}
 	if dev {
 		c.PublicURL = or(c.PublicURL, "http://localhost:4321")
