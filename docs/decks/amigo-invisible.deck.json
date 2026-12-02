@@ -1,0 +1,73 @@
+{
+  "title": "Amigo invisible",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · amigo invisible", "title": "Un sorteo en directo, no otra carta", "lede": "El amigo invisible deja de parecerse a Navidad: se sortea en vivo, se vota cuánto gastar y qué día, y cada uno solo sabe a quién le regala.", "note": "Lo que cambia: otra experiencia completa, sin carta ni lista de deseos."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "En directo significa que todos lo ven a la vez", "lede": "Si Ana vota 20 €, la barra se mueve en el móvil de Luis al instante, sin recargar. Si el admin pulsa Sortear, todos ven la animación en el mismo momento."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el amigo invisible es una Navidad con otro nombre", "items": [
+      {"title": "Pide una carta", "text": "Pero el regalo es sorpresa: no hay lista que hacer.", "tone": "warn"},
+      {"title": "No hay sorteo", "text": "Hay que hacerlo fuera, con papelitos o otra app.", "tone": "warn"},
+      {"title": "Presupuesto y fecha por WhatsApp", "text": "Se decide en un chat y se olvida.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "La idea", "title": "Dos cosas distintas, dos pantallas distintas", "items": [
+      {"tag": "Navidad y cumpleaños", "title": "Cartas y reservas", "text": "Cada uno pide, los demás reservan.", "tone": "muted"},
+      {"tag": "Amigo invisible", "title": "Sala del sorteo", "text": "Quién está, votaciones en vivo, sorteo animado. Un regalo, de uno a uno, sorpresa.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Cuatro pasos en una sola pantalla", "items": [
+      {"title": "Crear el amigo invisible", "text": "Entran todos los de la familia; el admin puede quitar a alguien."},
+      {"title": "Votar el máximo", "text": "10, 20, 30, 50 € o el que alguien añada. Gana el más votado."},
+      {"title": "Votar el día", "text": "Se proponen días y gana el más votado; pasa a ser la fecha."},
+      {"title": "Sortear en directo", "text": "El admin pulsa y a todos se les revela solo su resultado.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Un domingo por la tarde", "items": [
+      {"tag": "18:00", "title": "Álvaro crea el amigo invisible", "text": "Entran las 6 personas de la familia."},
+      {"tag": "18:05", "title": "Todos votan desde el sofá", "text": "20 € va ganando y las barras se mueven en cada móvil."},
+      {"tag": "18:10", "title": "Se cierran las votaciones", "text": "20 € y el 20 de diciembre."},
+      {"tag": "18:11", "title": "Sortear", "text": "Los nombres giran en todas las pantallas y cada uno ve el suyo.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se garantiza", "title": "El secreto está a salvo", "items": [
+      {"title": "Nadie se toca a sí mismo", "text": "La única regla del sorteo; sin exclusiones."},
+      {"title": "Solo ves el tuyo", "text": "Ni el admin puede ver las demás parejas."},
+      {"title": "Un regalo por persona", "text": "Cada uno regala a uno y recibe de uno."},
+      {"title": "Si llegas tarde", "text": "Ves tu resultado directamente y puedes repetir la animación."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se construye", "lede": "Las piezas, cómo se hablan y por qué así."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "Un servidor que reparte avisos a quien esté mirando", "items": [
+      {"title": "Sala (página)", "text": "Escucha avisos y vota."},
+      {"title": "Repartidor de avisos", "text": "Por cada amigo invisible, envía cada cambio a todas las páginas abiertas.", "tone": "good"},
+      {"title": "Sorteo y votaciones", "text": "Guarda votos y parejas en la base de datos."}
+    ]},
+    {"layout": "steps", "eyebrow": "Qué pasa al sortear", "title": "Del botón a la revelación", "items": [
+      {"title": "El admin pulsa Sortear", "text": "Mínimo 3 participantes."},
+      {"title": "El servidor sortea", "text": "Azar criptográfico, sin que nadie se toque a sí mismo; se guarda."},
+      {"title": "Aviso a todos", "text": "Cada página recibe «sorteo» a la vez."},
+      {"title": "Cada página pide su resultado", "text": "Solo el de los perfiles de esa cuenta.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se construye así", "columns": ["Decidimos", "Porque", "En lugar de"], "rows": [
+      ["Votar importes propuestos", "Lo eligió el dueño; se sigue en directo", "Que cada uno ponga su máximo en privado"],
+      ["Sin exclusiones", "Lo eligió el dueño; menos pasos", "Marcar parejas que no pueden tocarse"],
+      ["SSE (avisos del servidor)", "Viene en Go, sin dependencias nuevas", "WebSockets con una librería"],
+      ["Sortear en el servidor", "Nadie puede trucarlo desde el móvil", "Sortear en el navegador"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada parte", "columns": ["Parte", "Dónde"], "rows": [
+      ["Tablas nuevas", "internal/db/migrations/0014"],
+      ["Sorteo, votos, avisos", "internal/amigo"],
+      ["Canal en directo", "GET /api/ocasiones/{o}/directo"],
+      ["Sala y animación", "web/src/pages/familia (ocasión de tipo amigo)"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Frenos", "title": "Lo que puede fallar y qué pasa", "items": [
+      {"title": "El servidor corta a los 30 s", "text": "Cada canal en directo quita ese límite para sí.", "tone": "warn"},
+      {"title": "Se cae la conexión", "text": "La página se reconecta sola y recarga el estado."},
+      {"title": "Repetir el sorteo", "text": "Solo el admin, con confirmación; cambian todos."},
+      {"title": "Movimiento reducido", "text": "Sin animación: revelación directa."}
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Siete tareas, la primera es la base", "items": [
+      {"title": "AI-1 Tablas", "text": "Tipo amigo, participantes, parejas, opciones y votos.", "tone": "warn"},
+      {"title": "AI-2 y AI-3 Sorteo y votaciones", "text": "Con pruebas del sorteo sobre muchas semillas."},
+      {"title": "AI-4 Directo", "text": "Repartidor de avisos y canal SSE."},
+      {"title": "AI-5 y AI-6 Sala y animación", "text": "Barras en vivo, botón Sortear, revelación."},
+      {"title": "AI-7 Verificar", "text": "Dos navegadores en la misma sala, móvil y escritorio."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por las tablas", "lede": "Desbloquean el sorteo, las votaciones y la sala."}
+  ]
+}
