@@ -35,11 +35,12 @@ const icon = (name: string) => `/icons/sprite.svg#i-${name}`;
 <style is:global>
   .install {
     position: sticky; inset-block-end: 0; z-index: var(--z-nav); flex: none;
-    display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: var(--space-2) var(--space-3); padding: var(--space-3);
+    display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4) var(--space-5);
     background: var(--surface); color: var(--ink); border-block-start: var(--border-width-base) solid var(--border);
   }
   .install[hidden] { display: none; }
-  .wp-page > .install { padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); }
+  /* Clear the rounded screen corners and the home indicator. */
+  .wp-page > .install { padding-block-end: max(var(--space-5), calc(var(--space-3) + env(safe-area-inset-bottom, 0px))); }
   .install__logo { flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); }
   .install__body { min-width: 0; }
   .install__title { font-weight: var(--weight-bold); line-height: 1.2; }
