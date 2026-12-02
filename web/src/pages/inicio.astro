@@ -12,6 +12,10 @@ import Alert from '../components/Alert.astro';
     </a>
   </div>
   <Alert id="error" />
+  <section class="card stack" id="cartas" hidden aria-labelledby="cartas-title">
+    <h2 class="card__title" id="cartas-title">Tus cartas</h2>
+    <ul class="list" id="cartas-list"></ul>
+  </section>
   <p class="text-muted" id="loading">Cargando tus familias…</p>
   <ul class="list" id="families" hidden></ul>
   <div class="card" id="empty" hidden>
@@ -27,7 +31,7 @@ import Alert from '../components/Alert.astro';
 
 <script>
   import { api, showAlert } from '../scripts/api';
-  import { avatar, el, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
+  import { avatar, el, message, people, PENDING_INVITE_KEY, type Familia, type Perfil } from '../scripts/familias';
 
   const alert = document.querySelector<HTMLElement>('#error');
 
@@ -40,7 +44,26 @@ import Alert from '../components/Alert.astro';
     load();
   }
 
+  async function loadCartas() {
+    const r = await api<{ perfiles: Perfil[] }>('GET', '/api/perfiles');
+    if (!r.ok || r.data.perfiles.length === 0) return;
+    const list = document.querySelector<HTMLUListElement>('#cartas-list')!;
+    for (const p of r.data.perfiles) {
+      const link = el('a', 'row-item');
+      link.href = `/carta?perfil=${p.id}`;
+      const body = el('span', 'row-item__body');
+      body.append(el('span', 'row-item__title', p.propio ? 'Mi carta' : `Carta de ${p.nombre}`));
+      body.append(el('span', 'row-item__sub', p.propio ? 'Tus deseos' : 'La gestionas tú'));
+      link.append(avatar(p.nombre, p.id, !p.propio), body);
+      const item = el('li');
+      item.append(link);
+      list.append(item);
+    }
+    document.querySelector<HTMLElement>('#cartas')!.hidden = false;
+  }
+
   async function load() {
+    loadCartas();
     const r = await api<{ familias: Familia[] }>('GET', '/api/familias');
     if (r.status === 401) return location.replace('/entrar');
     document.querySelector<HTMLElement>('#loading')!.hidden = true;

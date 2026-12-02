@@ -1,0 +1,27 @@
+// Types and helpers of the carta page. User content reaches the page through
+// textContent or attributes only, never innerHTML.
+
+export type Preview = { titulo: string; imagen: string; sitio: string };
+export type Deseo = {
+  id: number;
+  titulo: string;
+  enlace: string;
+  nota: string;
+  precioCents: number | null;
+  preview: Preview | null;
+};
+export type Carta = { perfil: { id: number; nombre: string; editable: boolean }; deseos: Deseo[] };
+export type DeseoInput = { titulo: string; enlace: string; nota: string; precioCents: number | null };
+
+/** 1299 -> "12,99 €". */
+export function euros(cents: number): string {
+  return (cents / 100).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+}
+
+/** "12,99" or "12.5" -> cents; "" -> null; unusable -> undefined. */
+export function parseEuros(text: string): number | null | undefined {
+  const t = text.trim().replace(/\s|€/g, '');
+  if (t === '') return null;
+  if (!/^\d{1,7}([.,]\d{1,2})?$/.test(t)) return undefined;
+  return Math.round(Number(t.replace(',', '.')) * 100);
+}

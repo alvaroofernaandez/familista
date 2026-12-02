@@ -1,0 +1,265 @@
+---
+import App from '../../layouts/App.astro';
+import Alert from '../../components/Alert.astro';
+import Confirm from '../../components/Confirm.astro';
+---
+
+<App title="Carta · Familista">
+  <p class="text-muted" id="loading">Cargando la carta…</p>
+
+  <div class="card" id="missing" hidden>
+    <div class="empty">
+      <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
+      <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
+      <h1 class="empty__title">No encontramos esta carta</h1>
+      <p class="empty__text">Puede que el enlace esté incompleto o que no compartáis ninguna familia.</p>
+      <a class="btn btn--secondary" href="/inicio">Ir a tus familias</a>
+    </div>
+  </div>
+
+  <div class="carta" id="page" hidden>
+    <header class="carta__head stack stack--tight">
+      <h1 class="title-screen" id="title"></h1>
+      <p class="text-muted" id="summary"></p>
+    </header>
+
+    <Alert id="error" />
+
+    <section class="carta__list stack" aria-labelledby="wishes-title">
+      <h2 class="card__title" id="wishes-title">Deseos</h2>
+      <p class="text-muted" id="empty" hidden></p>
+      <ul class="stack" id="wishes"></ul>
+    </section>
+
+    <section class="card stack carta__form" id="add-card" hidden aria-labelledby="add-title">
+      <h2 class="card__title" id="add-title">Añadir un deseo</h2>
+      <form class="stack" id="add" novalidate>
+        <div class="field">
+          <label class="field__label" for="add-titulo">¿Qué te gustaría?</label>
+          <input class="input" id="add-titulo" name="titulo" maxlength="120" autocomplete="off" required />
+        </div>
+        <div class="field">
+          <label class="field__label" for="add-enlace">Enlace (opcional)</label>
+          <input class="input" id="add-enlace" name="enlace" type="url" inputmode="url" maxlength="2048" autocomplete="off" placeholder="https://" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="add-precio">Precio aproximado en euros (opcional)</label>
+          <input class="input" id="add-precio" name="precio" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="19,90" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="add-nota">Nota (opcional)</label>
+          <textarea class="textarea" id="add-nota" name="nota" maxlength="1000" placeholder="Talla, color, tienda…"></textarea>
+        </div>
+        <button class="btn btn--block" type="submit" id="add-submit">Añadir a la carta</button>
+      </form>
+    </section>
+
+    <a class="btn btn--ghost" href="/inicio">Volver a tus familias</a>
+  </div>
+  <Confirm />
+</App>
+
+<style is:global>
+  .carta { display: grid; gap: var(--space-6); }
+  .carta__head, .carta__list { grid-column: 1 / -1; }
+  @media (min-width: 64rem) {
+    .carta { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+    .carta__form { position: sticky; top: var(--space-4); }
+  }
+  .wish { display: grid; gap: var(--space-3); }
+  .wish__preview { display: flex; gap: var(--space-3); align-items: center; text-decoration: none; color: inherit; }
+  .wish__img { width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: var(--radius-md, 0.5rem); flex: none; }
+  .wish__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .wish__note { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { api, busy, showAlert } from '../../scripts/api';
+  import { confirmAction, el, message } from '../../scripts/familias';
+  import { euros, parseEuros, type Carta, type Deseo, type DeseoInput } from '../../scripts/cartas';
+
+  const perfil = Number(new URLSearchParams(location.search).get('perfil'));
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const alert = $('#error');
+  let carta: Carta;
+
+  function fail(code: string, status: number) {
+    if (status === 401) return location.replace('/entrar');
+    if (status === 404) {
+      $('#loading').hidden = true;
+      $('#page').hidden = true;
+      $('#missing').hidden = false;
+      return;
+    }
+    showAlert(alert, message(code));
+  }
+
+  async function load() {
+    const r = await api<Carta>('GET', `/api/perfiles/${perfil}/carta`);
+    $('#loading').hidden = true;
+    if (!r.ok) return fail(r.code, r.status);
+    carta = r.data;
+    showAlert(alert, '');
+    render();
+    $('#page').hidden = false;
+  }
+
+  function render() {
+    const { editable } = carta.perfil;
+    const name = carta.perfil.nombre;
+    document.title = `Carta de ${name} · Familista`;
+    $('#title').textContent = editable ? `Carta de ${name}` : `La carta de ${name}`;
+    $('#summary').textContent = editable
+      ? 'Tu familia la ve entera. Ordénala como quieras: lo de arriba, lo primero.'
+      : 'Estos son sus deseos, por orden de preferencia.';
+    $('#add-card').hidden = !editable;
+    const empty = $('#empty');
+    empty.hidden = carta.deseos.length > 0;
+    empty.textContent = editable ? 'Todavía no hay nada. Añade tu primer deseo.' : 'Todavía no ha añadido nada.';
+    const list = $<HTMLUListElement>('#wishes');
+    list.replaceChildren();
+    carta.deseos.forEach((d, i) => list.append(wish(d, i)));
+  }
+
+  function button(label: string, onClick: () => void, variant = 'btn--ghost'): HTMLButtonElement {
+    const b = el('button', `btn ${variant}`, label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function wish(d: Deseo, index: number): HTMLElement {
+    const card = el('li', 'card wish');
+    card.append(el('h3', 'card__title', d.titulo));
+    if (d.precioCents !== null) card.append(el('p', 'card__meta', `Aprox. ${euros(d.precioCents)}`));
+    if (d.enlace) {
+      const a = el('a', 'wish__preview');
+      a.href = d.enlace;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer nofollow';
+      if (d.preview?.imagen) {
+        const img = el('img', 'wish__img');
+        img.src = d.preview.imagen;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('error', () => img.remove());
+        a.append(img);
+      }
+      const text = el('span', 'stack stack--tight');
+      text.append(el('span', 'row-item__title', d.preview?.titulo || d.enlace));
+      text.append(el('span', 'row-item__sub', d.preview?.sitio || new URL(d.enlace).hostname));
+      a.append(text);
+      card.append(a);
+    }
+    if (d.nota) card.append(el('p', 'wish__note', d.nota));
+    if (carta.perfil.editable) {
+      const actions = el('div', 'wish__actions');
+      const up = button('Subir', () => move(index, -1));
+      const down = button('Bajar', () => move(index, 1));
+      up.disabled = index === 0;
+      down.disabled = index === carta.deseos.length - 1;
+      up.setAttribute('aria-label', `Subir ${d.titulo}`);
+      down.setAttribute('aria-label', `Bajar ${d.titulo}`);
+      const edit = button('Editar', () => card.replaceWith(editForm(d, index)));
+      edit.setAttribute('aria-label', `Editar ${d.titulo}`);
+      const del = button('Borrar', () => remove(d), 'btn--ghost');
+      del.setAttribute('aria-label', `Borrar ${d.titulo}`);
+      actions.append(up, down, edit, del);
+      card.append(actions);
+    }
+    return card;
+  }
+
+  function field(id: string, label: string, control: HTMLInputElement | HTMLTextAreaElement): HTMLElement {
+    const wrap = el('div', 'field');
+    const l = el('label', 'field__label', label);
+    l.htmlFor = id;
+    control.id = id;
+    wrap.append(l, control);
+    return wrap;
+  }
+
+  function editForm(d: Deseo, index: number): HTMLElement {
+    const form = el('form', 'card stack wish');
+    form.noValidate = true;
+    const titulo = el('input', 'input');
+    titulo.value = d.titulo;
+    titulo.maxLength = 120;
+    const enlace = el('input', 'input');
+    enlace.type = 'url';
+    enlace.value = d.enlace;
+    enlace.maxLength = 2048;
+    const precio = el('input', 'input');
+    precio.inputMode = 'decimal';
+    precio.value = d.precioCents === null ? '' : (d.precioCents / 100).toFixed(2).replace('.', ',');
+    const nota = el('textarea', 'textarea');
+    nota.value = d.nota;
+    nota.maxLength = 1000;
+    const save = el('button', 'btn', 'Guardar');
+    save.type = 'submit';
+    const cancel = button('Cancelar', () => form.replaceWith(wish(d, index)));
+    const row = el('div', 'row');
+    row.append(save, cancel);
+    form.append(
+      field(`e${d.id}-titulo`, 'Título', titulo),
+      field(`e${d.id}-enlace`, 'Enlace', enlace),
+      field(`e${d.id}-precio`, 'Precio aproximado en euros', precio),
+      field(`e${d.id}-nota`, 'Nota', nota),
+      row,
+    );
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const body = readInput(titulo.value, enlace.value, precio.value, nota.value);
+      if (!body) return showAlert(alert, message('invalid_deseo'));
+      const done = busy(save, 'Guardando…');
+      const r = await api('PATCH', `/api/deseos/${d.id}`, body);
+      done();
+      if (!r.ok) return fail(r.code, r.status);
+      await load();
+    });
+    queueMicrotask(() => titulo.focus());
+    return form;
+  }
+
+  function readInput(titulo: string, enlace: string, precio: string, nota: string): DeseoInput | null {
+    if (titulo.trim() === '') return null;
+    const cents = parseEuros(precio);
+    if (cents === undefined) return null;
+    return { titulo, enlace, nota, precioCents: cents };
+  }
+
+  async function move(index: number, by: number) {
+    const ids = carta.deseos.map((d) => d.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(index + by, 0, moved);
+    const r = await api('PUT', `/api/perfiles/${perfil}/deseos/orden`, { ids });
+    if (!r.ok) return fail(r.code, r.status);
+    await load();
+  }
+
+  async function remove(d: Deseo) {
+    const ok = await confirmAction(`¿Borrar "${d.titulo}"?`, 'Desaparecerá de la carta para todos.', 'Borrar');
+    if (!ok) return;
+    const r = await api('DELETE', `/api/deseos/${d.id}`);
+    if (!r.ok) return fail(r.code, r.status);
+    await load();
+  }
+
+  $<HTMLFormElement>('#add').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const form = ev.currentTarget as HTMLFormElement;
+    const data = new FormData(form);
+    const body = readInput(String(data.get('titulo')), String(data.get('enlace')), String(data.get('precio')), String(data.get('nota')));
+    if (!body) return showAlert(alert, message('invalid_deseo'));
+    const done = busy($<HTMLButtonElement>('#add-submit'), 'Añadiendo…');
+    const r = await api('POST', `/api/perfiles/${perfil}/deseos`, body);
+    done();
+    if (!r.ok) return fail(r.code, r.status);
+    form.reset();
+    await load();
+  });
+
+  if (!Number.isInteger(perfil) || perfil <= 0) fail('not_found', 404);
+  else load();
+</script>

@@ -32,6 +32,8 @@ const messages: Record<string, string> = {
   admins_only: 'Eso solo lo pueden hacer quienes administran la familia.',
   managed_perfil: 'Un perfil que gestiona otra persona no puede administrar la familia.',
   own_perfil: 'Tu propio perfil no se puede borrar.',
+  invalid_deseo: 'Revisa el deseo: necesita un título, un enlace completo (https://…) y un precio como 19,90.',
+  carta_full: 'La carta está llena: borra algún deseo antes de añadir más.',
   not_found: 'No encontramos eso. Puede que ya no exista.',
   invite_not_found: 'Esta invitación ya no vale. Pide un enlace nuevo a tu familia.',
 };

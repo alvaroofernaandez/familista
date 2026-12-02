@@ -266,6 +266,10 @@ import Confirm from '../../components/Confirm.astro';
       body.append(el('span', 'row-item__title', m.yo ? `${m.nombre} (tú)` : m.nombre), el('span', 'row-item__sub', memberSub(m)));
       row.append(avatar(m.nombre, m.perfilId, m.gestionado), body);
       if (m.rol === 'admin') row.append(badge('Administra', 'admin', 'accent'));
+      const carta = el('a', 'btn btn--ghost', 'Carta');
+      carta.href = `/carta?perfil=${m.perfilId}`;
+      carta.setAttribute('aria-label', m.yo ? 'Tu carta' : `Carta de ${m.nombre}`);
+      row.append(carta);
       if (admin && !m.gestionado) {
         row.append(
           m.rol === 'admin'
