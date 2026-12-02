@@ -1,0 +1,36 @@
+{
+  "title": "Familista igual que el diseño",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · ui-match", "title": "La app se verá igual que el diseño aprobado", "lede": "Cada pantalla de Familista pasa a ser la que dibujamos en el catálogo de la marca, sin diferencias.", "note": "Lo que cambia para la persona: lo que ve es lo que aprobamos."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "La referencia es el catálogo de la marca", "lede": "brand/components/index.html: cada pantalla dibujada, con sus textos, iconos, fondos y navegación. Si la app y el catálogo no coinciden, gana el catálogo."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy la app no se parece al diseño", "items": [
+      {"title": "Otra navegación", "text": "No hay barra inferior en el móvil y el menú lateral tiene otras entradas.", "tone": "warn"},
+      {"title": "Sin fondos ilustrados", "text": "Ninguna pantalla lleva su ilustración de fondo.", "tone": "warn"},
+      {"title": "Otros textos y piezas", "text": "Los deseos, los ajustes y las invitaciones están montados de otra forma.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "Antes y después", "title": "De parecida a igual", "items": [
+      {"tag": "hoy", "title": "Pantallas improvisadas", "text": "Columnas propias, textos distintos, menú a partir de 1024 px.", "tone": "muted"},
+      {"tag": "con este plan", "title": "Las pantallas del catálogo", "text": "Barra inferior en el móvil, menú lateral desde 768 px, fondos y textos del diseño.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se mantiene", "title": "Decisiones tuyas que no se tocan", "items": [
+      {"title": "Entrar con enlace o código", "text": "Sin contraseña, como decidiste. La pantalla usa la tarjeta y el fondo del diseño."},
+      {"title": "Invitaciones de 14 días", "text": "El texto dirá 14, no los 7 del dibujo."},
+      {"title": "Pantallas sin dibujo", "text": "Portada, privacidad, términos, ocasiones y cuenta se rehacen con piezas del catálogo."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se hace", "lede": "Qué se cambia y en qué orden."},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Seis tareas, de la base a la comprobación", "items": [
+      {"title": "Base", "text": "Fondos, navegación, avisos y estados vacíos para todas las pantallas.", "tone": "warn"},
+      {"title": "Datos que faltan", "text": "Prioridad y ocasión del deseo, número de deseos, tus sugerencias, invitar por correo. Con test primero."},
+      {"title": "Familia y carta", "text": "Crear familia, inicio, personas, invitar, la carta y añadir deseo."},
+      {"title": "Ajustes y sugerencias", "text": "Cuatro tarjetas, vista previa y lista de ideas."},
+      {"title": "Comprobar", "text": "Capturas a 375 y 1280 px contra el catálogo, claro y oscuro.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["El catálogo manda", "Lo pediste: sin ningún ápice de diferencia", "Retocar lo que hay"],
+      ["Quitar el CSS propio", "Las piezas del catálogo ya cubren cada pantalla", "Mantener columnas inventadas"],
+      ["Añadir los datos que el diseño muestra", "Sin ellos la pantalla no puede ser igual", "Quitar esos elementos del diseño"]
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por la base", "lede": "Fondos y navegación: todas las demás pantallas se apoyan en ella. Sin comprobar aún: tema oscuro y contraste alto."}
+  ]
+}
