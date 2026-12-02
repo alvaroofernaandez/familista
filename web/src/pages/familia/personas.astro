@@ -6,11 +6,6 @@ import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Personas · Familista" heading="Personas" wallpaper="familia">
-  <a slot="action" class="btn btn--secondary" id="invite" href="/familia/invitar" hidden>
-    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
-    Invitar
-  </a>
-
   <Loading label="Cargando las personas" />
 
   <div class="card" id="missing" hidden>
@@ -26,6 +21,11 @@ import Loading from '../../components/Loading.astro';
   <Alert id="error" />
 
   <ul class="list" id="members" hidden></ul>
+
+  <a class="btn btn--secondary btn--block" id="invite" href="/familia/invitar" hidden>
+    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
+    Invitar
+  </a>
 
   <button class="btn btn--secondary btn--block" type="button" id="managed-open" hidden>
     <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-persona"></use></svg>
