@@ -14,7 +14,7 @@ Skipped on purpose:
 - [x] B1 Leaving or being removed from a family deletes that account's `amigo_participantes` (undrawn occasions) and `reservas` in the family (`familias/store.go` removeAccount/leave, `cuentas` ForgetAccount).
 - [x] B2 Deleting a perfil or account that is in a drawn amigo resets that draw (`amigo_sorteos` + `amigo_parejas`) so the admin re-draws, instead of leaving a broken chain.
 - [x] B3 A family cover photo is readable by every member, even after its uploader left (`fotos.handleGet`).
-- [ ] B4 `mail.Send` ignores the QUIT error after the server accepted DATA (no duplicate reminders / false 502).
+- [x] B4 `mail.Send` ignores the QUIT error after the server accepted DATA (no duplicate reminders / false 502).
 - [ ] B5 SQLite DSN `_txlock=immediate` so read-then-write transactions never fail with SQLITE_BUSY.
 - [ ] B6 Migration: indexes `perfiles(foto_id)`, `familias(portada_id)`.
 - [ ] S1 `/api/auth/email` verifies Turnstile before spending per-email / per-IP limits (no lock-out of a victim).

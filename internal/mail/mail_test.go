@@ -71,6 +71,12 @@ type received struct {
 // fakeSMTP serves one SMTP session over implicit TLS and reports what it got.
 func fakeSMTP(t *testing.T) (addr string, pool *x509.CertPool, got <-chan received) {
 	t.Helper()
+	return fakeSMTPQuit(t, true)
+}
+
+// fakeSMTPQuit is fakeSMTP; with answerQuit false it hangs up on QUIT without a reply.
+func fakeSMTPQuit(t *testing.T, answerQuit bool) (addr string, pool *x509.CertPool, got <-chan received) {
+	t.Helper()
 	cert, pool := selfSigned(t)
 	ln, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}})
 	if err != nil {
@@ -124,7 +130,9 @@ func fakeSMTP(t *testing.T) (addr string, pool *x509.CertPool, got <-chan receiv
 				r.data = b.String()
 				say("250 queued")
 			case cmd == "QUIT":
-				say("221 bye")
+				if answerQuit {
+					say("221 bye")
+				}
 				out <- r
 				return
 			default:
@@ -315,4 +323,15 @@ func TestSMTPWithoutReferencedImagesStaysPlainAlternative(t *testing.T) {
 	if r := <-got; strings.Contains(r.data, "multipart/related") {
 		t.Error("related part added though the HTML has no cid reference")
 	}
+}
+
+func TestSMTPAcceptedMessageIsNotAnErrorWhenQuitFails(t *testing.T) {
+	addr, pool, got := fakeSMTPQuit(t, false)
+	s := mail.NewResend("re_test_key", "Familista <hola@alvarofernandez.dev>")
+	s.Addr = addr
+	s.TLSConfig = &tls.Config{RootCAs: pool, ServerName: "127.0.0.1"}
+	if err := s.Send(context.Background(), sample()); err != nil {
+		t.Fatalf("send after the server accepted DATA: %v", err)
+	}
+	<-got
 }

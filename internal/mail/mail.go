@@ -127,7 +127,9 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	if err := w.Close(); err != nil {
 		return fmt.Errorf("mail: data end: %w", err)
 	}
-	return c.Quit()
+	// The server already accepted the message: a failed QUIT must not make the caller retry.
+	_ = c.Quit()
+	return nil
 }
 
 // validate rejects header injection and returns the parsed recipient.
