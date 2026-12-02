@@ -398,7 +398,7 @@ func TestComingSoonServesTheNoticeEverywhereAndNoAPI(t *testing.T) {
 	mounted := false
 	h := app.NewComingSoonHandler(nil, comingSoonFS(), okPing, nil)
 	_ = mounted
-	for _, p := range []string{"/", "/entrar", "/inicio", "/i/xyz", "/nope", "/proximamente", "/api/auth/config", "/api/me", "/entrar/correo", "/index.html", "/404.html"} {
+	for _, p := range []string{"/", "/entrar", "/inicio", "/i/xyz", "/nope", "/proximamente", "/entrar/correo", "/index.html", "/404.html"} {
 		res, body := get(t, h, p)
 		if res.StatusCode != 200 || !strings.Contains(body, "Próximamente") {
 			t.Errorf("GET %s = %d %q, want 200 with the notice", p, res.StatusCode, body)
@@ -427,6 +427,15 @@ func TestComingSoonKeepsHealthAndAssets(t *testing.T) {
 func TestComingSoonDoesNotServeServiceWorkerOrManifest(t *testing.T) {
 	h := app.NewComingSoonHandler(nil, comingSoonFS(), okPing, nil)
 	for _, p := range []string{"/sw.js", "/site.webmanifest"} {
+		if res, _ := get(t, h, p); res.StatusCode != 404 {
+			t.Errorf("GET %s = %d, want 404", p, res.StatusCode)
+		}
+	}
+}
+
+func TestComingSoonHasNoAPI(t *testing.T) {
+	h := app.NewComingSoonHandler(nil, comingSoonFS(), okPing, nil)
+	for _, p := range []string{"/api", "/api/auth/config", "/api/me", "/api/auth/google/callback", "/api/invitaciones/xyz"} {
 		if res, _ := get(t, h, p); res.StatusCode != 404 {
 			t.Errorf("GET %s = %d, want 404", p, res.StatusCode)
 		}

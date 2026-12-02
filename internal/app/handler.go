@@ -297,7 +297,7 @@ func comingSoonSite(fsys fs.FS) http.Handler {
 	site := &staticSite{fs: fsys}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		clean := strings.Trim(path.Clean("/"+r.URL.Path), "/")
-		if clean == "sw.js" || clean == "site.webmanifest" { // would install the app
+		if clean == "sw.js" || clean == "site.webmanifest" || clean == "api" || strings.HasPrefix(clean, "api/") { // the worker would install the app
 			http.NotFound(w, r)
 			return
 		}
