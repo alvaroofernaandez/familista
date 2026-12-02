@@ -19,6 +19,6 @@ Audit (2026-12-02) found differences in navigation, wallpapers, markup, copy and
 - [x] U-1 Shell: wallpapers shipped to `web/static` and applied per screen (`.wallpaper`, `--wp-*`, safe zone, opaque cards); `App.astro` uses `.app-shell`/`.app-main`, tabbar + sidebar from 48rem, per-screen topbar slot; toasts in `toast-region`; `Confirm.astro` copy and icons; empty-state illustrations (`sin-deseos`, `sin-conexion`, `todo-reservado`). Auth, unirse, 404, landing and legal pages on the reference components.
 - [x] U-2 Backend for the reference data (U5), RED first per endpoint.
 - [ ] U-3 Familia: crear familia, inicio de la familia (countdown card, "Cartas de la familia"), personas, invitar (standalone screen, email invite), `/inicio`, ocasiones.
-- [ ] U-4 Carta: owner and family views with reference `.wish` markup, `data-reservation`, chips, añadir deseo screen with `link-card`, toasts, empty states.
+- [x] U-4 Carta: owner and family views with reference `.wish` markup, `data-reservation`, chips, añadir deseo screen with `link-card`, toasts, empty states.
 - [x] U-5 Ajustes (four cards, preview) and Sugerencias screen with list and statuses.
 - [ ] U-6 Verify: screenshots at 375 and 1280 against the reference frames, light and dark; `make test`, `make build`.
