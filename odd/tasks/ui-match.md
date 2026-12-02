@@ -21,4 +21,4 @@ Audit (2026-12-02) found differences in navigation, wallpapers, markup, copy and
 - [x] U-3 Familia: crear familia, inicio de la familia (countdown card, "Cartas de la familia"), personas, invitar (standalone screen, email invite), `/inicio`, ocasiones.
 - [x] U-4 Carta: owner and family views with reference `.wish` markup, `data-reservation`, chips, añadir deseo screen with `link-card`, toasts, empty states.
 - [x] U-5 Ajustes (four cards, preview) and Sugerencias screen with list and statuses.
-- [ ] U-6 Verify: screenshots at 375 and 1280 against the reference frames, light and dark; `make test`, `make build`.
+- [x] U-6 Verify: screenshots at 375 and 1280 against the reference frames, light and dark; `make test`, `make build`.
