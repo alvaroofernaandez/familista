@@ -1,6 +1,10 @@
 // Package reservas lets the members of a family reserve the deseos of a
 // carta they do not own.
 //
+// A reservation belongs to one occasion: a deseo lives in the carta of one
+// perfil in one occasion, so the same wish in two occasions reserves
+// independently and nothing carries over to the next occasion.
+//
 // Privacy (D23): the owner of a carta, and the cuenta that manages it, must
 // never learn whether or by whom a deseo is reserved. Every endpoint here
 // answers them 403 before touching the reservas table, so no response of
@@ -61,7 +65,9 @@ func New(d *db.DB, auth Authenticator, sender mail.Sender, cfg Config) *Service 
 
 // Routes registers the reservas API on mux.
 func (s *Service) Routes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/perfiles/{perfil}/reservas", s.signedIn(s.handleList))
+	mux.HandleFunc("GET /api/ocasiones/{ocasion}/perfiles/{perfil}/reservas", s.signedIn(s.handleList))
+	// Legacy: removed in O-6 with its frontend callers.
+	mux.HandleFunc("GET /api/perfiles/{perfil}/reservas", s.signedIn(s.handleLegacyList))
 	mux.HandleFunc("POST /api/deseos/{id}/reserva", s.signedIn(s.handleReserve))
 	mux.HandleFunc("DELETE /api/deseos/{id}/reserva", s.signedIn(s.handleRelease))
 }
@@ -82,19 +88,24 @@ var (
 	errForbidden = errors.New("reservas: the owner or manager cannot reserve")
 )
 
-// perfilAccess says what a cuenta may do with the carta of a perfil: errNotFound
-// unless it owns or manages the perfil or shares a family with it, and
+// cartaAccess says what a cuenta may do with the carta of a perfil in an
+// occasion. The carta exists when the perfil is a member of the occasion's
+// family and, for a birthday, the person it is about. errNotFound unless it
+// exists and the cuenta owns or manages the perfil or is in that family, and
 // errForbidden for the owner or manager. It is the only gate before any
-// reservation is read or written. familia is a family they share.
-func (s *Service) perfilAccess(ctx context.Context, perfilID, cuentaID int64) (nombre string, familia int64, err error) {
+// reservation is read or written. familia is the occasion's family. Reads
+// occasions by SQL: feature packages do not import each other.
+func (s *Service) cartaAccess(ctx context.Context, ocasionID, perfilID, cuentaID int64) (nombre string, familia int64, err error) {
 	var owner int64
-	var fam sql.NullInt64
+	var member bool
 	err = s.db.QueryRowContext(ctx,
-		`SELECT p.nombre, p.cuenta_id, (
-		   SELECT min(t.familia_id) FROM miembros t JOIN miembros m ON m.familia_id = t.familia_id
-		   JOIN perfiles me ON me.id = m.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
-		   WHERE t.perfil_id = p.id)
-		 FROM perfiles p WHERE p.id = ?`, cuentaID, perfilID).Scan(&nombre, &owner, &fam)
+		`SELECT p.nombre, p.cuenta_id, o.familia_id, EXISTS (
+		   SELECT 1 FROM miembros m JOIN perfiles me ON me.id = m.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
+		   WHERE m.familia_id = o.familia_id)
+		 FROM ocasiones o JOIN miembros t ON t.familia_id = o.familia_id AND t.perfil_id = ?
+		 JOIN perfiles p ON p.id = t.perfil_id
+		 WHERE o.id = ? AND (o.tipo = 'grupo' OR o.perfil_id = p.id)`,
+		cuentaID, perfilID, ocasionID).Scan(&nombre, &owner, &familia, &member)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return "", 0, errNotFound
@@ -102,17 +113,18 @@ func (s *Service) perfilAccess(ctx context.Context, perfilID, cuentaID int64) (n
 		return "", 0, err
 	case owner == cuentaID:
 		return "", 0, errForbidden
-	case !fam.Valid:
+	case !member:
 		return "", 0, errNotFound
 	}
-	return nombre, fam.Int64, nil
+	return nombre, familia, nil
 }
 
-// deseoAccess is perfilAccess for the carta a deseo belongs to.
+// deseoAccess is cartaAccess for the carta a deseo belongs to.
 func (s *Service) deseoAccess(ctx context.Context, deseoID, cuentaID int64) (d deseo, err error) {
+	var ocasion int64
 	err = s.db.QueryRowContext(ctx,
-		`SELECT perfil_id, titulo, nota, precio_cents, enlace FROM deseos WHERE id = ?`, deseoID).
-		Scan(&d.perfil, &d.titulo, &d.nota, &d.precio, &d.enlace)
+		`SELECT perfil_id, ocasion_id, titulo, nota, precio_cents, enlace FROM deseos WHERE id = ?`, deseoID).
+		Scan(&d.perfil, &ocasion, &d.titulo, &d.nota, &d.precio, &d.enlace)
 	if errors.Is(err, sql.ErrNoRows) {
 		return d, errNotFound
 	}
@@ -120,7 +132,7 @@ func (s *Service) deseoAccess(ctx context.Context, deseoID, cuentaID int64) (d d
 		return d, err
 	}
 	d.id = deseoID
-	d.holder, d.familia, err = s.perfilAccess(ctx, d.perfil, cuentaID)
+	d.holder, d.familia, err = s.cartaAccess(ctx, ocasion, d.perfil, cuentaID)
 	return d, err
 }
 
@@ -132,18 +144,49 @@ type deseo struct {
 }
 
 func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
+	ocasion, ok := pathID(w, r, "ocasion")
+	if !ok {
+		return
+	}
 	perfil, ok := pathID(w, r, "perfil")
 	if !ok {
 		return
 	}
+	s.list(w, r, v, ocasion, perfil)
+}
+
+// handleLegacyList answers the old perfil route for the perfil's "Lista
+// general" or, if absent, its earliest occasion that admits its carta.
+// Legacy: removed in O-6 with its frontend callers.
+func (s *Service) handleLegacyList(w http.ResponseWriter, r *http.Request, v Viewer) {
+	perfil, ok := pathID(w, r, "perfil")
+	if !ok {
+		return
+	}
+	var ocasion int64
+	err := s.db.QueryRowContext(r.Context(),
+		`SELECT o.id FROM ocasiones o
+		 WHERE o.familia_id = (SELECT min(familia_id) FROM miembros WHERE perfil_id = ?) AND (o.tipo = 'grupo' OR o.perfil_id = ?)
+		 ORDER BY (o.nombre = 'Lista general' AND o.tipo = 'grupo') DESC, o.created_at, o.id LIMIT 1`, perfil, perfil).Scan(&ocasion)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = errNotFound
+	}
+	if err != nil {
+		s.answer(w, "list", err)
+		return
+	}
+	s.list(w, r, v, ocasion, perfil)
+}
+
+func (s *Service) list(w http.ResponseWriter, r *http.Request, v Viewer, ocasion, perfil int64) {
 	ctx := r.Context()
-	if _, _, err := s.perfilAccess(ctx, perfil, v.CuentaID); err != nil {
+	if _, _, err := s.cartaAccess(ctx, ocasion, perfil, v.CuentaID); err != nil {
 		s.answer(w, "list", err)
 		return
 	}
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT r.deseo_id, r.cuenta_id = ? FROM reservas r JOIN deseos d ON d.id = r.deseo_id
-		 WHERE d.perfil_id = ? ORDER BY r.deseo_id`, v.CuentaID, perfil)
+		 WHERE d.ocasion_id = ? AND d.perfil_id = ? ORDER BY r.deseo_id`, v.CuentaID, ocasion, perfil)
 	if err != nil {
 		s.fail(w, "list", err)
 		return
@@ -273,9 +316,8 @@ func (s *Service) WillDeleteDeseo(ctx context.Context, deseoID int64) (after fun
 	var d deseo
 	d.id = deseoID
 	err = s.db.QueryRowContext(ctx,
-		`SELECT d.titulo, p.nombre, (
-		   SELECT coalesce(min(t.familia_id), 0) FROM miembros t WHERE t.perfil_id = p.id)
-		 FROM deseos d JOIN perfiles p ON p.id = d.perfil_id WHERE d.id = ?`, deseoID).Scan(&d.titulo, &d.holder, &d.familia)
+		`SELECT d.titulo, p.nombre, o.familia_id
+		 FROM deseos d JOIN perfiles p ON p.id = d.perfil_id JOIN ocasiones o ON o.id = d.ocasion_id WHERE d.id = ?`, deseoID).Scan(&d.titulo, &d.holder, &d.familia)
 	if err != nil {
 		s.cfg.Log.Error("reservas: look up deseo", "err", err)
 		return none

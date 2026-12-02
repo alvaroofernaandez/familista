@@ -447,3 +447,128 @@ func TestDeletingTheReserverCuentaFreesTheDeseo(t *testing.T) {
 		t.Errorf("reserve after the reserver left = %d, want 201", r.status)
 	}
 }
+
+// --- Occasions -----------------------------------------------------------------
+
+func listIn(o, p int64) string { return "/api/ocasiones/" + id(o) + "/perfiles/" + id(p) + "/reservas" }
+
+// occasion inserts a group occasion in the family of the perfil, or a
+// birthday when about is not zero.
+func (e *env) occasion(t *testing.T, perfil int64, name string, about int64) int64 {
+	t.Helper()
+	var fam int64
+	if err := e.db.QueryRow(`SELECT min(familia_id) FROM miembros WHERE perfil_id = ?`, perfil).Scan(&fam); err != nil {
+		t.Fatal(err)
+	}
+	if about != 0 {
+		return e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, perfil_id, created_at) VALUES (?, ?, '2026-12-20', 'cumple', ?, 0)`, fam, name, about)
+	}
+	return e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, ?, '2026-12-25', 'grupo', 0)`, fam, name)
+}
+
+func (e *env) deseoIn(t *testing.T, oc, perfil int64, titulo string) int64 {
+	t.Helper()
+	return e.exec(t, `INSERT INTO deseos (perfil_id, ocasion_id, titulo, posicion, created_at, updated_at)
+		VALUES (?, ?, ?, (SELECT count(*) FROM deseos WHERE ocasion_id = ? AND perfil_id = ?), 0, 0)`, perfil, oc, titulo, oc, perfil)
+}
+
+func TestTheSameWishReservesIndependentlyPerOccasion(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	navidad, reyes := e.occasion(t, w.anaP, "Navidad 2026", 0), e.occasion(t, w.anaP, "Reyes 2027", 0)
+	inNavidad, inReyes := e.deseoIn(t, navidad, w.anaP, "Bicicleta"), e.deseoIn(t, reyes, w.anaP, "Bicicleta")
+
+	if r := e.do(t, w.bea, "POST", reservaPath(inNavidad)); r.status != http.StatusCreated {
+		t.Fatalf("Bea reserves in Navidad = %d", r.status)
+	}
+	if r := e.do(t, w.bea, "GET", listIn(navidad, w.anaP)); !r.reservas()[inNavidad] || len(r.reservas()) != 1 {
+		t.Errorf("Navidad list = %v, want only the Navidad wish, by Bea", r.reservas())
+	}
+	if r := e.do(t, w.bea, "GET", listIn(reyes, w.anaP)); len(r.reservas()) != 0 {
+		t.Errorf("Reyes list = %v, want none: reservations do not carry over", r.reservas())
+	}
+	if r := e.do(t, w.cai, "POST", reservaPath(inReyes)); r.status != http.StatusCreated {
+		t.Errorf("Cai reserves the same wish in Reyes = %d, want 201", r.status)
+	}
+	if r := e.do(t, w.cai, "POST", reservaPath(inNavidad)); r.status != http.StatusConflict {
+		t.Errorf("Cai reserves the taken Navidad wish = %d, want 409", r.status)
+	}
+	if mine, taken := e.do(t, w.cai, "GET", listIn(navidad, w.anaP)).reservas()[inNavidad]; !taken || mine {
+		t.Errorf("Cai's Navidad list: wish taken = %v, by Cai = %v; want taken by someone else", taken, mine)
+	}
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM reservas`).Scan(&n)
+	if n != 2 {
+		t.Errorf("reservations = %d, want 2", n)
+	}
+}
+
+func TestOwnerNeverSeesReservationsInAnyOccasion(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	navidad := e.occasion(t, w.anaP, "Navidad 2026", 0)
+	reserved, spare := e.deseoIn(t, navidad, w.anaP, "Bicicleta"), e.deseoIn(t, navidad, w.anaP, "Libro")
+	e.do(t, w.bea, "POST", reservaPath(reserved))
+
+	for _, m := range []string{"GET", "POST", "DELETE"} {
+		p := listIn(navidad, w.anaP)
+		if m != "GET" {
+			p = reservaPath(reserved)
+		}
+		a := e.do(t, w.ana, m, p)
+		if a.status != http.StatusForbidden {
+			t.Errorf("owner %s = %d, want 403", m, a.status)
+		}
+	}
+	a, b := e.do(t, w.ana, "POST", reservaPath(reserved)), e.do(t, w.ana, "POST", reservaPath(spare))
+	if a.status != b.status || a.raw != b.raw {
+		t.Errorf("owner answers differ by reservation state: %q vs %q", a.raw, b.raw)
+	}
+	// The manager of Abuela cannot see her reservations either.
+	abuelaOc := e.occasion(t, w.abuelaP, "Navidad Abuela", 0)
+	abuelaWish := e.deseoIn(t, abuelaOc, w.abuelaP, "Chal 2")
+	e.do(t, w.bea, "POST", reservaPath(abuelaWish))
+	if r := e.do(t, w.ana, "GET", listIn(abuelaOc, w.abuelaP)); r.status != http.StatusForbidden {
+		t.Errorf("manager list = %d, want 403", r.status)
+	}
+}
+
+func TestBirthdayReservationsGoToTheHonoreesCartaOnly(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	cumple := e.occasion(t, w.anaP, "Cumple Bea 2026", w.beaP)
+	wish := e.deseoIn(t, cumple, w.beaP, "Bici")
+
+	if r := e.do(t, w.ana, "POST", reservaPath(wish)); r.status != http.StatusCreated {
+		t.Fatalf("family member reserves the honoree's wish = %d", r.status)
+	}
+	if r := e.do(t, w.cai, "GET", listIn(cumple, w.beaP)); r.status != http.StatusOK || r.reservas()[wish] {
+		t.Errorf("another member's list = %d %v, want 200 with the wish taken by someone else", r.status, r.reservas())
+	}
+	if r := e.do(t, w.bea, "GET", listIn(cumple, w.beaP)); r.status != http.StatusForbidden {
+		t.Errorf("honoree list = %d, want 403", r.status)
+	}
+	if r := e.do(t, w.bea, "POST", reservaPath(wish)); r.status != http.StatusForbidden {
+		t.Errorf("honoree reserve = %d, want 403", r.status)
+	}
+	// Ana has no carta in this birthday.
+	if r := e.do(t, w.bea, "GET", listIn(cumple, w.anaP)); r.status != http.StatusNotFound {
+		t.Errorf("non-honoree carta list = %d, want 404", r.status)
+	}
+}
+
+func TestOccasionListIsNotReachableOutsideTheFamily(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	navidad := e.occasion(t, w.anaP, "Navidad 2026", 0)
+	wish := e.deseoIn(t, navidad, w.anaP, "Bicicleta")
+	if r := e.do(t, w.eva, "GET", listIn(navidad, w.anaP)); r.status != http.StatusNotFound {
+		t.Errorf("outsider list = %d, want 404", r.status)
+	}
+	if r := e.do(t, w.eva, "POST", reservaPath(wish)); r.status != http.StatusNotFound {
+		t.Errorf("outsider reserve = %d, want 404", r.status)
+	}
+	if r := e.do(t, w.bea, "GET", listIn(9999, w.anaP)); r.status != http.StatusNotFound {
+		t.Errorf("unknown occasion = %d, want 404", r.status)
+	}
+}
