@@ -50,7 +50,7 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 
 - [x] T13 Go tooling: port every `brand/tools/*.py` to Go, regenerate all outputs, delete the Python; redraw the `reservado` icon so it reads at 16 px.
 - [x] T14 Wallpapers: decorative backgrounds for sign-in, family home, list, invite/join, settings and empty pages; light, dark and high contrast; desktop and mobile; calm behind content.
-- [ ] T15 Repository and README: create the GitHub repo, README hero and cards composed from brand assets.
+- [x] T15 Repository and README: create the GitHub repo, README hero and cards composed from brand assets.
 
 ## Additions 2026-12-02 (stack)
 
