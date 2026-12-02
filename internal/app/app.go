@@ -20,6 +20,7 @@ import (
 	"github.com/alvaroofernaandez/familista/internal/fotos"
 	"github.com/alvaroofernaandez/familista/internal/listas"
 	"github.com/alvaroofernaandez/familista/internal/mail"
+	"github.com/alvaroofernaandez/familista/internal/metricas"
 	"github.com/alvaroofernaandez/familista/internal/ocasiones"
 	"github.com/alvaroofernaandez/familista/internal/reservas"
 	"github.com/alvaroofernaandez/familista/internal/sugerencias"
@@ -146,16 +147,42 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return amigo.Viewer{CuentaID: c.ID}, ok
 	}, amigo.Config{Log: log})
 
+	recorder, err := metricas.New(database, metricas.Config{Account: accounts.Peek, Log: log})
+	if err != nil {
+		return fmt.Errorf("metrics: %w", err)
+	}
+	defer recorder.Close() // after the server stopped taking requests, before the database closes
+
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 	srv := &http.Server{
-		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, friends.Routes, cartas.Routes, reservations.Routes),
+		Handler:           NewHandlerWrapped(recorder.Middleware, web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, friends.Routes, cartas.Routes, reservations.Routes),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
+	}
+
+	var adminSrv *http.Server
+	var adminErrc chan error
+	if cfg.AdminAddr != "" {
+		adminLn, err := net.Listen("tcp", cfg.AdminAddr)
+		if err != nil {
+			ln.Close()
+			return fmt.Errorf("listen admin %s: %w", cfg.AdminAddr, err)
+		}
+		adminSrv = &http.Server{
+			Handler:           recorder.AdminHandler(cfg.MetricsToken, metricas.AdminInfo{Revision: Revision(), DatabasePath: cfg.DatabasePath}),
+			ReadHeaderTimeout: 10 * time.Second,
+			ReadTimeout:       10 * time.Second,
+			WriteTimeout:      30 * time.Second,
+			IdleTimeout:       60 * time.Second,
+		}
+		adminErrc = make(chan error, 1)
+		go func() { adminErrc <- adminSrv.Serve(adminLn) }()
+		log.Info("admin listening", "addr", adminLn.Addr().String())
 	}
 
 	srv.RegisterOnShutdown(friends.CloseStreams) // live streams never go idle on their own
@@ -166,12 +193,23 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 
 	select {
 	case err := <-errc:
+		if adminSrv != nil {
+			adminSrv.Close()
+		}
 		return err
+	case err := <-adminErrc: // nil channel without an admin listener: never ready
+		srv.Close()
+		return fmt.Errorf("admin server: %w", err)
 	case <-ctx.Done():
 	}
 	log.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	if adminSrv != nil {
+		if err := adminSrv.Shutdown(shutdownCtx); err != nil {
+			return fmt.Errorf("admin shutdown: %w", err)
+		}
+	}
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("shutdown: %w", err)
 	}

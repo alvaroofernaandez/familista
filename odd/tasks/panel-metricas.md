@@ -28,18 +28,30 @@ the data and exposes it read-only; the panel collects it and draws it.
   "generado": 1764700000,
   "revision": "8f44eb5…",
   "arranque": 1764690000,
-  "totales": {
-    "cuentas": 12, "familias": 3, "perfiles": 19,
-    "ocasiones": {"grupo": 2, "cumple": 5, "amigo": 1},
-    "deseos": 140, "reservas": 37, "fotos": 15, "invitacionesPendientes": 2
-  },
-  "activos": {"d1": 4, "d7": 9, "d30": 11},
+  "app": "familista",
+  "kpis": [
+    {"id": "cuentas", "etiqueta": "Cuentas", "valor": 12, "grupo": "Totales"},
+    {"id": "familias", "etiqueta": "Familias", "valor": 3, "grupo": "Totales"},
+    {"id": "perfiles", "etiqueta": "Personas", "valor": 19, "grupo": "Totales"},
+    {"id": "deseos", "etiqueta": "Deseos", "valor": 140, "grupo": "Totales"},
+    {"id": "reservas", "etiqueta": "Reservas", "valor": 37, "grupo": "Totales"},
+    {"id": "fotos", "etiqueta": "Fotos", "valor": 15, "grupo": "Totales"},
+    {"id": "invitacionesPendientes", "etiqueta": "Invitaciones pendientes", "valor": 2, "grupo": "Totales"},
+    {"id": "ocasiones_grupo", "etiqueta": "Navidad y grupo", "valor": 2, "grupo": "Ocasiones"},
+    {"id": "ocasiones_cumple", "etiqueta": "Cumpleaños", "valor": 5, "grupo": "Ocasiones"},
+    {"id": "ocasiones_amigo", "etiqueta": "Amigo invisible", "valor": 1, "grupo": "Ocasiones"},
+    {"id": "activos_d1", "etiqueta": "Hoy", "valor": 4, "grupo": "Activos"},
+    {"id": "activos_d7", "etiqueta": "7 días", "valor": 9, "grupo": "Activos"},
+    {"id": "activos_d30", "etiqueta": "30 días", "valor": 11, "grupo": "Activos"}
+  ],
   "series": {
     "dias": ["2026-11-03", "…", "2026-12-02"],
-    "altas": [0, 1, "…"],
-    "activos": [2, 3, "…"],
-    "eventos": [10, 31, "…"],
-    "familias": [0, 0, "…"]
+    "lineas": [
+      {"id": "altas", "etiqueta": "Altas", "valores": [0, 1, "…"]},
+      {"id": "activos", "etiqueta": "Cuentas activas", "valores": [2, 3, "…"]},
+      {"id": "eventos", "etiqueta": "Eventos", "valores": [10, 31, "…"]},
+      {"id": "familias", "etiqueta": "Familias nuevas", "valores": [0, 0, "…"]}
+    ]
   },
   "uso": [
     {"evento": "POST /api/perfiles/{p}/deseos", "d30": 88, "total": 140, "ultimo": 1764699000}
@@ -54,7 +66,7 @@ the data and exposes it read-only; the panel collects it and draws it.
 ```
 
 `uso` lists every pattern seen in the window, most used first (the least used are at the end; patterns never used are absent).
-Series cover the last 30 days in UTC, oldest first.
+`kpis` is a flat list in display order. `series.dias` covers the last 30 days in UTC, oldest first, and every `valores` array has the same length as `dias`.
 
 `GET /api/admin/eventos?desde=<id>&limite=<1..500, default 200>`
 
@@ -73,7 +85,7 @@ Errors: 401 without or with a wrong token, 400 on a bad query.
 
 ## Tasks
 
-- [ ] PM-1 Migration 0015: `eventos` (id, at, evento, estado, ms, cuenta, familia; index on at) and the per-install HMAC key. RED first: the migration test.
-- [ ] PM-2 `internal/metricas`: the recording middleware (P4, P5) wrapped around the API mux, the in-process route histograms (P6) and the daily prune (P7). Tests: a POST becomes one event with hashed ids, a GET does not, a 5xx does, the hash never equals the raw id, percentiles from known samples.
-- [ ] PM-3 Admin listener and API (P3, P8): `ADMIN_ADDR`, `METRICS_TOKEN` in config and `Validate`, `resumen` and `eventos` handlers, `docs/admin-api.md`, `.env.example`. Tests: 401 cases, constant-time compare, the cursor, the JSON shape against a golden sample, the admin routes absent from the public listener.
-- [ ] PM-4 Verify: run locally with both listeners, curl both endpoints, send the sample to the panel session, `go vet ./...`, `go test -race ./...`, `make build`.
+- [x] PM-1 Migration 0015: `eventos` (id, at, evento, estado, ms, cuenta, familia; index on at) and the per-install HMAC key. RED first: the migration test.
+- [x] PM-2 `internal/metricas`: the recording middleware (P4, P5) wrapped around the API mux, the in-process route histograms (P6) and the daily prune (P7). Tests: a POST becomes one event with hashed ids, a GET does not, a 5xx does, the hash never equals the raw id, percentiles from known samples.
+- [x] PM-3 Admin listener and API (P3, P8): `ADMIN_ADDR`, `METRICS_TOKEN` in config and `Validate`, `resumen` and `eventos` handlers, `docs/admin-api.md`, `.env.example`. Tests: 401 cases, constant-time compare, the cursor, the JSON shape against a golden sample, the admin routes absent from the public listener.
+- [x] PM-4 Verify: run locally with both listeners, curl both endpoints, send the sample to the panel session, `go vet ./...`, `go test -race ./...`, `make build`.

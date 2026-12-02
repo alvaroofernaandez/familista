@@ -1,0 +1,323 @@
+{
+  "app": "familista",
+  "arranque": 0,
+  "db": {
+    "bytes": 0,
+    "tablas": {
+      "cuentas": 3,
+      "eventos": 7
+    },
+    "walBytes": 0
+  },
+  "generado": 1796212800,
+  "kpis": [
+    {
+      "etiqueta": "Cuentas",
+      "grupo": "Totales",
+      "id": "cuentas",
+      "valor": 3
+    },
+    {
+      "etiqueta": "Familias",
+      "grupo": "Totales",
+      "id": "familias",
+      "valor": 2
+    },
+    {
+      "etiqueta": "Personas",
+      "grupo": "Totales",
+      "id": "perfiles",
+      "valor": 4
+    },
+    {
+      "etiqueta": "Deseos",
+      "grupo": "Totales",
+      "id": "deseos",
+      "valor": 2
+    },
+    {
+      "etiqueta": "Reservas",
+      "grupo": "Totales",
+      "id": "reservas",
+      "valor": 1
+    },
+    {
+      "etiqueta": "Fotos",
+      "grupo": "Totales",
+      "id": "fotos",
+      "valor": 1
+    },
+    {
+      "etiqueta": "Invitaciones pendientes",
+      "grupo": "Totales",
+      "id": "invitacionesPendientes",
+      "valor": 1
+    },
+    {
+      "etiqueta": "Navidad y grupo",
+      "grupo": "Ocasiones",
+      "id": "ocasiones_grupo",
+      "valor": 1
+    },
+    {
+      "etiqueta": "Cumpleaños",
+      "grupo": "Ocasiones",
+      "id": "ocasiones_cumple",
+      "valor": 2
+    },
+    {
+      "etiqueta": "Amigo invisible",
+      "grupo": "Ocasiones",
+      "id": "ocasiones_amigo",
+      "valor": 1
+    },
+    {
+      "etiqueta": "Hoy",
+      "grupo": "Activos",
+      "id": "activos_d1",
+      "valor": 1
+    },
+    {
+      "etiqueta": "7 días",
+      "grupo": "Activos",
+      "id": "activos_d7",
+      "valor": 2
+    },
+    {
+      "etiqueta": "30 días",
+      "grupo": "Activos",
+      "id": "activos_d30",
+      "valor": 3
+    }
+  ],
+  "rendimiento": {
+    "desde": 0,
+    "errores5xx": 1,
+    "peticiones": 2,
+    "rutas": [
+      {
+        "errores": 1,
+        "n": 1,
+        "p50ms": 50,
+        "p95ms": 50,
+        "p99ms": 50,
+        "ruta": "GET /api/boom"
+      },
+      {
+        "errores": 0,
+        "n": 1,
+        "p50ms": 5,
+        "p95ms": 5,
+        "p99ms": 5,
+        "ruta": "GET /api/familias/{id}"
+      }
+    ]
+  },
+  "revision": "abc123",
+  "runtime": {
+    "goroutines": 0,
+    "memoriaMB": 0,
+    "streamsAbiertos": 0
+  },
+  "schema": 1,
+  "series": {
+    "dias": [
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02"
+    ],
+    "lineas": [
+      {
+        "etiqueta": "Altas",
+        "id": "altas",
+        "valores": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "etiqueta": "Cuentas activas",
+        "id": "activos",
+        "valores": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "etiqueta": "Eventos",
+        "id": "eventos",
+        "valores": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          1,
+          0,
+          2
+        ]
+      },
+      {
+        "etiqueta": "Familias nuevas",
+        "id": "familias",
+        "valores": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "uso": [
+    {
+      "d30": 3,
+      "evento": "POST /api/familias",
+      "total": 3,
+      "ultimo": 1796212740
+    },
+    {
+      "d30": 2,
+      "evento": "POST /api/perfiles/{p}/deseos",
+      "total": 3,
+      "ultimo": 1795953600
+    },
+    {
+      "d30": 1,
+      "evento": "GET /api/boom",
+      "total": 1,
+      "ultimo": 1796040000
+    }
+  ]
+}
