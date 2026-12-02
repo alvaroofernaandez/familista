@@ -121,6 +121,8 @@ type querier interface {
 type carta struct {
 	PerfilID int64
 	Nombre   string
+	Foto     string // URL of the avatar photo, "" when none
+	Color    string // avatar colour, "" when none
 	Editable bool
 }
 
@@ -131,11 +133,12 @@ func cartaOf(ctx context.Context, q querier, perfilID, cuentaID int64) (carta, e
 	var owner int64
 	var shared bool
 	err := q.QueryRowContext(ctx,
-		`SELECT p.nombre, p.cuenta_id, EXISTS (
+		`SELECT p.nombre, p.cuenta_id,
+		   coalesce((SELECT '/api/fotos/' || f.id || '?v=' || substr(f.sha256, 1, 16) FROM fotos f WHERE f.id = p.foto_id), ''), p.color, EXISTS (
 		   SELECT 1 FROM miembros t JOIN miembros m ON m.familia_id = t.familia_id
 		   JOIN perfiles me ON me.id = m.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
 		   WHERE t.perfil_id = p.id)
-		 FROM perfiles p WHERE p.id = ?`, cuentaID, perfilID).Scan(&c.Nombre, &owner, &shared)
+		 FROM perfiles p WHERE p.id = ?`, cuentaID, perfilID).Scan(&c.Nombre, &owner, &c.Foto, &c.Color, &shared)
 	if errors.Is(err, sql.ErrNoRows) {
 		return carta{}, errNotFound
 	}
@@ -232,7 +235,7 @@ func (s *Service) handleCarta(w http.ResponseWriter, r *http.Request, v Viewer) 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"perfil": map[string]any{"id": c.PerfilID, "nombre": c.Nombre, "editable": c.Editable},
+		"perfil": map[string]any{"id": c.PerfilID, "nombre": c.Nombre, "editable": c.Editable, "foto": c.Foto, "color": c.Color},
 		"deseos": out,
 	})
 }

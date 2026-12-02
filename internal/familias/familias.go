@@ -94,11 +94,15 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/familias/{id}/perfiles", s.signedIn(s.handleAddPerfil))
 	mux.HandleFunc("PATCH /api/familias/{id}/miembros/{perfil}", s.signedIn(s.handleSetRole))
 	mux.HandleFunc("DELETE /api/familias/{id}/miembros/{perfil}", s.signedIn(s.handleRemove))
+	mux.HandleFunc("PUT /api/familias/{id}/portada", s.signedIn(s.handleSetCover))
+	mux.HandleFunc("DELETE /api/familias/{id}/portada", s.signedIn(s.handleRemoveCover))
 
 	mux.HandleFunc("GET /api/perfiles", s.signedIn(s.handlePerfiles))
 	mux.HandleFunc("POST /api/perfiles", s.signedIn(s.handleCreatePerfil))
 	mux.HandleFunc("PATCH /api/perfiles/{perfil}", s.signedIn(s.handleRenamePerfil))
 	mux.HandleFunc("DELETE /api/perfiles/{perfil}", s.signedIn(s.handleDeletePerfil))
+	mux.HandleFunc("GET /api/perfiles/{perfil}/perfil", s.signedIn(s.handleGetProfile))
+	mux.HandleFunc("PUT /api/perfiles/{perfil}/perfil", s.signedIn(s.handlePutProfile))
 
 	mux.HandleFunc("GET /api/invitaciones/{code}", s.handleInvite)
 	mux.HandleFunc("POST /api/invitaciones/{code}/unirse", s.signedIn(s.handleJoin))
@@ -126,11 +130,13 @@ type familySummary struct {
 	Nombre   string `json:"nombre"`
 	Rol      string `json:"rol"`
 	Miembros int    `json:"miembros"`
+	Portada  string `json:"portada"` // URL of the cover photo, "" when none
 }
 
 func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 	rows, err := s.db.QueryContext(r.Context(),
-		`SELECT f.id, f.nombre, m.rol, (SELECT count(*) FROM miembros WHERE familia_id = f.id)
+		`SELECT f.id, f.nombre, m.rol, (SELECT count(*) FROM miembros WHERE familia_id = f.id),
+		        `+fotoURL("f.portada_id")+`
 		 FROM familias f JOIN miembros m ON m.familia_id = f.id JOIN perfiles p ON p.id = m.perfil_id
 		 WHERE p.cuenta_id = ? AND p.propio = 1 ORDER BY f.nombre COLLATE NOCASE, f.id`, v.CuentaID)
 	if err != nil {
@@ -141,7 +147,7 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 	out := []familySummary{}
 	for rows.Next() {
 		var f familySummary
-		if err := rows.Scan(&f.ID, &f.Nombre, &f.Rol, &f.Miembros); err != nil {
+		if err := rows.Scan(&f.ID, &f.Nombre, &f.Rol, &f.Miembros, &f.Portada); err != nil {
 			s.fail(w, "scan family", err)
 			return
 		}
@@ -195,6 +201,8 @@ type memberView struct {
 	Tuyo       bool   `json:"tuyo"`   // the viewer's own perfil or one they manage
 	Yo         bool   `json:"yo"`     // the viewer's own perfil
 	Deseos     int    `json:"deseos"` // wishes on the carta; says nothing about reservations
+	Foto       string `json:"foto"`   // URL of the avatar photo, "" when none
+	Color      string `json:"color"`  // avatar colour (see colors), "" when none
 }
 
 type inviteView struct {
@@ -218,14 +226,15 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 		s.answer(w, "family membership", err)
 		return
 	}
-	var name string
-	if err := s.db.QueryRowContext(ctx, `SELECT nombre FROM familias WHERE id = ?`, id).Scan(&name); err != nil {
+	var name, portada string
+	if err := s.db.QueryRowContext(ctx, `SELECT nombre, `+fotoURL("portada_id")+` FROM familias WHERE id = ?`, id).Scan(&name, &portada); err != nil {
 		s.fail(w, "family", err)
 		return
 	}
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.nombre, m.rol, p.propio, p.cuenta_id, coalesce(g.nombre, ''),
-		        (SELECT count(*) FROM deseos d WHERE d.perfil_id = p.id)
+		        (SELECT count(*) FROM deseos d WHERE d.perfil_id = p.id),
+		        `+fotoURL("p.foto_id")+`, p.color
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
 		 LEFT JOIN perfiles g ON p.propio = 0 AND g.cuenta_id = p.cuenta_id AND g.propio = 1
 		 WHERE m.familia_id = ? ORDER BY m.joined_at, p.id`, id)
@@ -239,7 +248,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 		var mv memberView
 		var propio bool
 		var cuenta int64
-		if err := rows.Scan(&mv.PerfilID, &mv.Nombre, &mv.Rol, &propio, &cuenta, &mv.Gestor, &mv.Deseos); err != nil {
+		if err := rows.Scan(&mv.PerfilID, &mv.Nombre, &mv.Rol, &propio, &cuenta, &mv.Gestor, &mv.Deseos, &mv.Foto, &mv.Color); err != nil {
 			s.fail(w, "scan member", err)
 			return
 		}
@@ -264,7 +273,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request, v Viewer) {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"id": id, "nombre": name, "rol": m.Rol, "miembros": members, "invitacion": inv,
+		"id": id, "nombre": name, "rol": m.Rol, "miembros": members, "invitacion": inv, "portada": portada,
 	})
 }
 
@@ -655,7 +664,7 @@ func (s *Service) handlePerfiles(w http.ResponseWriter, r *http.Request, v Viewe
 		return
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, nombre, propio FROM perfiles WHERE cuenta_id = ? ORDER BY propio DESC, nombre COLLATE NOCASE, id`, v.CuentaID)
+		`SELECT id, nombre, propio, `+fotoURL("foto_id")+`, color FROM perfiles WHERE cuenta_id = ? ORDER BY propio DESC, nombre COLLATE NOCASE, id`, v.CuentaID)
 	if err != nil {
 		s.fail(w, "perfiles", err)
 		return
@@ -664,7 +673,7 @@ func (s *Service) handlePerfiles(w http.ResponseWriter, r *http.Request, v Viewe
 	out := []perfil{}
 	for rows.Next() {
 		var p perfil
-		if err := rows.Scan(&p.ID, &p.Nombre, &p.Propio); err != nil {
+		if err := rows.Scan(&p.ID, &p.Nombre, &p.Propio, &p.Foto, &p.Color); err != nil {
 			s.fail(w, "scan perfil", err)
 			return
 		}
@@ -748,8 +757,14 @@ func (s *Service) handleDeletePerfil(w http.ResponseWriter, r *http.Request, v V
 		if propio {
 			return errOwnPerfil
 		}
-		_, err = tx.ExecContext(ctx, `DELETE FROM perfiles WHERE id = ?`, id)
-		return err
+		var foto sql.NullInt64
+		if err := tx.QueryRowContext(ctx, `SELECT foto_id FROM perfiles WHERE id = ?`, id).Scan(&foto); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM perfiles WHERE id = ?`, id); err != nil {
+			return err
+		}
+		return dropFoto(ctx, tx, foto)
 	})
 	if err != nil {
 		s.answer(w, "delete perfil", err)
@@ -796,6 +811,12 @@ func (s *Service) answer(w http.ResponseWriter, what string, err error) {
 		writeError(w, http.StatusBadRequest, "managed_perfil")
 	case errors.Is(err, errBadRole):
 		writeError(w, http.StatusBadRequest, "invalid_role")
+	case errors.Is(err, errBadProfile):
+		writeError(w, http.StatusBadRequest, "invalid_profile")
+	case errors.Is(err, errBadFoto):
+		writeError(w, http.StatusBadRequest, "invalid_foto")
+	case errors.Is(err, errNotEditable):
+		writeError(w, http.StatusForbidden, "not_yours")
 	case errors.Is(err, errOwnPerfil):
 		writeError(w, http.StatusBadRequest, "own_perfil")
 	default:
@@ -855,7 +876,11 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v); err != nil {
+	return readJSONLimit(w, r, v, maxBody)
+}
+
+func readJSONLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(v); err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request")
 		return false
 	}

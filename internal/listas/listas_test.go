@@ -538,3 +538,23 @@ func TestIlusionAndOcasion(t *testing.T) {
 		t.Errorf("40-rune ocasion = %d, want 201", r.status)
 	}
 }
+
+func TestCartaPerfilCarriesAvatar(t *testing.T) {
+	e := newEnv(t)
+	ana, bea := e.cuenta(t, "ana@x.es"), e.cuenta(t, "bea@x.es")
+	pa, pb := e.perfil(t, ana, "Ana", true), e.perfil(t, bea, "Bea", true)
+	e.familia(t, pa, pb)
+	foto := e.exec(t, `INSERT INTO fotos (cuenta_id, mime, bytes, sha256, created_at) VALUES (?, 'image/webp', x'00', ?, 0)`, ana, strings.Repeat("cd", 32))
+	e.exec(t, `UPDATE perfiles SET foto_id = ?, color = 'lacre' WHERE id = ?`, foto, pa)
+
+	r := e.do(t, bea, "GET", "/api/perfiles/"+strconv.FormatInt(pa, 10)+"/carta", nil)
+	perfil, _ := r.body["perfil"].(map[string]any)
+	if perfil["foto"] != "/api/fotos/"+strconv.FormatInt(foto, 10)+"?v="+strings.Repeat("cd", 8) || perfil["color"] != "lacre" || perfil["nombre"] != "Ana" {
+		t.Errorf("perfil = %v", perfil)
+	}
+	r = e.do(t, ana, "GET", "/api/perfiles/"+strconv.FormatInt(pb, 10)+"/carta", nil)
+	perfil, _ = r.body["perfil"].(map[string]any)
+	if perfil["foto"] != "" || perfil["color"] != "" {
+		t.Errorf("perfil without avatar = %v", perfil)
+	}
+}

@@ -34,6 +34,8 @@ type perfil struct {
 	ID       int64  `json:"id"`
 	Nombre   string `json:"nombre"`
 	Propio   bool   `json:"propio"`
+	Foto     string `json:"foto"`  // URL of the avatar photo, "" when none
+	Color    string `json:"color"` // avatar colour, "" when none
 	CuentaID int64  `json:"-"`
 }
 

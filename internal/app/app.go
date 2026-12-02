@@ -16,6 +16,7 @@ import (
 	"github.com/alvaroofernaandez/familista/internal/db"
 	"github.com/alvaroofernaandez/familista/internal/email"
 	"github.com/alvaroofernaandez/familista/internal/familias"
+	"github.com/alvaroofernaandez/familista/internal/fotos"
 	"github.com/alvaroofernaandez/familista/internal/listas"
 	"github.com/alvaroofernaandez/familista/internal/mail"
 	"github.com/alvaroofernaandez/familista/internal/ocasiones"
@@ -117,6 +118,11 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return familias.Viewer{CuentaID: c.ID, Name: c.Name, Email: c.Email}, ok
 	}, familias.Config{PublicURL: cfg.PublicURL, Site: web.Dist(), Log: log, Mail: sender})
 
+	photos := fotos.New(database, func(w http.ResponseWriter, r *http.Request) (fotos.Viewer, bool) {
+		c, ok := accounts.Authenticate(w, r)
+		return fotos.Viewer{CuentaID: c.ID}, ok
+	}, fotos.Config{Log: log})
+
 	reservations := reservas.New(database, func(w http.ResponseWriter, r *http.Request) (reservas.Viewer, bool) {
 		c, ok := accounts.Authenticate(w, r)
 		return reservas.Viewer{CuentaID: c.ID}, ok
@@ -139,7 +145,7 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 	srv := &http.Server{
-		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, occasions.Routes, cartas.Routes, reservations.Routes),
+		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, cartas.Routes, reservations.Routes),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
