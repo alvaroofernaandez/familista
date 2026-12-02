@@ -1,0 +1,55 @@
+{
+  "title": "Familista en tu panel",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · métricas para el panel", "title": "Ver cómo va Familista sin entrar al servidor", "lede": "Familista apunta lo que pasa en la app y tu panel lo dibuja: usuarios, familias, lo más y lo menos usado, rendimiento y disco.", "note": "Qué cambia para el dueño: un panel con todo, en vez de mirar logs."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Un evento es una acción que alguien hizo", "lede": "Crear una familia, añadir un deseo, votar, sortear. Se guarda qué se hizo y cuándo, nunca quién por su nombre ni qué escribió."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy Familista es una caja cerrada", "items": [
+      {"title": "No sabes cuántos sois", "text": "Ni cuántas cuentas, familias o personas activas hay.", "tone": "warn"},
+      {"title": "No sabes qué se usa", "text": "No hay forma de ver qué partes de la app se usan y cuáles sobran.", "tone": "warn"},
+      {"title": "No sabes si va lenta", "text": "Ni cuánto ocupa en el VPS ni si da errores.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "La idea", "title": "Familista apunta, el panel pregunta y dibuja", "items": [
+      {"title": "Familista", "text": "Apunta cada acción y mide lo que tarda cada petición."},
+      {"title": "Puerta privada", "text": "Una dirección solo para el panel, que no sale a internet.", "tone": "good"},
+      {"title": "Panel", "text": "Pregunta cada minuto, añade el disco y la memoria, y dibuja gráficos."}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Un domingo de diciembre", "items": [
+      {"tag": "10:02", "title": "Tu tía crea la familia", "text": "Queda un evento «crear familia», sin su nombre."},
+      {"tag": "10:15", "title": "Cinco primos añaden deseos", "text": "El gráfico de uso sube; «añadir deseo» pasa a ser lo más usado."},
+      {"tag": "10:16", "title": "El panel pregunta", "text": "Ves 6 cuentas activas hoy, 1 familia nueva y 3 ms de respuesta media.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se garantiza", "title": "Privado por diseño", "items": [
+      {"title": "Sin datos personales", "text": "Ni correos, ni nombres, ni textos; las cuentas van cifradas en un código."},
+      {"title": "Solo para el panel", "text": "La puerta privada no pasa por Cloudflare y además pide una clave."},
+      {"title": "No crece sin fin", "text": "Los eventos de más de 180 días se borran solos."},
+      {"title": "Un formato fijo", "text": "Versión 1 escrita; el panel no se rompe si Familista cambia."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se construye", "lede": "Qué pieza hace qué y por qué se decidió así."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "Tres piezas nuevas dentro de Familista", "items": [
+      {"title": "Apuntador", "text": "Envuelve la API: cada cambio (no las lecturas) y cada error 5xx se guarda en la tabla eventos."},
+      {"title": "Cronómetro", "text": "Cuenta peticiones y tiempos por ruta en memoria (p50, p95, p99)."},
+      {"title": "Puerta privada", "text": "Segundo puerto (ADMIN_ADDR) con /api/admin/resumen y /api/admin/eventos.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Un solo apuntador en la API", "Cubre todo sin tocar cada parte de la app", "Apuntar a mano en cada función"],
+      ["El panel pregunta (pull)", "El panel ya recoge datos cada minuto", "Que Familista envíe datos fuera"],
+      ["Segundo puerto solo local", "Nada del admin sale a internet", "Solo una clave en el puerto público"],
+      ["Códigos cifrados (HMAC)", "Se cuentan personas sin saber quiénes son", "Guardar el id real"]
+    ]},
+    {"layout": "table", "eyebrow": "Quién hace qué", "title": "Familista y el panel se reparten el trabajo", "columns": ["Parte", "Quién", "Dónde"], "rows": [
+      ["Imagen de Docker", "Familista (ya existe)", "ghcr.io/…/familista:latest y sha-xxxxxxx"],
+      ["Eventos y métricas", "Familista", "internal/metricas, migración 0015"],
+      ["Despliegue pre y prod", "Panel", "familista-preprod / familista .alvarofernandez.dev"],
+      ["Claves (METRICS_TOKEN…)", "Tú", "OpenBao secret/projects/familista/<env>"],
+      ["Gráficos, disco y copias", "Panel", "Plan propio del panel"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Cuatro pasos en Familista", "items": [
+      {"title": "Tabla de eventos", "text": "Migración 0015 con su test.", "tone": "warn"},
+      {"title": "Apuntador y cronómetro", "text": "Con tests de privacidad y percentiles."},
+      {"title": "Puerta privada", "text": "Resumen, eventos, clave y documento del formato."},
+      {"title": "Comprobar y avisar al panel", "text": "Probar en local y mandarle una respuesta de ejemplo.", "tone": "good"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Subir los commits para que exista la imagen", "lede": "Hay 82 commits sin subir; sin push, el panel no tiene imagen nueva que desplegar. Sin verificar todavía: el despliegue real."}
+  ]
+}
