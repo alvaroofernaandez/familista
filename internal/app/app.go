@@ -12,6 +12,7 @@ import (
 	"time"
 	_ "time/tzdata" // the distroless image has no zoneinfo
 
+	"github.com/alvaroofernaandez/familista/internal/amigo"
 	"github.com/alvaroofernaandez/familista/internal/cuentas"
 	"github.com/alvaroofernaandez/familista/internal/db"
 	"github.com/alvaroofernaandez/familista/internal/email"
@@ -140,12 +141,17 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	}, sender, ocasiones.Config{PublicURL: cfg.PublicURL, Location: reminderLocation(), SendHour: reminderHour, Log: log})
 	defer startReminders(ctx, occasions, time.Hour)()
 
+	friends := amigo.New(database, func(w http.ResponseWriter, r *http.Request) (amigo.Viewer, bool) {
+		c, ok := accounts.Authenticate(w, r)
+		return amigo.Viewer{CuentaID: c.ID}, ok
+	}, amigo.Config{Log: log})
+
 	ln, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 	srv := &http.Server{
-		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, cartas.Routes, reservations.Routes),
+		Handler:           NewHandler(web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, friends.Routes, cartas.Routes, reservations.Routes),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

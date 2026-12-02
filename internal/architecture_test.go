@@ -16,7 +16,7 @@ type listedPkg struct {
 }
 
 // featurePkgs are the screaming-architecture feature packages (D19).
-var featurePkgs = []string{"cuentas", "familias", "listas", "reservas", "ocasiones", "sugerencias", "fotos"}
+var featurePkgs = []string{"cuentas", "familias", "listas", "reservas", "ocasiones", "sugerencias", "fotos", "amigo"}
 
 // sharedPkgs may be imported by any feature package.
 var sharedPkgs = []string{"db", "mail", "email", "ratelimit"}
