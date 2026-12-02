@@ -73,12 +73,24 @@ import Alert from '../components/Alert.astro';
     list.hidden = families.length === 0;
     document.querySelector<HTMLElement>('#families-title')!.hidden = families.length === 0;
     for (const f of families) {
-      const link = el('a', 'row-item');
+      const link = el('a', f.portada ? 'row-item row-item--cover' : 'row-item');
       link.href = `/familia?id=${f.id}`;
       const body = el('span', 'row-item__body');
       body.append(el('span', 'row-item__title', f.nombre));
       body.append(el('span', 'row-item__sub', f.rol === 'admin' ? `${people(f.miembros)} · La administras` : people(f.miembros)));
-      link.append(avatar(f.nombre, f.id), body);
+      if (f.portada) {
+        const cover = el('span', 'cover');
+        const img = el('img');
+        img.src = f.portada;
+        img.alt = '';
+        img.loading = 'lazy';
+        cover.append(img);
+        const line = el('span', 'row-item__line');
+        line.append(avatar(f.nombre, f.id), body);
+        link.append(cover, line);
+      } else {
+        link.append(avatar(f.nombre, f.id), body);
+      }
       const item = el('li');
       item.append(link);
       list.append(item);

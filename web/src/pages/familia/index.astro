@@ -1,6 +1,8 @@
 ---
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
+import Confirm from '../../components/Confirm.astro';
+import PhotoCrop from '../../components/PhotoCrop.astro';
 ---
 
 <App title="Tu familia · Familista" wallpaper="familia">
@@ -20,6 +22,19 @@ import Alert from '../../components/Alert.astro';
 
   <Alert id="error" />
 
+  <div class="cover" id="cover" hidden><img id="cover-img" alt="Portada de la familia" width="1600" height="600" /></div>
+  <div class="row row--wrap" id="cover-admin" hidden>
+    <button class="btn btn--secondary" type="button" id="cover-pick">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-subir"></use></svg>
+      <span id="cover-pick-label">Añadir portada</span>
+    </button>
+    <button class="btn btn--ghost" type="button" id="cover-remove" hidden>
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-borrar"></use></svg>
+      Quitar portada
+    </button>
+    <input class="file-input" type="file" id="cover-file" accept="image/*" tabindex="-1" aria-label="Portada de la familia" />
+  </div>
+
   <div class="card card--accent" id="countdown" hidden>
     <span class="badge badge--highlight" style="align-self:flex-start" id="occasion-badge">
       <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corona"></use></svg>
@@ -31,12 +46,18 @@ import Alert from '../../components/Alert.astro';
 
   <h2 class="card__title" id="cartas-title" hidden>Cartas de la familia</h2>
   <ul class="list" id="cartas" hidden></ul>
+  <Confirm />
+  <PhotoCrop />
 </App>
 
 <script>
   import { api, showAlert } from '../../scripts/api';
+  import { canSetCover } from '../../lib/foto';
+  import { COVER_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
+  import { showToast } from '../../scripts/toast';
   import {
     avatar,
+    confirmAction,
     deseos,
     el,
     longDate,
@@ -61,6 +82,49 @@ import Alert from '../../components/Alert.astro';
     const who = m.tuyo ? 'lo gestionas tú' : `lo gestiona ${m.gestor ?? 'otra persona'}`;
     return `${m.nombre} (${who}) · ${deseos(m.deseos)}`;
   }
+
+  function renderCover(url: string, admin: boolean) {
+    const img = $<HTMLImageElement>('#cover-img');
+    if (url) img.src = url;
+    else img.removeAttribute('src');
+    $('#cover').hidden = url === '';
+    $('#cover-admin').hidden = !admin;
+    $('#cover-pick-label').textContent = url ? 'Cambiar portada' : 'Añadir portada';
+    $('#cover-remove').hidden = url === '';
+  }
+
+  async function pickCover(file: File) {
+    showAlert(alert, '');
+    try {
+      const blob = await cropPhoto(file, COVER_SPEC);
+      if (!blob) return;
+      const up = await uploadPhoto(blob);
+      if (!up.ok) return showAlert(alert, message(up.code));
+      const r = await api<{ portada: string }>('PUT', `/api/familias/${id}/portada`, { fotoId: up.data.id });
+      if (!r.ok) return showAlert(alert, message(r.code));
+      renderCover(r.data.portada, true);
+      showToast('Portada guardada.', { kind: 'success' });
+    } catch (e) {
+      showAlert(alert, message(e instanceof Error && e.message === 'too_large' ? 'too_large' : 'unreadable_photo'));
+    }
+  }
+
+  async function removeCover() {
+    if (!(await confirmAction('¿Quitar la portada?', 'La familia volverá a verse sin foto de portada.', 'Quitar portada'))) return;
+    const r = await api('DELETE', `/api/familias/${id}/portada`);
+    if (!r.ok) return showAlert(alert, message(r.code));
+    renderCover('', true);
+    showToast('Portada quitada.');
+  }
+
+  $('#cover-pick').addEventListener('click', () => $<HTMLInputElement>('#cover-file').click());
+  $<HTMLInputElement>('#cover-file').addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const file = t.files?.[0];
+    t.value = '';
+    if (file) pickCover(file);
+  });
+  $('#cover-remove').addEventListener('click', removeCover);
 
   function renderCountdown(next: Ocasion | undefined, admin: boolean) {
     const card = $('#countdown');
@@ -105,6 +169,7 @@ import Alert from '../../components/Alert.astro';
     stack.replaceChildren(...family.miembros.slice(0, 3).map((m) => avatar(m.nombre, m.perfilId, m.gestionado, 'sm', m)));
     stack.hidden = false;
 
+    renderCover(family.portada, canSetCover(family.rol));
     renderCountdown(o.ok ? o.data.ocasiones.find((x) => !x.pasada) : undefined, family.rol === 'admin');
 
     const list = $<HTMLUListElement>('#cartas');
