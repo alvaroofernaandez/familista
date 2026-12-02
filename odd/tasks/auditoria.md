@@ -16,7 +16,7 @@ Skipped on purpose:
 - [x] B3 A family cover photo is readable by every member, even after its uploader left (`fotos.handleGet`).
 - [x] B4 `mail.Send` ignores the QUIT error after the server accepted DATA (no duplicate reminders / false 502).
 - [x] B5 SQLite DSN `_txlock=immediate` so read-then-write transactions never fail with SQLITE_BUSY.
-- [ ] B6 Migration: indexes `perfiles(foto_id)`, `familias(portada_id)`.
+- [x] B6 Migration: indexes `perfiles(foto_id)`, `familias(portada_id)`.
 - [ ] S1 `/api/auth/email` verifies Turnstile before spending per-email / per-IP limits (no lock-out of a victim).
 - [ ] S2 Metrics record only matched routes and skip 401/404/405/429 (no unbounded `eventos` growth from junk POSTs).
 - [ ] S3 Live stream (`/directo`) capped per account.
