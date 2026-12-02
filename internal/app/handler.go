@@ -49,6 +49,8 @@ func NewHandler(site fs.FS, ping func(context.Context) error, log *slog.Logger, 
 	for _, mount := range mounts {
 		mount(mux)
 	}
+	// No landing for now: the root goes straight to sign-in, before any page paints.
+	mux.Handle("GET /{$}", http.RedirectHandler("/entrar", http.StatusFound))
 	mux.Handle("GET /", siteHandler(site))
 	return logRequests(log, securityHeaders(http.NewCrossOriginProtection().Handler(mux)))
 }

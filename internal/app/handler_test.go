@@ -53,7 +53,6 @@ func TestHealthFailsWhenDatabaseDown(t *testing.T) {
 func TestStaticResolution(t *testing.T) {
 	h := app.NewHandler(site(), okPing, nil)
 	cases := map[string]string{
-		"/":           "home",
 		"/index.html": "home",
 		"/lista":      "lista",
 		"/lista.html": "lista",
@@ -185,5 +184,13 @@ func TestServiceWorkerAndManifestAreNeverCachedLong(t *testing.T) {
 	}
 	if res, _ := get(t, h, "/_astro/app.abc.js"); !strings.Contains(res.Header.Get("Cache-Control"), "immutable") {
 		t.Errorf("hashed assets lost their immutable cache")
+	}
+}
+
+func TestRootRedirectsToSignIn(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	res, _ := get(t, h, "/")
+	if res.StatusCode != http.StatusFound || res.Header.Get("Location") != "/entrar" {
+		t.Fatalf("got %d Location %q, want 302 /entrar", res.StatusCode, res.Header.Get("Location"))
 	}
 }
