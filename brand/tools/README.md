@@ -1,6 +1,6 @@
 # Brand tools
 
-Go only, run from the repo root. Shared code: `hand/` (seeded hand-drawn strokes, CPython-compatible
+Go only, run from the repo root. Shared code: `scene/` (canvas, stickers, letters, rasterise), `hand/` (seeded hand-drawn strokes, CPython-compatible
 `random`) and `logo/` (symbol drawings, wordmark placement). PNGs need `rsvg-convert` on PATH.
 
 | Tool | One-liner | Writes |
@@ -10,6 +10,9 @@ Go only, run from the repo root. Shared code: `hand/` (seeded hand-drawn strokes
 | kit | `go run ./brand/tools/cmd/kit` | `brand/logo/kit/{svg,png,web}`, `_sizes.json`, `_meta.json` |
 | board | `go run ./brand/tools/cmd/board` | `brand/logo/kit/board/*.svg` + PNG (run after `kit`) |
 | build2 | `go run ./brand/tools/cmd/build2` | `brand/logo/explorations/proposals-v2` (8 proposals, sheets, overview) |
+| readme | `go run ./brand/tools/cmd/readme` | `docs/readme` (hero, cards, pasos) |
+| social | `go run ./brand/tools/cmd/social` | `brand/social` (OG, lanzamiento, portada), SVG + PNG |
+| wallpapers | `go run ./brand/tools/cmd/wallpapers` | `brand/wallpapers` (fondos leen `tokens.json`) |
 | wordmarks | `go run ./brand/tools/cmd/wordmarks -fonts brand/fonts -out brand/tools/wordmarks.json` | outlined wordmarks (needs `hb-shape` and `hb-vector`, `brew install harfbuzz`) |
 
 Every output is seeded: same input, same bytes. `wordmarks.json` is the canonical cache read by `kit` and
