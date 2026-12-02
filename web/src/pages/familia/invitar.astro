@@ -1,0 +1,215 @@
+---
+import App from '../../layouts/App.astro';
+import Alert from '../../components/Alert.astro';
+import Confirm from '../../components/Confirm.astro';
+---
+
+<App title="Invitar · Familista" heading="Invitar" close="/familia/personas" wallpaper="invitacion">
+  <div class="card" id="loading"><p class="text-muted">Cargando…</p></div>
+
+  <div class="card" id="missing" hidden>
+    <div class="empty">
+      <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
+      <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
+      <h1 class="empty__title">No encontramos esta familia</h1>
+      <p class="empty__text">Puede que el enlace esté incompleto o que ya no formes parte de ella.</p>
+      <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
+    </div>
+  </div>
+
+  <div class="card" id="page" hidden>
+    <h1 class="title-screen">Invita a tu familia</h1>
+    <p class="text-muted" id="intro"></p>
+    <Alert id="error" />
+
+    <div class="stack" id="link-block" hidden>
+      <div class="card card--sunken card--flat" style="flex-direction:row;align-items:center">
+        <svg class="icon icon--lg" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
+        <span class="grow">
+          <strong>Enlace de invitación</strong><br />
+          <span class="text-small text-muted" id="link-note"></span>
+        </span>
+      </div>
+      <input type="hidden" id="invite-url" />
+      <button class="btn btn--block" type="button" id="invite-share" hidden>
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-compartir"></use></svg>
+        Compartir enlace
+      </button>
+      <button class="btn btn--secondary btn--block" type="button" id="invite-copy">Copiar enlace</button>
+    </div>
+
+    <button class="btn btn--secondary btn--block" type="button" id="invite-create" hidden>
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
+      Crear enlace de invitación
+    </button>
+
+    <form class="stack" id="email-form" novalidate>
+      <div class="field">
+        <label class="field__label" for="email">O envíalo por correo</label>
+        <input class="input" id="email" name="email" type="email" placeholder="correo@ejemplo.es" autocomplete="off" aria-describedby="email-error" />
+        <span class="field__error" id="email-error" hidden>Revisa el correo: parece que le falta algo.</span>
+      </div>
+      <button class="btn btn--ghost btn--block" type="submit" id="email-submit">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
+        Invitar
+      </button>
+    </form>
+
+    <div class="row row--wrap" id="admin-links" hidden style="justify-content:center">
+      <button class="btn btn--ghost" type="button" id="invite-renew">Crear otro enlace</button>
+      <button class="btn btn--ghost" type="button" id="invite-revoke">Anular enlace</button>
+    </div>
+  </div>
+  <Confirm />
+</App>
+
+<script>
+  import { api, busy, showAlert } from '../../scripts/api';
+  import { showToast } from '../../scripts/toast';
+  import { confirmAction, message, type Detalle } from '../../scripts/familias';
+
+  const id = Number(new URLSearchParams(location.search).get('id'));
+  const base = `/api/familias/${id}`;
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const alert = $('#error');
+  let family: Detalle;
+
+  const toast = (text: string) => {
+    showAlert(alert, '');
+    showToast(text, { kind: 'success' });
+  };
+
+  function showMissing() {
+    $('#loading').hidden = true;
+    $('#page').hidden = true;
+    $('#missing').hidden = false;
+  }
+
+  function fail(code: string, status: number) {
+    if (status === 401) return location.replace('/entrar');
+    if (status === 404) return showMissing();
+    showAlert(alert, message(code));
+  }
+
+  function daysLeft(iso: string): number {
+    return Math.max(1, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+  }
+
+  function render() {
+    const admin = family.rol === 'admin';
+    const inv = family.invitacion;
+    $('#intro').textContent = `Quien abra el enlace podrá unirse a la familia ${family.nombre}.`;
+    $('#link-block').hidden = inv === null;
+    $('#invite-create').hidden = admin ? inv !== null : true;
+    $('#admin-links').hidden = !(admin && inv);
+    if (!inv) return;
+    const n = daysLeft(inv.expiresAt);
+    $('#link-note').textContent = `Listo para compartir. Caduca dentro de ${n} ${n === 1 ? 'día' : 'días'}.`;
+    $<HTMLInputElement>('#invite-url').value = inv.url;
+    $('#invite-share').hidden = typeof navigator.share !== 'function';
+  }
+
+  async function load() {
+    if (!Number.isInteger(id) || id <= 0) return showMissing();
+    document.querySelector('.topbar a[aria-label="Cerrar"]')?.setAttribute('href', `/familia/personas?id=${id}`);
+    const r = await api<Detalle>('GET', base);
+    if (!r.ok) return fail(r.code, r.status);
+    family = r.data;
+    $('#loading').hidden = true;
+    $('#page').hidden = false;
+    render();
+  }
+
+  async function createInvite(button: HTMLButtonElement) {
+    const restore = busy(button, 'Creando…');
+    const r = await api<Detalle['invitacion']>('POST', `${base}/invitacion`);
+    restore();
+    if (!r.ok) return fail(r.code, r.status);
+    family.invitacion = r.data;
+    render();
+    toast('Enlace listo para compartir.');
+  }
+
+  $<HTMLButtonElement>('#invite-create').addEventListener('click', (e) => createInvite(e.currentTarget as HTMLButtonElement));
+  $<HTMLButtonElement>('#invite-renew').addEventListener('click', async (e) => {
+    const button = e.currentTarget as HTMLButtonElement;
+    const ok = await confirmAction('¿Crear otro enlace?', 'El enlace de ahora dejará de funcionar.', 'Crear otro', 'enlace');
+    if (ok) createInvite(button);
+  });
+  $<HTMLButtonElement>('#invite-revoke').addEventListener('click', async () => {
+    const ok = await confirmAction('¿Anular el enlace?', 'Nadie más podrá unirse con él. Puedes crear otro cuando quieras.', 'Anular enlace', 'enlace');
+    if (!ok) return;
+    const r = await api('DELETE', `${base}/invitacion`);
+    if (!r.ok) return fail(r.code, r.status);
+    family.invitacion = null;
+    render();
+    toast('Enlace anulado.');
+  });
+  $<HTMLButtonElement>('#invite-copy').addEventListener('click', async () => {
+    const url = $<HTMLInputElement>('#invite-url').value;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Enlace copiado.');
+    } catch {
+      showAlert(alert, 'No hemos podido copiarlo. Prueba a compartirlo con el botón de arriba.');
+    }
+  });
+  $<HTMLButtonElement>('#invite-share').addEventListener('click', () => {
+    if (!family.invitacion) return;
+    navigator
+      .share({ title: `Únete a ${family.nombre}`, text: 'Te invito a nuestra familia en Familista.', url: family.invitacion.url })
+      .catch(() => {});
+  });
+
+  // --- Invite by email ----------------------------------------------------------
+
+  const email = $<HTMLInputElement>('#email');
+  email.addEventListener('input', () => {
+    email.removeAttribute('aria-invalid');
+    $('#email-error').hidden = true;
+  });
+  $<HTMLFormElement>('#email-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAlert(alert, '');
+    const to = email.value.trim();
+    if (!to || !email.validity.valid) {
+      email.setAttribute('aria-invalid', 'true');
+      $('#email-error').hidden = false;
+      email.focus();
+      return;
+    }
+    const button = $<HTMLButtonElement>('#email-submit');
+    const restore = busy(button, 'Enviando…');
+    const res = await fetch(`${base}/invitacion/correo`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: to }),
+    }).catch(() => null);
+    restore();
+    if (!res) return showAlert(alert, message('offline'));
+    if (res.ok) {
+      email.value = '';
+      toast(`Invitación enviada a ${to}.`);
+      if (!family.invitacion && family.rol === 'admin') load();
+      return;
+    }
+    const data = await res.json().catch(() => null);
+    const code = data && typeof data.error === 'string' ? data.error : 'internal';
+    if (code === 'invalid_email') {
+      email.setAttribute('aria-invalid', 'true');
+      $('#email-error').hidden = false;
+      return email.focus();
+    }
+    const copy: Record<string, string> = {
+      rate_limited: 'Has enviado muchas invitaciones seguidas. Espera un rato y vuelve a intentarlo.',
+      mail_failed: 'No hemos podido enviar el correo. Inténtalo de nuevo en un momento.',
+      mail_unavailable: 'Ahora mismo no podemos enviar correos. Comparte el enlace tú.',
+    };
+    const wait = res.headers.get('Retry-After');
+    if (copy[code]) showAlert(alert, code === 'rate_limited' && wait ? `${copy[code]} (${wait} s)` : copy[code]);
+    else fail(code, res.status);
+  });
+
+  load();
+</script>
