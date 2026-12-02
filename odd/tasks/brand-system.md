@@ -33,7 +33,7 @@ Out of scope: email sending provider, app scaffolding beyond what emails need, c
 - [x] T9 Emails (react-email): shared layout and components; templates: welcome, family invite, member joined (admins), reservation confirmation (reserver), reserved wish removed (reserver), occasion reminder, suggestion received, suggestion shipped; Spanish copy, preview text, plain-text part, dark-mode safe. Clerk auth email templates (verification code, magic link) styled to match. RED first: render tests, and a test that no email addressed to a list holder contains reservation data.
 - [x] T10 Social and marketing: OG images (default, invite, list), README banner, launch formats (1080×1080, 1080×1920, 1600×900), landing hero layout.
 - [ ] T11 Brand manual: one HTML + PDF manual compiling T2–T10, with approval rules and misuse.
-- [ ] T12 Review pass: render everything, open in Preview, fix, commit per task.
+- [x] T12 Review pass: render everything, open in Preview, fix, commit per task.
 
 ## Risks
 

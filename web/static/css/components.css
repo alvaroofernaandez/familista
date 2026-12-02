@@ -422,7 +422,8 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 
 .sidebar { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-3); background: var(--surface); border-inline-end: var(--border-width-base) solid var(--border); color: var(--ink); }
 .sidebar__brand { padding: var(--space-2) var(--space-3) var(--space-4); }
-.sidebar__brand img { height: 36px; width: auto; display: block; }
+.sidebar__brand img { height: 36px; width: auto; }
+.sidebar__brand .ill-light, .sidebar__brand .ill-dark { margin: 0; }
 .sidebar__item { justify-content: flex-start; gap: var(--space-3); min-height: var(--tap); padding: var(--space-2) var(--space-3); }
 .sidebar__item[aria-current="page"] { box-shadow: inset 4px 0 0 var(--accent); }
 .sidebar__spacer { flex: 1 1 auto; }

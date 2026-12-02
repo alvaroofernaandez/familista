@@ -4,7 +4,7 @@
 //
 //	go run ./brand/tools/cmd/readme            # from the repository root
 //
-// Text is set in Gluten (brand/fonts). rsvg-convert is pointed at a private
+// Text is outlined from Gluten (brand/fonts) with harfbuzz, so the SVGs need no font. rsvg-convert is pointed at a private
 // fontconfig file that only knows the repo fonts, with Pango forced onto its
 // fontconfig backend, so a missing font can never fall back silently to a system
 // face. PNGs are optimised with oxipng when it is installed. Drawing helpers live

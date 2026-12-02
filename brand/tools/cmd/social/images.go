@@ -194,13 +194,15 @@ func ogCarta(name string, template bool) *scene.Canvas {
 	return c
 }
 
-// nameText sets the personalised name. In a template it carries id="nombre" so a
-// server can swap the text before rasterising.
+// nameText sets the personalised name. In a template it stays live text with
+// id="nombre" so a server can swap it before rasterising (the rasteriser needs
+// Gluten); everywhere else it is outlined like the rest of the text.
 func nameText(c *scene.Canvas, x, y, size float64, anchor, fill, name string, template bool) {
-	id := ""
-	if template {
-		id = ` id="nombre"`
+	if !template {
+		c.Text(x, y, size, 700, anchor, fill, name)
+		return
 	}
+	id := ` id="nombre"`
 	c.Add(`<text%s x="%s" y="%s" font-family="Gluten" font-size="%s" font-weight="700" text-anchor="%s" fill="%s">%s</text>`,
 		id, scene.N(x), scene.N(y), scene.N(size), anchor, fill, scene.Esc(name))
 }

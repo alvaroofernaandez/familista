@@ -1,5 +1,6 @@
 # go build output
 /readme
+/build
 /familista
 *.test
 

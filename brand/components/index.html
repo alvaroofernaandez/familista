@@ -1190,7 +1190,8 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 
 .sidebar { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-3); background: var(--surface); border-inline-end: var(--border-width-base) solid var(--border); color: var(--ink); }
 .sidebar__brand { padding: var(--space-2) var(--space-3) var(--space-4); }
-.sidebar__brand img { height: 36px; width: auto; display: block; }
+.sidebar__brand img { height: 36px; width: auto; }
+.sidebar__brand .ill-light, .sidebar__brand .ill-dark { margin: 0; }
 .sidebar__item { justify-content: flex-start; gap: var(--space-3); min-height: var(--tap); padding: var(--space-2) var(--space-3); }
 .sidebar__item[aria-current="page"] { box-shadow: inset 4px 0 0 var(--accent); }
 .sidebar__spacer { flex: 1 1 auto; }
@@ -1321,6 +1322,7 @@ body { overflow-x: clip; }
 .frame { position: relative; width: 100%; min-height: 780px; display: flex; flex-direction: column; overflow: hidden; border: var(--border-width-thick) solid var(--ink); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); }
 .frame__body { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); padding: var(--space-4); padding-top: var(--top, var(--space-4)); }
 .frame .toast-region { inset-block-end: var(--space-20); }
+.frame:has(.toast-region--abs) .frame__body { padding-block-end: calc(var(--space-20) + var(--tap) + var(--space-8)); }
 .pair { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 .desk { display: flex; border: var(--border-width-base) solid var(--border-strong); border-radius: var(--radius-lg); overflow: hidden; min-height: 26rem; background: var(--bg); }
 .desk .sidebar { width: 15rem; flex: none; }
@@ -1506,7 +1508,7 @@ body { overflow-x: clip; }
     <nav class="tabbar" aria-label="Principal (móvil)" style="border:var(--border-width-base) solid var(--border);border-radius:var(--radius-lg)">
       <a class="tabbar__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg>Familia</a>
       <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg>Mi carta</a>
-      <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Ideas<span class="badge badge--accent badge--count">2</span></a>
+      <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Sugerencias<span class="badge badge--accent badge--count">2</span></a>
       <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
     </nav>
   </div>
@@ -1599,7 +1601,7 @@ body { overflow-x: clip; }
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg>Familia</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg>Mi carta</a>
-        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Ideas</a>
+        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Sugerencias</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
       </nav>
     </div></div>
@@ -1621,7 +1623,7 @@ body { overflow-x: clip; }
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg>Familia</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg>Mi carta</a>
-        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Ideas</a>
+        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Sugerencias</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
       </nav>
     </div></div>
@@ -1639,7 +1641,7 @@ body { overflow-x: clip; }
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg>Familia</a>
         <a class="tabbar__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg>Mi carta</a>
-        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Ideas</a>
+        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Sugerencias</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
       </nav>
     </div></div>
@@ -1658,7 +1660,7 @@ body { overflow-x: clip; }
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg>Familia</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg>Mi carta</a>
-        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Ideas</a>
+        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Sugerencias</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
       </nav>
     </div></div>
@@ -1755,7 +1757,7 @@ body { overflow-x: clip; }
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg>Familia</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg>Mi carta</a>
-        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Ideas</a>
+        <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Sugerencias</a>
         <a class="tabbar__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
       </nav>
     </div></div>
@@ -1781,7 +1783,7 @@ body { overflow-x: clip; }
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg>Familia</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg>Mi carta</a>
-        <a class="tabbar__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Ideas</a>
+        <a class="tabbar__item" href="#" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sugerencia"/></svg>Sugerencias</a>
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
       </nav>
     </div></div>

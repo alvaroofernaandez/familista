@@ -5,7 +5,7 @@
 //
 //	go run ./brand/tools/cmd/social            # from the repository root
 //
-// Text is set in Gluten through the private fontconfig of brand/tools/scene, so the
+// Text is outlined from Gluten (harfbuzz), except the live name of the *-plantilla files; the
 // PNGs never depend on installed fonts. PNGs are optimised with oxipng when present.
 package main
 

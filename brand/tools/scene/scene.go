@@ -31,7 +31,6 @@ const (
 	Shadow    = "#2D4E9C"
 	Gray      = "#C9CED9"
 	White     = "#FFFFFF"
-	fontStack = "Gluten"
 )
 
 // Root is the repository Root, where brand/ assets are loaded from.
@@ -164,11 +163,6 @@ func (c *Canvas) Icon(name string, cx, cy, size float64, color string) {
 // Esc escapes text for SVG.
 func Esc(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
-}
-
-func (c *Canvas) Text(x, y, size float64, weight int, anchor, fill, s string) {
-	c.Add(`<text x="%s" y="%s" font-family="%s" font-size="%s" font-weight="%d" text-anchor="%s" fill="%s">%s</text>`,
-		N(x), N(y), fontStack, N(size), weight, anchor, fill, Esc(s))
 }
 
 func (c *Canvas) Path(d, fill, stroke string, sw float64, attrs string) {
