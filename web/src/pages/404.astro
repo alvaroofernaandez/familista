@@ -7,16 +7,15 @@ import Public from '../layouts/Public.astro';
   description="Esta página no existe o ha cambiado de sitio."
   path="/404"
   noindex
+  wallpaper="vacio"
 >
-  <div class="notfound">
-    <div class="card">
-      <div class="empty">
-        <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
-        <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
-        <h1 class="empty__title">No encontramos esta página</h1>
-        <p class="empty__text">Puede que el enlace esté mal escrito o que ya no exista.</p>
-        <a class="btn" href="/">Volver al inicio</a>
-      </div>
+  <div class="card">
+    <div class="empty">
+      <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
+      <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
+      <h1 class="empty__title">No encontramos esta página</h1>
+      <p class="empty__text">Quizá el enlace esté incompleto.</p>
+      <a class="btn btn--secondary" href="/">Ir al inicio</a>
     </div>
   </div>
 </Public>

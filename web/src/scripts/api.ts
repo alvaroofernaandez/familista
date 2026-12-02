@@ -1,4 +1,5 @@
 // Small client for the JSON API, shared by the sign-in pages.
+import { showToast } from './toast';
 
 /** Where the browser goes once signed in (cuentas.AfterSignInPath). */
 export const AFTER_SIGN_IN = '/inicio';
@@ -45,12 +46,12 @@ export function message(code: string): string {
   return messages[code] ?? 'Algo no ha ido bien. Inténtalo de nuevo en un momento.';
 }
 
-/** Shows text in an alert element (hidden when text is empty). */
-export function showAlert(el: HTMLElement | null, text: string): void {
-  if (!el) return;
-  const slot = el.querySelector<HTMLElement>('.toast__text');
-  if (slot) slot.textContent = text;
-  el.hidden = text === '';
+/** Shows text as an error toast in an inline region (see Alert.astro); empty text clears it. */
+export function showAlert(region: HTMLElement | null, text: string): void {
+  if (!region) return;
+  region.replaceChildren();
+  region.hidden = text === '';
+  if (text) showToast(text, { kind: 'error', region });
 }
 
 /** Marks a button busy with a temporary label; returns a function that restores it. */

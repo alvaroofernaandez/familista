@@ -1,14 +1,14 @@
 ---
-// Settings pages: the signed-in shell (sidebar on wide screens) with a narrow
-// content column. Kept as a thin wrapper so the settings pages need no change.
+// Settings pages: the signed-in shell with the ajustes wallpaper and the "Ajustes" topbar.
 import App from './App.astro';
 
 interface Props {
   title: string;
+  heading?: string;
 }
-const { title } = Astro.props;
+const { title, heading = 'Ajustes' } = Astro.props;
 ---
 
-<App title={title} current="ajustes" narrow mobile="logo">
+<App title={title} current="ajustes" heading={heading} wallpaper="ajustes">
   <slot />
 </App>

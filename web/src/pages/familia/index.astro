@@ -37,12 +37,6 @@ import Confirm from '../../components/Confirm.astro';
     </form>
 
     <Alert id="error" />
-    <div class="toast-region toast-region--inline">
-      <div class="toast toast--success" role="status" id="done" hidden>
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-exito"></use></svg>
-        <span class="toast__text"></span>
-      </div>
-    </div>
 
     <section class="card stack" id="invite" hidden aria-labelledby="invite-title">
       <h2 class="card__title" id="invite-title">Invita a tu familia</h2>
@@ -115,6 +109,7 @@ import Confirm from '../../components/Confirm.astro';
 
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
+  import { showToast } from '../../scripts/toast';
   import {
     avatar,
     badge,
@@ -133,20 +128,16 @@ import Confirm from '../../components/Confirm.astro';
   const base = `/api/familias/${id}`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
-  const done = $('#done');
   let family: Detalle;
 
   function notify(text: string) {
     showAlert(alert, '');
-    done.querySelector<HTMLElement>('.toast__text')!.textContent = text;
-    done.hidden = false;
-    setTimeout(() => (done.hidden = true), 4000);
+    showToast(text, { kind: 'success' });
   }
 
   function fail(code: string, status: number) {
     if (status === 401) return location.replace('/entrar');
     if (status === 404) return showMissing();
-    done.hidden = true;
     showAlert(alert, message(code));
   }
 

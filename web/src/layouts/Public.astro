@@ -1,6 +1,7 @@
 ---
-// Shared shell for the public pages (landing, privacy, terms, 404).
-// Self-contained on purpose: it does not touch Base.astro, which the auth pages use.
+// Shared shell for the public pages (landing, privacy, terms, 404): the brand topbar, a wallpaper and
+// opaque cards in the safe zone. Own head (SEO tags), so it does not use Base.astro.
+import { wallpaperStyle, type Wallpaper } from '../lib/wallpapers';
 interface Props {
   title: string;
   description?: string;
@@ -10,6 +11,7 @@ interface Props {
   current?: '/privacidad' | '/terminos';
   /** Keeps the page out of search indexes (404). */
   noindex?: boolean;
+  wallpaper?: Wallpaper;
 }
 const {
   title,
@@ -17,6 +19,7 @@ const {
   path = '/',
   current,
   noindex = false,
+  wallpaper = 'acceso',
 } = Astro.props;
 const site = 'https://familista.alvarofernandez.dev';
 const url = site + path;
@@ -50,33 +53,37 @@ const links = [
     <meta name="theme-color" content="#2D4E9C" />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/components.css" />
-    <link rel="stylesheet" href="/css/public.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
   </head>
-  <body class="public">
+  <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
-    <header class="topbar public__header">
-      <a class="topbar__brand" href="/" aria-label="Familista, inicio">
-        <img class="ill-light" src="/img/horizontal.svg" alt="" width="138" height="32" />
-        <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="" width="138" height="32" />
-      </a>
-      <span class="topbar__title"></span>
-      <a class="btn btn--secondary" href="/entrar">Entrar</a>
-    </header>
-    <main id="contenido" tabindex="-1">
-      <slot />
-    </main>
-    <footer class="public__footer">
-      <p class="text-muted">Familista es un proyecto personal. Sin anuncios y sin rastreo.</p>
-      <nav aria-label="Información legal">
-        <ul class="public__links">
-          {links.map((l) => (
-            <li>
-              <a href={l.href} aria-current={current === l.href ? 'page' : undefined}>{l.label}</a>
-            </li>
-          ))}
-          <li><a href="mailto:hola@alvarofernandez.dev">Contacto</a></li>
-        </ul>
-      </nav>
-    </footer>
+    <div class="wp-page wallpaper" style={wallpaperStyle(wallpaper, 'var(--space-6)')}>
+      <header class="topbar">
+        <a class="topbar__brand" href="/" aria-label="Familista, inicio">
+          <img class="ill-light" src="/img/horizontal.svg" alt="" width="138" height="32" />
+          <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="" width="138" height="32" />
+        </a>
+        <span class="topbar__title"></span>
+        <a class="btn btn--secondary" href="/entrar">Entrar</a>
+      </header>
+      <main class="wp-body wp-body--wide" id="contenido" tabindex="-1">
+        <slot />
+      </main>
+      <footer class="wp-body wp-body--wide" style="flex:none;padding-top:0">
+        <div class="card card--flat">
+          <p class="text-small text-muted" style="text-align:center">Familista es un proyecto personal. Sin anuncios y sin rastreo.</p>
+          <nav aria-label="Información legal">
+            <ul class="row row--wrap text-small" style="justify-content:center;list-style:none;margin:0;padding:0">
+              {links.map((l) => (
+                <li>
+                  <a href={l.href} aria-current={current === l.href ? 'page' : undefined}>{l.label}</a>
+                </li>
+              ))}
+              <li><a href="mailto:hola@alvarofernandez.dev">Contacto</a></li>
+            </ul>
+          </nav>
+        </div>
+      </footer>
+    </div>
   </body>
 </html>

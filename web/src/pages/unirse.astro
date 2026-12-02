@@ -6,23 +6,29 @@ import Auth from '../layouts/Auth.astro';
 import Alert from '../components/Alert.astro';
 ---
 
-<Auth title="Únete a una familia · Familista" description="Te han invitado a una familia en Familista.">
+<Auth
+  title="Únete a una familia · Familista"
+  description="Te han invitado a una familia en Familista."
+  wallpaper="invitacion"
+  logo={false}
+  cardStyle="align-items:center;text-align:center"
+>
   <p class="text-muted" id="loading">Abriendo la invitación…</p>
 
-  <div class="stack" id="invite" hidden>
+  <div class="stack" id="invite" hidden style="align-items:center;width:100%">
+    <span class="avatar avatar--lg" id="inviter" aria-hidden="true"></span>
     <h1 class="title-screen" id="title"></h1>
-    <p class="text-muted">Escribe tu carta y mira las de los demás. Lo que reservéis queda en secreto.</p>
-    <p class="text-small text-muted" id="count"></p>
+    <p class="text-muted">Escribe tu carta y mira las de los demás.</p>
+    <span class="text-small text-muted" id="count"></span>
     <Alert id="error" />
-    <form class="stack" id="join" hidden novalidate>
-      <div class="field">
+    <form class="stack" id="join" hidden novalidate style="width:100%">
+      <div class="field" style="width:100%;text-align:start">
         <label class="field__label" for="nombre">¿Cómo te llama tu familia?</label>
         <input class="input" id="nombre" maxlength="60" autocomplete="given-name" placeholder="Tu nombre" />
       </div>
       <button class="btn btn--block" type="submit" id="submit">Unirme a la familia</button>
     </form>
-    <div class="stack" id="signin" hidden>
-      <p>Para unirte, entra en Familista con tu correo. Es un momento y no hace falta contraseña.</p>
+    <div class="stack" id="signin" hidden style="width:100%">
       <button class="btn btn--block" type="button" id="signin-go">Entrar para unirme</button>
     </div>
     <a class="btn btn--ghost btn--block" href="/inicio">Ahora no</a>
@@ -31,15 +37,15 @@ import Alert from '../components/Alert.astro';
   <div class="empty" id="expired" hidden>
     <img class="empty__art ill-light" src="/img/invitacion-caducada.svg" alt="" width="320" height="240" />
     <img class="empty__art ill-dark" src="/img/invitacion-caducada-dark.svg" alt="" width="320" height="240" />
-    <h1 class="empty__title">Esta invitación ya no vale</h1>
-    <p class="empty__text">Las invitaciones duran 14 días y se pueden anular. Pide un enlace nuevo a tu familia.</p>
+    <h1 class="empty__title">La invitación ha caducado</h1>
+    <p class="empty__text">Pide una nueva a la familia.</p>
     <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
   </div>
 </Auth>
 
 <script>
   import { api, busy, showAlert } from '../scripts/api';
-  import { message, people, PENDING_INVITE_KEY } from '../scripts/familias';
+  import { message, PENDING_INVITE_KEY } from '../scripts/familias';
 
   type Preview = { familia: string; invitadoPor: string; miembros: number };
   type Me = { email: string; name: string };
@@ -67,8 +73,14 @@ import Alert from '../components/Alert.astro';
     const p = preview.data;
     $('#loading').hidden = true;
     $('#invite').hidden = false;
-    $('#title').textContent = p.invitadoPor ? `${p.invitadoPor} te ha invitado a ${p.familia}` : `Te han invitado a ${p.familia}`;
-    $('#count').textContent = `Ya sois ${people(p.miembros)}.`;
+    // "Familia Ruiz" reads "la familia Ruiz" in the sentence.
+    const name = p.familia.replace(/^familia\s+/i, '');
+    const family = name === p.familia ? `a ${p.familia}` : `a la familia ${name}`;
+    $('#title').textContent = p.invitadoPor ? `${p.invitadoPor} te ha invitado ${family}` : `Te han invitado ${family}`;
+    const inviter = $('#inviter');
+    inviter.textContent = Array.from((p.invitadoPor || p.familia).trim())[0]?.toLocaleUpperCase('es') ?? '?';
+    inviter.dataset.tone = String((p.familia.length % 4) + 1);
+    $('#count').textContent = `Ya somos ${p.miembros}`;
     if (me.ok) {
       $('#join').hidden = false;
       if (me.data.name) $<HTMLInputElement>('#nombre').value = me.data.name;

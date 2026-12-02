@@ -4,9 +4,9 @@ import Alert from '../../components/Alert.astro';
 import Icon from '../../components/Icon.astro';
 ---
 
-<Auth title="Entrar · Familista">
-  <h1 class="title-screen">Entra en Familista</h1>
-  <p class="text-muted">Te mandamos un enlace a tu correo para entrar, sin contraseña.</p>
+<Auth title="Entrar · Familista" wallpaper="acceso">
+  <h1 class="title-screen">Crea tu cuenta</h1>
+  <p class="text-muted">Escribe tu carta y compártela con tu familia.</p>
   <Alert id="error" />
   <form id="form" class="stack" novalidate>
     <div class="field">
@@ -20,14 +20,16 @@ import Icon from '../../components/Icon.astro';
         inputmode="email"
         placeholder="tu@correo.es"
         required
-        aria-describedby="email-error"
+        aria-describedby="email-hint email-error"
       />
+      <span class="field__hint" id="email-hint">Te mandamos un enlace para entrar, sin contraseña.</span>
       <span class="field__error" id="email-error" hidden><Icon name="peligro" /> Escribe tu correo para continuar.</span>
     </div>
     <div id="turnstile"></div>
-    <button class="btn btn--block" type="submit" id="submit">Enviar enlace</button>
+    <button class="btn btn--block" type="submit" id="submit">Crear cuenta</button>
   </form>
   <a class="btn btn--secondary btn--block" id="google" href="/api/auth/google/start" hidden>Seguir con Google</a>
+  <p class="text-small text-muted" style="text-align:center">¿Ya tienes cuenta? Escribe el mismo correo y entras.</p>
 </Auth>
 
 <script>

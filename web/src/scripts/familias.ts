@@ -101,12 +101,16 @@ export function day(iso: string): string {
   return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 }
 
-/** Asks for confirmation with the page's <dialog id="confirm">; resolves true on accept. */
-export function confirmAction(title: string, body: string, accept: string): Promise<boolean> {
+/**
+ * Asks for confirmation with the page's <dialog id="confirm">; resolves true on accept.
+ * `title` is a question ("¿Quitar este deseo?"), `accept` the exact verb ("Quitar deseo"),
+ * `iconName` a sprite icon shown in the title and on the accept button.
+ */
+export function confirmAction(title: string, body: string, accept: string, iconName = 'borrar'): Promise<boolean> {
   const dialog = document.querySelector<HTMLDialogElement>('#confirm')!;
-  dialog.querySelector<HTMLElement>('.dialog__title')!.textContent = title;
+  dialog.querySelector<HTMLElement>('.dialog__title')!.replaceChildren(icon(iconName), ` ${title}`);
   dialog.querySelector<HTMLElement>('.dialog__body')!.textContent = body;
-  dialog.querySelector<HTMLButtonElement>('[value="ok"]')!.textContent = accept;
+  dialog.querySelector<HTMLButtonElement>('[value="ok"]')!.replaceChildren(icon(iconName), ` ${accept}`);
   dialog.returnValue = '';
   dialog.showModal();
   return new Promise((resolve) => {

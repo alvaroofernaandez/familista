@@ -1,253 +1,112 @@
 ---
-// Shell of the signed-in pages.
-// Below 64rem: the top bar with the logo (home) and settings, then one centred
-// column (the mobile layout, unchanged). From 64rem up: the brand sidebar
-// (components.css .sidebar) with Inicio, the person's families, Ajustes and
-// sign out, and a wide main area. Icons come from the brand sprite, unchanged.
+// Shell of the signed-in screens, exactly the reference navigation
+// (brand/components/index.src.html): .app-shell with the bottom .tabbar on phones
+// and the .sidebar from 48rem, a per-screen .topbar, and the screen's wallpaper.
 //
-// Hooks for feature pages:
-//   - slot "nav": extra <a class="sidebar__item"> entries, shown after Inicio.
-//   - slot "aside" (optional): a column to the right of the content on wide screens.
-//   - `current`: which nav entry is active ('inicio' | 'ajustes'); by default it
-//     comes from the path. Family entries are marked from ?id= by the shell script.
-//   - class "app-cols" on any list or container lays its children out in columns.
+// API for pages:
+//   props  title        <title> of the page.
+//          heading      topbar title (also id="topbar-title", so a page can set it later). No topbar without it.
+//          close        href of a "Cerrar" icon button before the title (the reference's close screens).
+//          current      active nav entry: 'familia' | 'carta' | 'sugerencias' | 'ajustes' (default from the path).
+//          wallpaper    'acceso' | 'inicio' | 'carta' | 'invitacion' | 'ajustes' | 'vacio' (default 'inicio').
+//          top          overrides the safe-zone offset of that wallpaper (any CSS length).
+//   slots  default      the screen content, inside <main class="app-content"> (a flex column with --stack-gap).
+//          "action"     topbar right side, e.g. <a class="btn btn--secondary">Invitar</a> or an avatar-stack.
+//   toasts #toasts is the shared region; use showToast() from scripts/toast.ts.
+//   [data-signout]  any element with it signs out (POST /api/auth/signout, then /).
 import Base from './Base.astro';
+import { wallpaperStyle, type Wallpaper } from '../lib/wallpapers';
 
 interface Props {
   title: string;
   description?: string;
-  current?: 'inicio' | 'ajustes';
-  /** Keep the content column narrow (settings, forms) even on wide screens. */
-  narrow?: boolean;
-  /** Below 64rem: 'topbar' (default) or 'logo', a plain logo row as the settings pages had. */
-  mobile?: 'topbar' | 'logo';
+  heading?: string;
+  close?: string;
+  current?: 'familia' | 'carta' | 'sugerencias' | 'ajustes';
+  wallpaper?: Wallpaper;
+  top?: string;
 }
-const { title, description, narrow = false, mobile = 'topbar' } = Astro.props;
+const { title, description, heading, close, wallpaper = 'inicio', top } = Astro.props;
 const path = Astro.url.pathname.replace(/\/+$/, '');
 const current =
   Astro.props.current ??
-  (path.startsWith('/ajustes') ? 'ajustes' : path === '/inicio' || path === '/familia/nueva' ? 'inicio' : undefined);
+  (path.startsWith('/ajustes') ? 'ajustes' : path.startsWith('/sugerencias') ? 'sugerencias' : path === '/carta' ? 'carta' : 'familia');
 const icon = (name: string) => `/icons/sprite.svg#i-${name}`;
-const hasAside = Astro.slots.has('aside');
+const items = [
+  { key: 'familia', label: 'Familia', icon: 'familia', href: '/inicio' },
+  { key: 'carta', label: 'Mi carta', icon: 'carta', href: '/inicio' },
+  { key: 'sugerencias', label: 'Sugerencias', icon: 'sugerencia', href: '/sugerencias' },
+  { key: 'ajustes', label: 'Ajustes', icon: 'ajustes', href: '/ajustes' },
+] as const;
+const hasTopbar = Boolean(heading || close || Astro.slots.has('action'));
 ---
 
 <Base title={title} description={description}>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
-  <div class="shell">
-    <nav class="sidebar shell__nav" aria-label="Principal">
-      <a class="sidebar__brand" href="/inicio" aria-label="Familista, tus familias">
-        <img class="ill-light" src="/img/horizontal.svg" alt="" width="138" height="32" />
-        <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="" width="138" height="32" />
-      </a>
-      <a class="sidebar__item" href="/inicio" aria-current={current === 'inicio' ? 'page' : undefined}>
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href={icon('familia')}></use></svg>
-        <span>Inicio</span>
-      </a>
-      <slot name="nav" />
-      <p class="shell__label" id="shell-families-label" hidden>Tus familias</p>
-      <ul class="shell__families" id="shell-families" aria-labelledby="shell-families-label" hidden></ul>
-      <span class="sidebar__spacer"></span>
-      <a class="sidebar__item" href="/ajustes" aria-current={current === 'ajustes' ? 'page' : undefined}>
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href={icon('ajustes')}></use></svg>
-        <span>Ajustes</span>
-      </a>
-      <button class="sidebar__item shell__signout" type="button" id="shell-signout">
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href={icon('salir')}></use></svg>
-        <span>Cerrar sesión</span>
-      </button>
-    </nav>
-    <div class="shell__body">
-      {mobile === 'topbar' && (
-      <header class="topbar shell__topbar">
-        <a class="topbar__brand" href="/inicio" aria-label="Familista, tus familias">
-          <img class="ill-light" src="/img/horizontal.svg" alt="" width="138" height="32" />
-          <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="" width="138" height="32" />
-        </a>
-        <span class="topbar__title"></span>
-        <a class="btn btn--ghost btn--icon" href="/ajustes" aria-label="Ajustes">
-          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-ajustes"></use></svg>
-        </a>
-      </header>
-      )}
-      <div class:list={['shell__content', hasAside && 'shell__content--aside']}>
-        <main id="contenido" tabindex="-1" class:list={['app-page', 'stack', narrow && 'app-page--narrow', mobile === 'logo' && 'app-page--logo']}>
-          {mobile === 'logo' && (
-            <div class="row shell__logo">
-              <img class="ill-light" src="/img/horizontal.svg" alt="Familista" height="36" />
-              <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="Familista" height="36" />
-            </div>
-          )}
-          <slot />
-        </main>
-        {hasAside && <aside class="shell__aside stack"><slot name="aside" /></aside>}
+  <div class="app-shell wallpaper" style={wallpaperStyle(wallpaper, top)}>
+    <nav class="sidebar" aria-label="Principal (escritorio)">
+      <div class="sidebar__brand">
+        <img class="ill-light" src="/img/horizontal.svg" alt="Familista" width="138" height="36" />
+        <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="Familista" width="138" height="36" />
       </div>
+      {items.map((i) => (
+        <a class="sidebar__item" href={i.href} data-nav={i.key} aria-current={current === i.key ? 'page' : undefined}>
+          <svg class="icon" aria-hidden="true"><use href={icon(i.icon)}></use></svg><span>{i.label}</span>
+        </a>
+      ))}
+      <span class="sidebar__spacer"></span>
+      <a class="sidebar__item" href="/" data-signout>
+        <svg class="icon" aria-hidden="true"><use href={icon('salir')}></use></svg><span>Salir</span>
+      </a>
+    </nav>
+    <div class="app-main">
+      {hasTopbar && (
+        <header class="topbar">
+          {close && (
+            <a class="btn btn--ghost btn--icon" href={close} aria-label="Cerrar">
+              <svg class="icon" aria-hidden="true"><use href={icon('cerrar')}></use></svg>
+            </a>
+          )}
+          <span class="topbar__title" id="topbar-title">{heading}</span>
+          <slot name="action" />
+        </header>
+      )}
+      <main class="app-content" id="contenido" tabindex="-1">
+        <slot />
+      </main>
     </div>
+    <div class="toast-region" id="toasts" aria-live="polite"></div>
+    <nav class="tabbar" aria-label="Principal">
+      {items.map((i) => (
+        <a class="tabbar__item" href={i.href} data-nav={i.key} aria-current={current === i.key ? 'page' : undefined}>
+          <svg class="icon" aria-hidden="true"><use href={icon(i.icon)}></use></svg>{i.label}
+        </a>
+      ))}
+    </nav>
   </div>
 </Base>
 
 <script>
   import { api } from '../scripts/api';
-  import { avatar, el, type Familia } from '../scripts/familias';
 
-  const wide = window.matchMedia('(min-width: 64rem)');
-  const list = document.querySelector<HTMLUListElement>('#shell-families')!;
-  const label = document.querySelector<HTMLElement>('#shell-families-label')!;
-  let loaded = false;
+  // Familia -> the person's family (/inicio picks when there are none or several);
+  // Mi carta -> their own letter.
+  const setHref = (key: string, href: string) =>
+    document.querySelectorAll<HTMLAnchorElement>(`[data-nav="${key}"]`).forEach((a) => (a.href = href));
 
-  // The sidebar is hidden on small screens: do not spend a request there.
-  async function loadFamilies() {
-    if (loaded || !wide.matches) return;
-    loaded = true;
-    const r = await api<{ familias: Familia[] }>('GET', '/api/familias');
-    if (!r.ok || r.data.familias.length === 0) return;
-    const here = location.pathname.replace(/\/+$/, '') === '/familia' ? new URLSearchParams(location.search).get('id') : null;
-    for (const f of r.data.familias) {
-      const link = el('a', 'sidebar__item shell__family');
-      link.href = `/familia?id=${f.id}`;
-      link.append(avatar(f.nombre, f.id, false, 'sm'), el('span', 'shell__family-name', f.nombre));
-      if (here === String(f.id)) link.setAttribute('aria-current', 'page');
-      const item = el('li');
-      item.append(link);
-      list.append(item);
-    }
-    list.hidden = false;
-    label.hidden = false;
-  }
-  loadFamilies();
-  wide.addEventListener('change', loadFamilies);
+  api<{ familias: { id: number }[] }>('GET', '/api/familias').then((r) => {
+    if (r.ok && r.data.familias.length === 1) setHref('familia', `/familia?id=${r.data.familias[0].id}`);
+  });
+  api<{ perfiles: { id: number; propio: boolean }[] }>('GET', '/api/perfiles').then((r) => {
+    const own = r.ok ? r.data.perfiles.find((p) => p.propio) : undefined;
+    if (own) setHref('carta', `/carta?perfil=${own.id}`);
+  });
 
-  const signout = document.querySelector<HTMLButtonElement>('#shell-signout')!;
-  signout.addEventListener('click', async () => {
-    signout.disabled = true;
+  document.addEventListener('click', async (e) => {
+    const target = (e.target as Element).closest<HTMLElement>('[data-signout]');
+    if (!target) return;
+    e.preventDefault();
     const r = await api('POST', '/api/auth/signout');
-    if (r.ok || r.status === 401) return location.replace('/entrar');
-    signout.disabled = false;
+    if (r.ok || r.status === 401) location.replace('/');
   });
 </script>
-
-<style is:global>
-  .skip-link {
-    position: absolute;
-    inset-inline-start: var(--space-2);
-    inset-block-start: var(--space-2);
-    z-index: calc(var(--z-nav) + 1);
-    transform: translateY(-200%);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    color: var(--ink);
-    border: var(--border-width-base) solid var(--border);
-  }
-  .skip-link:focus {
-    transform: none;
-  }
-
-  .shell__nav {
-    display: none;
-  }
-  .app-page {
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: var(--space-6) var(--space-4) var(--space-8);
-  }
-  .app-page--logo {
-    padding-block: var(--space-8);
-  }
-  .shell__logo img {
-    height: 36px;
-    width: auto;
-  }
-  .app-page:focus {
-    outline: none;
-  }
-
-  /* Columns for cards and lists from 48rem: as many as fit, never narrower than 18rem. */
-  @media (min-width: 48rem) {
-    .app-cols.app-cols {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-      gap: var(--space-3);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-  }
-
-  .shell__label {
-    margin: var(--space-4) 0 var(--space-1);
-    padding-inline: var(--space-3);
-    font-size: var(--fs-small);
-    font-weight: var(--weight-bold);
-    color: var(--ink-muted);
-  }
-  .shell__families {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .shell__family-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .shell__signout {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    font: inherit;
-    font-weight: var(--weight-semibold);
-    cursor: pointer;
-  }
-  .shell__signout:disabled {
-    opacity: 0.6;
-    cursor: progress;
-  }
-
-  @media (min-width: 64rem) {
-    .shell {
-      display: flex;
-      min-height: 100dvh;
-    }
-    .shell__nav {
-      display: flex;
-      flex: none;
-      width: 16rem;
-      position: sticky;
-      inset-block-start: 0;
-      height: 100dvh;
-      overflow-y: auto;
-    }
-    .shell__topbar,
-    .shell__logo {
-      display: none;
-    }
-    .shell__body {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    .shell__content {
-      max-width: 80rem;
-      margin-inline: auto;
-      padding: var(--space-8) var(--space-8) var(--space-12);
-    }
-    .shell__content--aside {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 20rem;
-      gap: var(--space-8);
-      align-items: start;
-    }
-    .app-page,
-    .app-page--logo {
-      max-width: none;
-      padding: 0;
-    }
-    .app-page--narrow {
-      max-width: 44rem;
-      margin: 0;
-    }
-  }
-</style>

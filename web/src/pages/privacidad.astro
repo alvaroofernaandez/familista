@@ -8,42 +8,35 @@ import Public from '../layouts/Public.astro';
   path="/privacidad"
   current="/privacidad"
 >
-  <article class="legal">
-    <h1>Política de privacidad</h1>
-    <p class="legal__updated">Última actualización: 2 de diciembre de 2026</p>
+  <article class="card">
+    <h1 class="title-screen">Política de privacidad</h1>
+    <p class="text-small text-muted">Última actualización: 2 de diciembre de 2026</p>
 
     <p>
       Familista es un proyecto personal, sin ánimo de lucro. Esta página explica con palabras sencillas qué datos tuyos
       guarda, para qué y qué derechos tienes.
     </p>
 
-    <h2>Quién es el responsable</h2>
+    <h2 class="card__title">Quién es el responsable</h2>
     <p>
       El responsable es Álvaro Fernández Amaro, persona física con domicilio en Plaza el Moreal 3, 14010 Córdoba
       (España). Puedes escribirle a <a href="mailto:hola@alvarofernandez.dev">hola@alvarofernandez.dev</a>.
     </p>
 
-    <h2>Qué datos guardamos y para qué</h2>
-    <div class="legal__table-wrap">
-      <table class="legal__table">
-        <thead>
-          <tr><th scope="col">Dato</th><th scope="col">Para qué</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Correo electrónico</td><td>Identificarte y enviarte el enlace o el código para entrar, y los avisos de tu familia.</td></tr>
-          <tr><td>Nombre</td><td>Que tu familia sepa de quién es cada carta.</td></tr>
-          <tr><td>Tus listas y deseos (textos, enlaces, notas)</td><td>Es el servicio: tu carta de deseos.</td></tr>
-          <tr><td>Reservas de regalos</td><td>Evitar que dos personas regalen lo mismo. Quien tiene la carta no ve quién ha reservado.</td></tr>
-          <tr><td>Familias y ocasiones a las que perteneces</td><td>Decidir quién puede ver cada carta.</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <h2 class="card__title">Qué datos guardamos y para qué</h2>
+    <ul class="stack stack--tight">
+      <li><strong>Correo electrónico.</strong> Identificarte y enviarte el enlace o el código para entrar, y los avisos de tu familia.</li>
+      <li><strong>Nombre.</strong> Que tu familia sepa de quién es cada carta.</li>
+      <li><strong>Tus listas y deseos (textos, enlaces, notas).</strong> Es el servicio: tu carta de deseos.</li>
+      <li><strong>Reservas de regalos.</strong> Evitar que dos personas regalen lo mismo. Quien tiene la carta no ve quién ha reservado.</li>
+      <li><strong>Familias y ocasiones a las que perteneces.</strong> Decidir quién puede ver cada carta.</li>
+    </ul>
     <p>
       La base legal es la ejecución del servicio que pides al registrarte (artículo 6.1.b del RGPD). No tomamos
       decisiones automatizadas ni hacemos perfiles sobre ti.
     </p>
 
-    <h2>Con quién se comparten</h2>
+    <h2 class="card__title">Con quién se comparten</h2>
     <ul>
       <li>
         <strong>Resend</strong> (región de la UE) envía los correos de acceso y los avisos. Recibe tu correo y el
@@ -63,14 +56,14 @@ import Public from '../layouts/Public.astro';
     </ul>
     <p>No vendemos ni cedemos tus datos a nadie más. No hay publicidad.</p>
 
-    <h2>Cookies</h2>
+    <h2 class="card__title">Cookies</h2>
     <p>
       Familista usa una única cookie, la de sesión, que mantiene abierta tu sesión después de entrar. Es necesaria
       para que el servicio funcione, por eso no hace falta pedirte consentimiento. No usamos cookies de publicidad ni
       de análisis, ni ninguna herramienta de seguimiento.
     </p>
 
-    <h2>Cuánto tiempo los guardamos</h2>
+    <h2 class="card__title">Cuánto tiempo los guardamos</h2>
     <ul>
       <li>Tus datos se conservan mientras tengas la cuenta.</li>
       <li>
@@ -80,7 +73,7 @@ import Public from '../layouts/Public.astro';
       <li>Las sesiones caducan solas si no las usas.</li>
     </ul>
 
-    <h2>Tus derechos</h2>
+    <h2 class="card__title">Tus derechos</h2>
     <p>
       Puedes pedir acceso a tus datos, corregirlos, borrarlos, limitar su uso, llevártelos o oponerte a su
       tratamiento. Escribe a <a href="mailto:hola@alvarofernandez.dev">hola@alvarofernandez.dev</a> desde el correo de
@@ -91,13 +84,13 @@ import Public from '../layouts/Public.astro';
       (<a href="https://www.aepd.es" rel="noopener">aepd.es</a>).
     </p>
 
-    <h2>Menores</h2>
+    <h2 class="card__title">Menores</h2>
     <p>
       Una persona adulta puede gestionar la carta de un menor de su familia. Esa persona es quien responde de los
       datos que añade. Si tienes menos de 14 años, necesitas el permiso de tus padres o tutores para tener una cuenta.
     </p>
 
-    <h2>Cambios en esta política</h2>
+    <h2 class="card__title">Cambios en esta política</h2>
     <p>
       Si cambia algo importante, lo avisaremos en la propia aplicación o por correo, y actualizaremos la fecha de
       arriba.

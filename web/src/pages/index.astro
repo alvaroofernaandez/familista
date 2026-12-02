@@ -25,75 +25,54 @@ const steps = [
   title="Familista · Listas de deseos en familia"
   description="Cada persona escribe su carta de deseos y la familia reserva los regalos en secreto. Quien tiene la carta nunca ve quién ha reservado qué."
 >
-  <section class="section hero" aria-labelledby="hero-title">
-    <div class="hero__inner">
-      <div class="card hero__card">
-        <h1 class="hero__title" id="hero-title">La sorpresa se queda en casa</h1>
-        <p class="hero__lead">
-          Familista son cartas de deseos en familia. Escribes la tuya, los demás reservan en secreto lo que quieren
-          regalarte y tú no ves quién ha reservado qué.
-        </p>
-        <div class="hero__actions">
-          <a class="btn" href="/entrar">Crea tu carta</a>
-          <a class="btn btn--ghost" href="#como-funciona">Cómo funciona</a>
+  <div class="card">
+    <h1 class="title-screen">La sorpresa se queda en casa</h1>
+    <p class="text-muted">
+      Familista son cartas de deseos en familia. Escribes la tuya, los demás reservan en secreto lo que quieren
+      regalarte y tú no ves quién ha reservado qué.
+    </p>
+    <a class="btn btn--block" href="/entrar">Crea tu carta</a>
+    <a class="btn btn--ghost btn--block" href="#como-funciona">Cómo funciona</a>
+  </div>
+
+  <section class="card" aria-labelledby="como-funciona">
+  <h2 class="card__title" id="como-funciona" tabindex="-1">Cómo funciona</h2>
+  <ol class="stack" style="list-style:none;margin:0;padding:0">
+    {steps.map((s) => (
+      <li>
+        <div class="card card--sunken stack--tight">
+          <h3 class="card__title row">
+            <svg class="icon" aria-hidden="true"><use href={icon(s.icon)} /></svg>
+            {s.title}
+          </h3>
+          <p>{s.text}</p>
         </div>
-      </div>
-      <div class="hero__art" aria-hidden="true">
-        <img class="ill-light" src="/img/sin-familia.svg" alt="" width="320" height="240" />
-        <img class="ill-dark" src="/img/sin-familia-dark.svg" alt="" width="320" height="240" />
-      </div>
-    </div>
+      </li>
+    ))}
+  </ol>
   </section>
 
-  <section class="section" id="como-funciona" aria-labelledby="como-title">
-    <div class="section__inner">
-      <h2 class="section__title" id="como-title">Cómo funciona</h2>
-      <ol class="steps">
-        {steps.map((s) => (
-          <li>
-            <div class="card stack stack--tight">
-              <span class="step__num" aria-hidden="true"></span>
-              <h3 class="card__title step__title">
-                <svg class="icon" aria-hidden="true"><use href={icon(s.icon)} /></svg>
-                {s.title}
-              </h3>
-              <p>{s.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </section>
+  <div class="card card--accent">
+    <h2 class="card__title">Pensado para que no se estropee la sorpresa</h2>
+    <ul class="stack" style="list-style:none;margin:0;padding:0">
+      <li class="row">
+        <svg class="icon" aria-hidden="true"><use href={icon('ojo')} /></svg>
+        <span>En tu carta no aparece nada de reservas: ni quién, ni cuántas.</span>
+      </li>
+      <li class="row">
+        <svg class="icon" aria-hidden="true"><use href={icon('exito')} /></svg>
+        <span>El resto de la familia sí ve qué está ya reservado, sin nombres, para no repetir regalo.</span>
+      </li>
+      <li class="row">
+        <svg class="icon" aria-hidden="true"><use href={icon('persona')} /></svg>
+        <span>Sin anuncios ni rastreo. Es un proyecto personal y gratuito.</span>
+      </li>
+    </ul>
+  </div>
 
-  <section class="section" aria-labelledby="secreto-title">
-    <div class="section__inner">
-      <div class="card card--accent stack">
-        <h2 class="secret__title" id="secreto-title">Pensado para que no se estropee la sorpresa</h2>
-        <ul class="secret__list">
-          <li>
-            <svg class="icon" aria-hidden="true"><use href={icon('ojo')} /></svg>
-            <span>En tu carta no aparece nada de reservas: ni quién, ni cuántas.</span>
-          </li>
-          <li>
-            <svg class="icon" aria-hidden="true"><use href={icon('exito')} /></svg>
-            <span>El resto de la familia sí ve qué está ya reservado, sin nombres, para no repetir regalo.</span>
-          </li>
-          <li>
-            <svg class="icon" aria-hidden="true"><use href={icon('persona')} /></svg>
-            <span>Sin anuncios ni rastreo. Es un proyecto personal y gratuito.</span>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="section final" aria-labelledby="final-title">
-    <div class="section__inner">
-      <div class="stack">
-        <h2 id="final-title">¿Empezamos tu carta?</h2>
-        <p class="text-muted">Entras con tu correo, sin contraseñas que recordar.</p>
-        <a class="btn" href="/entrar">Entrar en Familista</a>
-      </div>
-    </div>
-  </section>
+  <div class="card">
+    <h2 class="card__title">¿Empezamos tu carta?</h2>
+    <p class="text-muted">Entras con tu correo, sin contraseñas que recordar.</p>
+    <a class="btn btn--block" href="/entrar">Entrar en Familista</a>
+  </div>
 </Public>

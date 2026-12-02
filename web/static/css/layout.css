@@ -1,0 +1,107 @@
+/* Familista app layer on top of tokens.css and components.css (which stay the brand's).
+   1. --wp-<screen>: the hand-drawn wallpapers per theme (same wiring as brand/components/build wallpapers(),
+      plus the desktop art; see brand/wallpapers/README.md). Light by default, dark, hc for contrast more,
+      none for dark + contrast more. Use with .wallpaper, --wallpaper, --wallpaper-pos and --top.
+   2. Page glue the reference frames have (.frame__body, toast region above the tabbar, skip link).
+   Generated block 1: edit the screens list in the generator, not by hand. */
+
+:root {
+  --wp-acceso: url("/wallpapers/acceso-light-desktop.svg");
+  --wp-inicio: url("/wallpapers/inicio-light-desktop.svg");
+  --wp-carta: url("/wallpapers/carta-light-desktop.svg");
+  --wp-invitacion: url("/wallpapers/invitacion-light-desktop.svg");
+  --wp-ajustes: url("/wallpapers/ajustes-light-desktop.svg");
+  --wp-vacio: url("/wallpapers/vacio-light-desktop.svg");
+}
+@media (max-aspect-ratio: 4/5) {
+  :root {
+    --wp-acceso: url("/wallpapers/acceso-light-mobile.svg");
+    --wp-inicio: url("/wallpapers/inicio-light-mobile.svg");
+    --wp-carta: url("/wallpapers/carta-light-mobile.svg");
+    --wp-invitacion: url("/wallpapers/invitacion-light-mobile.svg");
+    --wp-ajustes: url("/wallpapers/ajustes-light-mobile.svg");
+    --wp-vacio: url("/wallpapers/vacio-light-mobile.svg");
+  }
+}
+[data-theme="dark"] {
+  --wp-acceso: url("/wallpapers/acceso-dark-desktop.svg");
+  --wp-inicio: url("/wallpapers/inicio-dark-desktop.svg");
+  --wp-carta: url("/wallpapers/carta-dark-desktop.svg");
+  --wp-invitacion: url("/wallpapers/invitacion-dark-desktop.svg");
+  --wp-ajustes: url("/wallpapers/ajustes-dark-desktop.svg");
+  --wp-vacio: url("/wallpapers/vacio-dark-desktop.svg");
+}
+@media (max-aspect-ratio: 4/5) {
+  [data-theme="dark"] {
+    --wp-acceso: url("/wallpapers/acceso-dark-mobile.svg");
+    --wp-inicio: url("/wallpapers/inicio-dark-mobile.svg");
+    --wp-carta: url("/wallpapers/carta-dark-mobile.svg");
+    --wp-invitacion: url("/wallpapers/invitacion-dark-mobile.svg");
+    --wp-ajustes: url("/wallpapers/ajustes-dark-mobile.svg");
+    --wp-vacio: url("/wallpapers/vacio-dark-mobile.svg");
+  }
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    --wp-acceso: url("/wallpapers/acceso-dark-desktop.svg");
+    --wp-inicio: url("/wallpapers/inicio-dark-desktop.svg");
+    --wp-carta: url("/wallpapers/carta-dark-desktop.svg");
+    --wp-invitacion: url("/wallpapers/invitacion-dark-desktop.svg");
+    --wp-ajustes: url("/wallpapers/ajustes-dark-desktop.svg");
+    --wp-vacio: url("/wallpapers/vacio-dark-desktop.svg");
+  }
+}
+@media (prefers-color-scheme: dark) and (max-aspect-ratio: 4/5) {
+  [data-theme="system"] {
+    --wp-acceso: url("/wallpapers/acceso-dark-mobile.svg");
+    --wp-inicio: url("/wallpapers/inicio-dark-mobile.svg");
+    --wp-carta: url("/wallpapers/carta-dark-mobile.svg");
+    --wp-invitacion: url("/wallpapers/invitacion-dark-mobile.svg");
+    --wp-ajustes: url("/wallpapers/ajustes-dark-mobile.svg");
+    --wp-vacio: url("/wallpapers/vacio-dark-mobile.svg");
+  }
+}
+[data-contrast="more"] {
+  --wp-acceso: url("/wallpapers/acceso-hc-desktop.svg");
+  --wp-inicio: url("/wallpapers/inicio-hc-desktop.svg");
+  --wp-carta: url("/wallpapers/carta-hc-desktop.svg");
+  --wp-invitacion: url("/wallpapers/invitacion-hc-desktop.svg");
+  --wp-ajustes: url("/wallpapers/ajustes-hc-desktop.svg");
+  --wp-vacio: url("/wallpapers/vacio-hc-desktop.svg");
+}
+@media (max-aspect-ratio: 4/5) {
+  [data-contrast="more"] {
+    --wp-acceso: url("/wallpapers/acceso-hc-mobile.svg");
+    --wp-inicio: url("/wallpapers/inicio-hc-mobile.svg");
+    --wp-carta: url("/wallpapers/carta-hc-mobile.svg");
+    --wp-invitacion: url("/wallpapers/invitacion-hc-mobile.svg");
+    --wp-ajustes: url("/wallpapers/ajustes-hc-mobile.svg");
+    --wp-vacio: url("/wallpapers/vacio-hc-mobile.svg");
+  }
+}
+[data-theme="dark"][data-contrast="more"] { --wp-acceso: none; --wp-inicio: none; --wp-carta: none; --wp-invitacion: none; --wp-ajustes: none; --wp-vacio: none; }
+@media (prefers-color-scheme: dark) { [data-theme="system"][data-contrast="more"] { --wp-acceso: none; --wp-inicio: none; --wp-carta: none; --wp-invitacion: none; --wp-ajustes: none; --wp-vacio: none; } }
+
+/* ---------- Page glue (what .frame, .frame__body and the toast region are in the reference) ---------- */
+
+/* Standalone screens on a wallpaper (sign-in, invitation, 404, landing, legal): the card sits in the safe zone. */
+.wp-page { min-height: 100dvh; display: flex; flex-direction: column; }
+.wp-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); width: 100%; max-width: 28rem; margin-inline: auto; padding: var(--space-4); padding-top: var(--top, var(--space-4)); }
+.wp-body--wide { max-width: 44rem; }
+@media (min-width: 48rem) {
+  .wp-body { justify-content: center; padding-block: var(--space-8); }
+}
+
+/* Signed-in screens: topbar, then the body with the safe-zone offset (--top), then the tabbar (phones). */
+.app-shell > .app-main { display: flex; flex-direction: column; min-width: 0; padding: 0; max-width: none; }
+.app-content { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); width: 100%; max-width: 56rem; padding: var(--space-4); padding-top: var(--top, var(--space-4)); }
+.app-content:focus { outline: none; }
+.app-shell > .toast-region { inset-block-end: var(--space-20); }
+@media (min-width: 48rem) {
+  .app-content { padding: var(--space-8); padding-top: var(--top, var(--space-8)); }
+  .app-shell > .toast-region { inset-block-end: var(--space-4); }
+}
+
+/* Visually hidden until it gets focus. */
+.skip-link { position: absolute; inset-inline-start: var(--space-2); inset-block-start: var(--space-2); z-index: calc(var(--z-nav) + 1); transform: translateY(-200%); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); border: var(--border-width-base) solid var(--border); }
+.skip-link:focus { transform: none; }

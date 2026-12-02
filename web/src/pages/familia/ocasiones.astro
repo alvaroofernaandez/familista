@@ -23,12 +23,6 @@ import Confirm from '../../components/Confirm.astro';
     </div>
 
     <Alert id="error" />
-    <div class="toast-region toast-region--inline">
-      <div class="toast toast--success" role="status" id="done" hidden>
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-exito"></use></svg>
-        <span class="toast__text"></span>
-      </div>
-    </div>
 
     <div class="occasions-grid">
       <section class="stack" aria-labelledby="list-title">
@@ -90,23 +84,19 @@ import Confirm from '../../components/Confirm.astro';
 
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
+  import { showToast } from '../../scripts/toast';
   import { avatar, confirmAction, el, icon, message, type Detalle, type Ocasion } from '../../scripts/familias';
 
   const id = Number(new URLSearchParams(location.search).get('id'));
   const base = `/api/familias/${id}/ocasiones`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
-  const done = $('#done');
   const form = $<HTMLFormElement>('#form');
   let editing: number | null = null;
-  let timer: number | undefined;
 
   function notify(text: string) {
     showAlert(alert, '');
-    done.querySelector<HTMLElement>('.toast__text')!.textContent = text;
-    done.hidden = false;
-    clearTimeout(timer);
-    timer = window.setTimeout(() => (done.hidden = true), 4000);
+    showToast(text, { kind: 'success' });
   }
 
   function showMissing() {
@@ -118,7 +108,6 @@ import Confirm from '../../components/Confirm.astro';
   function fail(code: string, status: number) {
     if (status === 401) return location.replace('/entrar');
     if (status === 404) return showMissing();
-    done.hidden = true;
     showAlert(alert, message(code));
   }
 

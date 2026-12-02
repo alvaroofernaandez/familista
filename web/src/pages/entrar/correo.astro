@@ -1,16 +1,13 @@
 ---
 import Auth from '../../layouts/Auth.astro';
 import Alert from '../../components/Alert.astro';
-import Icon from '../../components/Icon.astro';
 ---
 
-<Auth title="Revisa tu correo · Familista">
+<Auth title="Revisa tu correo · Familista" wallpaper="acceso">
   <h1 class="title-screen">Revisa tu correo</h1>
-  <p>
-    <Icon name="carta" /> Te hemos enviado un enlace a <strong id="address">tu correo</strong>. Ábrelo y entrarás sin
-    contraseña.
+  <p class="text-muted">
+    Te hemos enviado un enlace a <strong id="address">tu correo</strong>. Ábrelo y entrarás sin contraseña.
   </p>
-  <p class="text-muted text-small">Vale durante 15 minutos. Si no lo ves, mira en la carpeta de correo no deseado.</p>
   <Alert id="error" />
   <form id="form" class="stack" novalidate>
     <div class="field">
@@ -25,7 +22,9 @@ import Icon from '../../components/Icon.astro';
         maxlength="6"
         placeholder="123456"
         required
+        aria-describedby="code-hint"
       />
+      <span class="field__hint" id="code-hint">Vale durante 15 minutos. Si no lo ves, mira en la carpeta de correo no deseado.</span>
     </div>
     <button class="btn btn--block" type="submit" id="submit">Entrar</button>
   </form>

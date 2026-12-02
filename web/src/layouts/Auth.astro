@@ -1,71 +1,34 @@
 ---
-// Narrow centred card for the sign-in screens, with the Familista logo.
+// Standalone card screens (sign-in, invitation) on a wallpaper, like the reference
+// "Crear cuenta" and "Unirse" frames: the card sits in the safe zone, opaque.
 import Base from './Base.astro';
+import { wallpaperStyle, type Wallpaper } from '../lib/wallpapers';
 
 interface Props {
   title: string;
   description?: string;
+  wallpaper?: Wallpaper;
+  /** Show the Familista logo row at the top of the card (sign-in screens). */
+  logo?: boolean;
+  /** Extra classes for the card (e.g. centred content). */
+  cardStyle?: string;
 }
-const { title, description } = Astro.props;
+const { title, description, wallpaper = 'acceso', logo = true, cardStyle } = Astro.props;
 ---
 
 <Base title={title} description={description}>
-  <main class="auth">
-    <div class="card stack">
-      <div class="row auth__logo">
-        <img class="ill-light" src="/img/horizontal.svg" alt="Familista" height="36" />
-        <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="Familista" height="36" />
+  <div class="wp-page wallpaper" style={wallpaperStyle(wallpaper)}>
+    <main class="wp-body">
+      <div class="card" style={cardStyle}>
+        {logo && (
+          <div class="row" style="justify-content:center">
+            <img class="ill-light" src="/img/horizontal.svg" alt="Familista" style="height:36px" />
+            <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="Familista" style="height:36px" />
+          </div>
+        )}
+        <slot />
       </div>
-      <slot />
-    </div>
-  </main>
+    </main>
+    <div class="toast-region" id="toasts" aria-live="polite"></div>
+  </div>
 </Base>
-
-<style>
-  .auth {
-    max-width: 28rem;
-    margin: 0 auto;
-    padding: var(--space-8) var(--space-4);
-  }
-  .auth__logo {
-    justify-content: center;
-  }
-  .auth__logo img {
-    height: 36px;
-    width: auto;
-  }
-
-  /* Wide screens: the card sits in the middle of the brand stars, like the landing hero. */
-  @media (min-width: 48rem) {
-    .auth {
-      max-width: none;
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: var(--bg);
-      background-image: url('/img/estrellas.svg');
-      background-size: 240px 240px;
-    }
-    .auth > .card {
-      width: 100%;
-      max-width: 28rem;
-      padding: var(--space-8);
-    }
-  }
-  @media (min-width: 48rem) and (prefers-color-scheme: dark) {
-    :global([data-theme='system']) .auth {
-      background-image: url('/img/estrellas-dark.svg');
-    }
-  }
-  @media (min-width: 48rem) {
-    :global([data-theme='dark']) .auth {
-      background-image: url('/img/estrellas-dark.svg');
-    }
-  }
-  @media (forced-colors: active) {
-    .auth {
-      background-image: none;
-    }
-  }
-</style>
