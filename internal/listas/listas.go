@@ -47,6 +47,10 @@ type Config struct {
 	Preview Previewer        // default FetchPreview
 	Now     func() time.Time // default time.Now
 	Log     *slog.Logger     // default slog.Default
+	// WillDelete runs before a deseo is deleted; the function it returns runs
+	// once the deletion has committed. The composition root uses it to tell
+	// whoever reserved the deseo, which this package knows nothing about.
+	WillDelete func(ctx context.Context, deseoID int64) (after func())
 }
 
 // Service holds the cartas feature.
@@ -371,10 +375,15 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request, v Viewer)
 		s.answer(w, "delete deseo", err)
 		return
 	}
+	after := func() {}
+	if s.cfg.WillDelete != nil {
+		after = s.cfg.WillDelete(ctx, id)
+	}
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM deseos WHERE id = ?`, id); err != nil {
 		s.fail(w, "delete deseo", err)
 		return
 	}
+	after()
 	w.WriteHeader(http.StatusNoContent)
 }
 

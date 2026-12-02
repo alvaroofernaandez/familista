@@ -1,0 +1,434 @@
+package reservas_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/alvaroofernaandez/familista/internal/db"
+	"github.com/alvaroofernaandez/familista/internal/listas"
+	"github.com/alvaroofernaandez/familista/internal/mail"
+	"github.com/alvaroofernaandez/familista/internal/reservas"
+)
+
+const testCuenta = "X-Test-Cuenta"
+
+type outbox struct {
+	mu   sync.Mutex
+	sent []mail.Message
+}
+
+func (o *outbox) Send(_ context.Context, m mail.Message) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if m.To == "" {
+		return errors.New("no recipient")
+	}
+	o.sent = append(o.sent, m)
+	return nil
+}
+
+func (o *outbox) to(addr string) []mail.Message {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	var out []mail.Message
+	for _, m := range o.sent {
+		if m.To == addr {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func (o *outbox) count() int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return len(o.sent)
+}
+
+type env struct {
+	h   http.Handler
+	db  *db.DB
+	svc *reservas.Service
+	out *outbox
+}
+
+func newEnv(t *testing.T) *env {
+	t.Helper()
+	d, err := db.Open(filepath.Join(t.TempDir(), "t.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	if err := db.Migrate(context.Background(), d, db.Migrations()); err != nil {
+		t.Fatal(err)
+	}
+	e := &env{db: d, out: &outbox{}}
+	cuentaOf := func(r *http.Request) (int64, bool) {
+		id, err := strconv.ParseInt(r.Header.Get(testCuenta), 10, 64)
+		return id, err == nil
+	}
+	e.svc = reservas.New(d, func(_ http.ResponseWriter, r *http.Request) (reservas.Viewer, bool) {
+		id, ok := cuentaOf(r)
+		return reservas.Viewer{CuentaID: id}, ok
+	}, e.out, reservas.Config{PublicURL: "https://familista.test"})
+	cartas := listas.New(d, func(_ http.ResponseWriter, r *http.Request) (listas.Viewer, bool) {
+		id, ok := cuentaOf(r)
+		return listas.Viewer{CuentaID: id}, ok
+	}, listas.Config{WillDelete: e.svc.WillDeleteDeseo})
+	mux := http.NewServeMux()
+	e.svc.Routes(mux)
+	cartas.Routes(mux)
+	e.h = mux
+	return e
+}
+
+func (e *env) exec(t *testing.T, q string, args ...any) int64 {
+	t.Helper()
+	res, err := e.db.Exec(q, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := res.LastInsertId()
+	return id
+}
+
+func (e *env) cuenta(t *testing.T, name string) int64 {
+	return e.exec(t, `INSERT INTO cuentas (email, name, created_at) VALUES (?, ?, 0)`, strings.ToLower(name)+"@x.es", name)
+}
+
+func (e *env) perfil(t *testing.T, cuenta int64, nombre string, propio bool) int64 {
+	return e.exec(t, `INSERT INTO perfiles (cuenta_id, nombre, propio, created_at) VALUES (?, ?, ?, 0)`, cuenta, nombre, propio)
+}
+
+func (e *env) familia(t *testing.T, perfiles ...int64) {
+	f := e.exec(t, `INSERT INTO familias (nombre, created_at) VALUES ('F', 0)`)
+	for _, p := range perfiles {
+		e.exec(t, `INSERT INTO miembros (familia_id, perfil_id, joined_at) VALUES (?, ?, 0)`, f, p)
+	}
+}
+
+func (e *env) deseo(t *testing.T, perfil int64, titulo string) int64 {
+	return e.exec(t, `INSERT INTO deseos (perfil_id, titulo, posicion, created_at, updated_at)
+		VALUES (?, ?, (SELECT count(*) FROM deseos WHERE perfil_id = ?), 0, 0)`, perfil, titulo, perfil)
+}
+
+type resp struct {
+	status int
+	raw    string
+}
+
+func (e *env) do(t *testing.T, cuenta int64, method, path string) resp {
+	t.Helper()
+	req := httptest.NewRequest(method, path, nil)
+	if cuenta != 0 {
+		req.Header.Set(testCuenta, strconv.FormatInt(cuenta, 10))
+	}
+	w := httptest.NewRecorder()
+	e.h.ServeHTTP(w, req)
+	return resp{status: w.Code, raw: w.Body.String()}
+}
+
+func (r resp) reservas() map[int64]bool { // deseo -> reserved by the viewer
+	var body struct {
+		Reservas []struct {
+			Deseo int64 `json:"deseo"`
+			PorTi bool  `json:"porTi"`
+		} `json:"reservas"`
+	}
+	json.Unmarshal([]byte(r.raw), &body)
+	out := map[int64]bool{}
+	for _, x := range body.Reservas {
+		out[x.Deseo] = x.PorTi
+	}
+	return out
+}
+
+func id(n int64) string { return strconv.FormatInt(n, 10) }
+
+func listPath(p int64) string    { return "/api/perfiles/" + id(p) + "/reservas" }
+func cartaPath(p int64) string   { return "/api/perfiles/" + id(p) + "/carta" }
+func reservaPath(d int64) string { return "/api/deseos/" + id(d) + "/reserva" }
+func deseoPath(d int64) string   { return "/api/deseos/" + id(d) }
+
+// world: Ana owns a carta and manages Abuela's; Bea, Cai and Dan share the
+// family; Eva shares nothing.
+type world struct {
+	ana, bea, cai, dan, eva int64
+	anaP, beaP, abuelaP     int64
+	deseoAna, deseoAbuela   int64
+}
+
+func newWorld(t *testing.T, e *env) world {
+	w := world{}
+	w.ana, w.bea, w.cai, w.dan, w.eva = e.cuenta(t, "Ana"), e.cuenta(t, "Bea"), e.cuenta(t, "Cai"), e.cuenta(t, "Dan"), e.cuenta(t, "Eva")
+	w.anaP, w.beaP = e.perfil(t, w.ana, "Ana", true), e.perfil(t, w.bea, "Bea", true)
+	caiP, danP := e.perfil(t, w.cai, "Cai", true), e.perfil(t, w.dan, "Dan", true)
+	e.perfil(t, w.eva, "Eva", true)
+	w.abuelaP = e.perfil(t, w.ana, "Abuela", false)
+	e.familia(t, w.anaP, w.beaP, caiP, danP, w.abuelaP)
+	w.deseoAna = e.deseo(t, w.anaP, "Bicicleta")
+	w.deseoAbuela = e.deseo(t, w.abuelaP, "Chal")
+	return w
+}
+
+// THE privacy test (D23): whoever owns or manages a carta gets byte-identical
+// answers whether or not a deseo is reserved, and is never emailed.
+func TestHolderAndManagerNeverLearnAboutReservations(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	spare := e.deseo(t, w.anaP, "Libro") // stays unreserved all along
+	spareAbuela := e.deseo(t, w.abuelaP, "Bufanda")
+
+	holderView := func() []string {
+		var out []string
+		for _, p := range []struct {
+			method, path string
+		}{
+			{"GET", cartaPath(w.anaP)}, {"GET", cartaPath(w.abuelaP)},
+			{"GET", listPath(w.anaP)}, {"GET", listPath(w.abuelaP)},
+			{"POST", reservaPath(w.deseoAna)}, {"DELETE", reservaPath(w.deseoAna)},
+			{"POST", reservaPath(w.deseoAbuela)}, {"DELETE", reservaPath(w.deseoAbuela)},
+		} {
+			r := e.do(t, w.ana, p.method, p.path)
+			out = append(out, p.method+" "+p.path+" -> "+strconv.Itoa(r.status)+" "+r.raw)
+		}
+		return out
+	}
+	before := holderView()
+
+	// The holder's refusals do not depend on the reservation state either.
+	for _, m := range []string{"POST", "DELETE"} {
+		a := e.do(t, w.ana, m, reservaPath(w.deseoAna))
+		b := e.do(t, w.ana, m, reservaPath(spare))
+		if a.status != b.status || a.raw != b.raw {
+			t.Errorf("%s answers differ by state: %d %q vs %d %q", m, a.status, a.raw, b.status, b.raw)
+		}
+		if m == "POST" && a.status != http.StatusForbidden {
+			t.Errorf("holder reserving = %d, want 403", a.status)
+		}
+	}
+
+	for _, d := range []int64{w.deseoAna, w.deseoAbuela} {
+		if r := e.do(t, w.bea, "POST", reservaPath(d)); r.status != http.StatusCreated {
+			t.Fatalf("reserve %d = %d %s", d, r.status, r.raw)
+		}
+	}
+	e.svc.Wait()
+
+	after := holderView()
+	for i := range before {
+		if before[i] != after[i] {
+			t.Errorf("holder response changed after a reservation:\n before %s\n after  %s", before[i], after[i])
+		}
+	}
+	for _, line := range after {
+		for _, leak := range []string{"Bea", "bea@x.es", "reserv", "porTi"} {
+			if strings.Contains(line, leak) && !strings.Contains(line, "-> 403") {
+				t.Errorf("holder response mentions %q: %s", leak, line)
+			}
+		}
+	}
+	if n := len(e.out.to("ana@x.es")); n != 0 {
+		t.Errorf("holder/manager got %d emails after a reservation", n)
+	}
+
+	// Deleting a reserved deseo: same answer as for an unreserved one, and
+	// the holder still hears nothing.
+	del := e.do(t, w.ana, "DELETE", deseoPath(w.deseoAna))
+	delSpare := e.do(t, w.ana, "DELETE", deseoPath(spare))
+	delAbuela := e.do(t, w.ana, "DELETE", deseoPath(w.deseoAbuela))
+	delSpareAbuela := e.do(t, w.ana, "DELETE", deseoPath(spareAbuela))
+	e.svc.Wait()
+	for _, r := range []resp{del, delSpare, delAbuela, delSpareAbuela} {
+		if r.status != http.StatusNoContent || r.raw != "" {
+			t.Errorf("holder delete = %d %q, want identical 204", r.status, r.raw)
+		}
+	}
+	if n := len(e.out.to("ana@x.es")); n != 0 {
+		t.Errorf("holder/manager got %d emails after deleting reserved deseos", n)
+	}
+	for _, m := range e.out.sent {
+		if m.To != "bea@x.es" {
+			t.Errorf("unexpected email to %s", m.To)
+		}
+	}
+}
+
+func TestMembersSeeReservedAndOwnReservation(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	other := e.deseo(t, w.anaP, "Libro")
+
+	if got := e.do(t, w.bea, "GET", listPath(w.anaP)); got.status != http.StatusOK || len(got.reservas()) != 0 {
+		t.Fatalf("empty list = %d %s", got.status, got.raw)
+	}
+	if r := e.do(t, w.bea, "POST", reservaPath(w.deseoAna)); r.status != http.StatusCreated {
+		t.Fatalf("reserve = %d %s", r.status, r.raw)
+	}
+	e.svc.Wait()
+
+	if got := e.do(t, w.bea, "GET", listPath(w.anaP)).reservas(); len(got) != 1 || !got[w.deseoAna] {
+		t.Errorf("reserver sees %v, want own reservation", got)
+	}
+	if got := e.do(t, w.cai, "GET", listPath(w.anaP)).reservas(); len(got) != 1 || got[w.deseoAna] {
+		t.Errorf("other member sees %v, want reserved but not theirs", got)
+	}
+	if r := e.do(t, w.cai, "POST", reservaPath(other)); r.status != http.StatusCreated {
+		t.Errorf("a second deseo is reservable by someone else, got %d", r.status)
+	}
+
+	mails := e.out.to("bea@x.es")
+	if len(mails) != 1 || !strings.Contains(mails[0].Text, "Bicicleta") || !strings.Contains(mails[0].Text, "Ana") {
+		t.Fatalf("confirmation = %+v", mails)
+	}
+	if !strings.Contains(mails[0].Text, "https://familista.test/familia?id=") {
+		t.Errorf("confirmation lacks the family link: %s", mails[0].Text)
+	}
+}
+
+func TestSecondReservationIsRejected(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	if r := e.do(t, w.bea, "POST", reservaPath(w.deseoAna)); r.status != http.StatusCreated {
+		t.Fatalf("first = %d", r.status)
+	}
+	if r := e.do(t, w.cai, "POST", reservaPath(w.deseoAna)); r.status != http.StatusConflict {
+		t.Errorf("second by another = %d, want 409", r.status)
+	}
+	if r := e.do(t, w.bea, "POST", reservaPath(w.deseoAna)); r.status != http.StatusConflict {
+		t.Errorf("repeat by the reserver = %d, want 409", r.status)
+	}
+	e.svc.Wait()
+	if n := e.out.count(); n != 1 {
+		t.Errorf("%d emails, want only the first confirmation", n)
+	}
+}
+
+func TestConcurrentReservationsLeaveOne(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	reservers := []int64{w.bea, w.cai, w.dan}
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	created, conflict := 0, 0
+	for i := 0; i < 12; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r := e.do(t, reservers[i%len(reservers)], "POST", reservaPath(w.deseoAna))
+			mu.Lock()
+			defer mu.Unlock()
+			switch r.status {
+			case http.StatusCreated:
+				created++
+			case http.StatusConflict:
+				conflict++
+			}
+		}()
+	}
+	wg.Wait()
+	e.svc.Wait()
+	if created != 1 || conflict != 11 {
+		t.Errorf("created %d, conflict %d; want 1 and 11", created, conflict)
+	}
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM reservas WHERE deseo_id = ?`, w.deseoAna).Scan(&n)
+	if n != 1 || e.out.count() != 1 {
+		t.Errorf("%d rows, %d emails; want 1 and 1", n, e.out.count())
+	}
+}
+
+func TestOnlyTheReserverReleases(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	e.do(t, w.bea, "POST", reservaPath(w.deseoAna))
+
+	if r := e.do(t, w.cai, "DELETE", reservaPath(w.deseoAna)); r.status != http.StatusForbidden {
+		t.Errorf("release by another member = %d, want 403", r.status)
+	}
+	if got := e.do(t, w.cai, "GET", listPath(w.anaP)).reservas(); len(got) != 1 {
+		t.Errorf("reservation was released by a stranger: %v", got)
+	}
+	if r := e.do(t, w.bea, "DELETE", reservaPath(w.deseoAna)); r.status != http.StatusNoContent {
+		t.Errorf("release by the reserver = %d, want 204", r.status)
+	}
+	if r := e.do(t, w.bea, "DELETE", reservaPath(w.deseoAna)); r.status != http.StatusNotFound {
+		t.Errorf("release of a free deseo = %d, want 404", r.status)
+	}
+	if r := e.do(t, w.cai, "POST", reservaPath(w.deseoAna)); r.status != http.StatusCreated {
+		t.Errorf("reserve after release = %d, want 201", r.status)
+	}
+}
+
+func TestOutsidersGet404(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	e.do(t, w.bea, "POST", reservaPath(w.deseoAna))
+	for _, c := range []struct{ m, p string }{
+		{"GET", listPath(w.anaP)}, {"POST", reservaPath(w.deseoAna)}, {"DELETE", reservaPath(w.deseoAna)},
+		{"POST", reservaPath(w.deseoAna + 99)}, {"GET", listPath(w.anaP + 99)},
+	} {
+		if r := e.do(t, w.eva, c.m, c.p); r.status != http.StatusNotFound {
+			t.Errorf("outsider %s %s = %d, want 404", c.m, c.p, r.status)
+		}
+	}
+	if r := e.do(t, 0, "POST", reservaPath(w.deseoAna)); r.status != http.StatusUnauthorized {
+		t.Errorf("anonymous = %d, want 401", r.status)
+	}
+}
+
+func TestDeletingAReservedDeseoTellsOnlyTheReserver(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	e.do(t, w.bea, "POST", reservaPath(w.deseoAna))
+	e.svc.Wait()
+	if r := e.do(t, w.ana, "DELETE", deseoPath(w.deseoAna)); r.status != http.StatusNoContent {
+		t.Fatalf("delete = %d", r.status)
+	}
+	e.svc.Wait()
+	mails := e.out.to("bea@x.es")
+	if len(mails) != 2 || !strings.Contains(mails[1].Text, "Bicicleta") {
+		t.Fatalf("reserver emails = %+v", mails)
+	}
+	if e.out.count() != 2 {
+		t.Errorf("%d emails, want confirmation + removal only", e.out.count())
+	}
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM reservas`).Scan(&n)
+	if n != 0 {
+		t.Errorf("%d reservations survive their deseo", n)
+	}
+}
+
+func TestDeletingAnUnreservedDeseoSendsNothing(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	e.do(t, w.ana, "DELETE", deseoPath(w.deseoAna))
+	e.svc.Wait()
+	if e.out.count() != 0 {
+		t.Errorf("%d emails, want none", e.out.count())
+	}
+}
+
+func TestDeletingTheReserverCuentaFreesTheDeseo(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	e.do(t, w.bea, "POST", reservaPath(w.deseoAna))
+	e.exec(t, `DELETE FROM cuentas WHERE id = ?`, w.bea)
+	var n int
+	e.db.QueryRow(`SELECT count(*) FROM reservas`).Scan(&n)
+	if n != 0 {
+		t.Errorf("%d reservations survive their cuenta", n)
+	}
+	if r := e.do(t, w.cai, "POST", reservaPath(w.deseoAna)); r.status != http.StatusCreated {
+		t.Errorf("reserve after the reserver left = %d, want 201", r.status)
+	}
+}
