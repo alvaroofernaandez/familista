@@ -63,19 +63,48 @@ Cada uno escribe su carta y el resto de la familia elige el regalo en secreto.
 
 ## 🎁 Y además
 
-- **Deseos con detalle**: enlace con vista previa, nota, precio, "me hace ilusión" y orden a tu gusto.
-- **Una carta por ocasión**, y puedes copiar deseos de una a otra.
-- **Invitar es fácil**: por correo o con un enlace para compartir.
-- **Entrar sin contraseña**: con un enlace al correo o con Google.
-- **Amigo invisible en vivo**: sala con presupuesto y fecha votados, sorteo animado y cada cual ve solo su resultado.
-- **Ocasiones con tema**: Navidad, cumpleaños, boda, bebé y amigo invisible, cada una con su fondo.
-- **Avisos por correo**: 14 y 3 días antes de cada ocasión, cuando alguien se une a la familia y, a quien reserva, la confirmación de su reserva.
-- **Perfil con foto, tallas y gustos**, para que acertar sea fácil.
-- **Portada para cada familia**.
-- **Tu estilo**: tema claro u oscuro, color, letra y menos movimiento si lo prefieres.
-- **Sugerencias**: cuéntanos qué te falta y sigue su estado.
-- **Se instala en el móvil** como una app y avisa cuando no hay conexión.
-- **Tus datos, tuyos**: cierra sesión en todos los dispositivos o borra tu cuenta cuando quieras.
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/readme/card-deseos.png" alt="Una carta con un enlace, una nota y un regalo, una etiqueta de 12 euros y un corazón" width="100%"><br/>
+<sub><b>Deseos con detalle</b>. Enlace con vista previa, nota, precio y “me hace ilusión”, y los ordenas a tu gusto. Tienes una carta por ocasión y puedes copiar deseos de una a otra.</sub>
+</td>
+<td width="50%" valign="top">
+<img src="docs/readme/card-amigo.png" alt="Cuatro caras alrededor de un regalo con un interrogante, unidas por flechas de sorteo" width="100%"><br/>
+<sub><b>Amigo invisible en vivo</b>. Sala con presupuesto y fecha votados, sorteo animado y cada cual ve solo su resultado.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/readme/card-temas.png" alt="Una estrella, un globo, dos alianzas, una cara de bebé, un regalo y una corona" width="100%"><br/>
+<sub><b>Una ocasión, su tema</b>. Navidad, cumpleaños, boda, bebé y amigo invisible, cada una con su fondo.</sub>
+</td>
+<td width="50%" valign="top">
+<img src="docs/readme/card-invitar.png" alt="Un sobre cerrado con un sello rojo, un enlace y la casa de la familia" width="100%"><br/>
+<sub><b>Invitar y entrar fácil</b>. Invita por correo o con un enlace para compartir. Entra sin contraseña, con un enlace al correo o con Google.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/readme/card-avisos.png" alt="Un sobre, un calendario con el 6 de enero y una campana" width="100%"><br/>
+<sub><b>Avisos por correo</b>. Te escribimos 14 y 3 días antes de cada ocasión y cuando alguien se une a la familia. A quien reserva, le llega la confirmación de su reserva.</sub>
+</td>
+<td width="50%" valign="top">
+<img src="docs/readme/card-perfil.png" alt="Un marco con una cara de niño, una camiseta con la talla M y corazones" width="100%"><br/>
+<sub><b>Tu perfil y tu portada</b>. Foto, tallas y gustos, para que acertar sea fácil. Y una portada para cada familia.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/readme/card-estilo.png" alt="Un móvil con una carta en pantalla, una luna, un sol y tres muestras de color" width="100%"><br/>
+<sub><b>A tu estilo, también en el móvil</b>. Tema claro u oscuro, color, letra y menos movimiento si lo prefieres. Se instala como una app y avisa cuando no hay conexión.</sub>
+</td>
+<td width="50%" valign="top">
+<img src="docs/readme/card-datos.png" alt="Un candado dorado, un globo de diálogo con una estrella y una flecha de salida" width="100%"><br/>
+<sub><b>Tus datos, tuyos</b>. Cierra sesión en todos los dispositivos o borra tu cuenta cuando quieras. Y en Sugerencias cuéntanos qué te falta y sigue su estado.</sub>
+</td>
+</tr>
+</table>
 
 ---
 

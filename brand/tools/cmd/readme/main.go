@@ -15,6 +15,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
 
@@ -165,6 +166,102 @@ func cards() map[string]*canvas {
 			c.Sparkle(990, 470, 14, ink)
 			c.Sparkle(220, 520, 12, ink)
 		}),
+		"card-deseos": card("Deseos con detalle", 707, crownTint, func(c *canvas) {
+			c.Ground(600, 740, 300)
+			letter(c, 330, 250, 400, 470, 71, -3, "", []wish{
+				{"enlace", "", false}, {"nota", "", false}, {"regalo", "", false}, {"deseo-estrella", "", false},
+			}, 105, 48)
+			chip(c, 850, 400, 150, 80, 72, "12 €")
+			heart(c, 880, 560, 38, seal, 73)
+			c.Sticker("estrella", 880, 280, 120, 12)
+			c.Sticker("corona", 290, 640, 130, -12)
+			c.Sparkle(960, 640, 13, ink)
+			c.Sparkle(250, 340, 13, ink)
+			c.Dot(800, 700, 7, seal)
+		}),
+		"card-amigo": card("Amigo invisible en vivo", 808, inkTint, func(c *canvas) {
+			c.Ground(600, 745, 320)
+			c.Sticker("regalo", 600, 540, 250, 4)
+			c.Text(600, 400, 120, 700, "middle", ink, "?")
+			c.Face(290, 380, 78, "madre", seal, 81)
+			c.Face(910, 380, 78, "padre", ink, 82)
+			c.Face(300, 620, 70, "dormido", crown, 83)
+			c.Face(900, 620, 70, "abuela", gray, 84)
+			c.Arrow([]hand.Pt{{X: 400, Y: 400}, {X: 480, Y: 350}, {X: 530, Y: 350}}, 85, ink, 9, true)
+			c.Arrow([]hand.Pt{{X: 800, Y: 400}, {X: 720, Y: 350}, {X: 670, Y: 350}}, 86, ink, 9, true)
+			c.Arrow([]hand.Pt{{X: 400, Y: 640}, {X: 440, Y: 680}, {X: 480, Y: 680}}, 87, ink, 9, true)
+			c.Arrow([]hand.Pt{{X: 800, Y: 640}, {X: 760, Y: 680}, {X: 720, Y: 680}}, 88, ink, 9, true)
+			c.Sparkle(600, 280, 14, ink)
+			c.Sparkle(150, 500, 12, ink)
+			c.Dot(1040, 500, 7, seal)
+		}),
+		"card-temas": card("Una ocasión, su tema", 909, sealTint, func(c *canvas) {
+			c.Ground(600, 745, 320)
+			c.Sticker("estrella", 340, 360, 210, -12)
+			balloon(c, 600, 290, 80, seal, 91)
+			rings(c, 860, 400, 68, 92)
+			c.Face(360, 620, 92, "nino", seal, 93)
+			c.Sticker("regalo", 640, 640, 190, 4)
+			c.Sticker("corona", 880, 640, 170, 10)
+			c.Sparkle(190, 500, 13, ink)
+			c.Sparkle(1020, 540, 13, ink)
+			c.Dot(500, 500, 6, seal)
+		}),
+		"card-invitar": card("Invitar y entrar fácil", 1010, crownTint, func(c *canvas) {
+			c.Ground(600, 745, 300)
+			envelope(c, 330, 380, 400, 270, 101)
+			c.Illustration("sin-familia", 880, 590, 300)
+			c.Icon("enlace", 880, 350, 110, ink)
+			c.Sticker("corona", 300, 650, 130, -10)
+			c.Arrow([]hand.Pt{{X: 640, Y: 360}, {X: 740, Y: 300}, {X: 810, Y: 320}}, 102, ink, 9, true)
+			c.Sparkle(210, 330, 13, ink)
+			c.Sparkle(1010, 440, 12, ink)
+			c.Dot(560, 700, 7, seal)
+		}),
+		"card-avisos": card("Avisos por correo", 1111, inkTint, func(c *canvas) {
+			c.Ground(600, 745, 320)
+			envelope(c, 200, 440, 400, 270, 111)
+			calendar(c, 680, 360, 240, 280, 112)
+			bell(c, 1030, 310, 60, 113)
+			c.Sticker("estrella", 300, 680, 120, -10)
+			c.Sparkle(640, 270, 13, ink)
+			c.Sparkle(1030, 520, 13, ink)
+			c.Dot(830, 700, 7, seal)
+		}),
+		"card-perfil": card("Tu perfil y tu portada", 1212, crownTint, func(c *canvas) {
+			c.Ground(600, 745, 320)
+			frame(c, 340, 250, 330, 420, 121)
+			c.Face(505, 470, 105, "nino", seal, 122)
+			tshirt(c, 880, 480, 95, 123)
+			heart(c, 820, 290, 34, seal, 124)
+			heart(c, 960, 340, 24, seal, 125)
+			c.Sticker("corona", 270, 640, 130, -10)
+			c.Sparkle(750, 640, 13, ink)
+			c.Dot(240, 330, 7, seal)
+		}),
+		"card-estilo": card("A tu estilo, también en el móvil", 1313, sealTint, func(c *canvas) {
+			c.Ground(600, 745, 320)
+			phone(c, 400, 235, 260, 490, 131)
+			moon(c, 820, 330, 58)
+			sun(c, 985, 440, 36)
+			for i, col := range []string{seal, crown, ink} {
+				c.Path(hand.Ellipse(790+float64(i)*95, 560, 38, 38, 132+i, 0, 1, 10, 2), col, ink, 7, "")
+			}
+			c.Sticker("estrella", 300, 360, 120, -12)
+			c.Sparkle(960, 300, 13, ink)
+			c.Sparkle(260, 620, 13, ink)
+			c.Dot(820, 680, 7, seal)
+		}),
+		"card-datos": card("Tus datos, tuyos", 1414, inkTint, func(c *canvas) {
+			c.Ground(600, 745, 300)
+			padlock(c, 450, 480, 120, 141)
+			bubble(c, 830, 380, 260, 170, 142)
+			c.Icon("salir", 1000, 640, 100, ink)
+			c.Sticker("estrella", 280, 650, 120, -10)
+			c.Sparkle(260, 330, 13, ink)
+			c.Sparkle(1060, 330, 13, ink)
+			c.Dot(640, 690, 7, seal)
+		}),
 	}
 }
 
@@ -228,6 +325,99 @@ func tag(c *canvas, cx, cy float64, seed int) {
 	c.Path(hand.Wobbly([]hand.Pt{{X: x - 10, Y: y + h/2}, {X: x - 90, Y: y + h/2 - 90}, {X: x - 170, Y: y + h/2 - 110}}, seed+2, 3, 3, 2), "none", ink, 6, "")
 	c.Text(x+w/2+5, y+h/2+62, 180, 700, "middle", ink, "0 €")
 	c.Add(`</g>`)
+}
+
+// chip is a small price label.
+func chip(c *canvas, x, y, w, h float64, seed int, label string) {
+	c.Box(x, y, w, h, seed, crown, ink, 6)
+	c.Text(x+w/2, y+h*.7, h*.6, 700, "middle", ink, label)
+}
+
+// envelope is a closed letter with a seal on its flap.
+func envelope(c *canvas, x, y, w, h float64, seed int) {
+	c.Add(`<rect x="%s" y="%s" width="%s" height="%s" rx="10" fill="%s" opacity=".12"/>`, n(x+14), n(y+18), n(w), n(h), scene.Shadow)
+	c.Box(x, y, w, h, seed, paper, ink, 7)
+	c.Path(hand.Wobbly([]hand.Pt{{X: x + 6, Y: y + 8}, {X: x + w/2, Y: y + h*.58}, {X: x + w - 6, Y: y + 8}}, seed+1, 2, 4, 2), "none", ink, 7, "")
+	c.Path(hand.Wobbly([]hand.Pt{{X: x + 8, Y: y + h - 8}, {X: x + w*.36, Y: y + h*.5}}, seed+2, 1, 3, 2), "none", ink, 6, "")
+	c.Path(hand.Wobbly([]hand.Pt{{X: x + w - 8, Y: y + h - 8}, {X: x + w*.64, Y: y + h*.5}}, seed+3, 1, 3, 2), "none", ink, 6, "")
+	c.Path(hand.Ellipse(x+w/2, y+h*.58, 34, 34, seed+4, 0, 1, 10, 2), seal, ink, 6, "")
+}
+
+// phone is a handheld outline showing a tiny letter.
+func phone(c *canvas, x, y, w, h float64, seed int) {
+	c.Add(`<rect x="%s" y="%s" width="%s" height="%s" rx="40" fill="%s" opacity=".12"/>`, n(x+14), n(y+18), n(w), n(h), scene.Shadow)
+	c.Add(`<rect x="%s" y="%s" width="%s" height="%s" rx="40" fill="%s" stroke="%s" stroke-width="8"/>`, n(x), n(y), n(w), n(h), ink, ink)
+	c.Box(x+16, y+50, w-32, h-100, seed, paper, ink, 5)
+	c.Path(hand.Line([]hand.Pt{{X: x + w/2 - 28, Y: y + 25}, {X: x + w/2 + 28, Y: y + 25}}, seed+1, .3, 3, 0, 2), "none", paper, 6, "")
+	c.Icon("deseo-estrella", x+60, y+130, 56, ink)
+	c.Icon("enlace", x+60, y+215, 56, ink)
+	c.Icon("regalo", x+60, y+300, 56, ink)
+	for i, lw := range []float64{100, 80, 100} {
+		ly := y + 130 + float64(i)*85
+		c.Path(hand.Line([]hand.Pt{{X: x + 110, Y: ly}, {X: x + 110 + lw, Y: ly}}, seed+2+i, .6, 5, 0, 2), "none", ink, 7, `opacity=".85"`)
+	}
+	c.Star(x+w/2, y+h-95, 22, 8, crown, 5)
+}
+
+// moon is a crescent.
+func moon(c *canvas, cx, cy, r float64) {
+	c.Path(fmt.Sprintf("M%s %s A%s %s 0 1 0 %s %s A%s %s 0 1 1 %s %s Z",
+		n(cx+r*.2), n(cy-r), n(r), n(r), n(cx+r*.9), n(cy+r*.45), n(r*.8), n(r*.8), n(cx+r*.2), n(cy-r)), crown, ink, 7, "")
+}
+
+// sun is a disc with rays.
+func sun(c *canvas, cx, cy, r float64) {
+	for k := 0; k < 8; k++ {
+		a := float64(k) * math.Pi / 4
+		c.Path(hand.Line([]hand.Pt{{X: cx + math.Cos(a)*r*1.4, Y: cy + math.Sin(a)*r*1.4}, {X: cx + math.Cos(a)*r*1.9, Y: cy + math.Sin(a)*r*1.9}}, 150+k, .3, 3, 0, 2), "none", ink, 7, "")
+	}
+	c.Path(hand.Ellipse(cx, cy, r, r, 160, 0, 1, 12, 2), crown, ink, 7, "")
+}
+
+// rings are two wedding bands.
+func rings(c *canvas, cx, cy, r float64, seed int) {
+	c.Path(hand.Ellipse(cx-r*.6, cy, r, r, seed, 0, 1, 12, 2), "none", crown, 16, "")
+	c.Path(hand.Ellipse(cx-r*.6, cy, r, r, seed, 0, 1, 12, 2), "none", ink, 4, "")
+	c.Path(hand.Ellipse(cx+r*.6, cy, r, r, seed+1, 0, 1, 12, 2), "none", crown, 16, "")
+	c.Path(hand.Ellipse(cx+r*.6, cy, r, r, seed+1, 0, 1, 12, 2), "none", ink, 4, "")
+	c.Path(hand.Shape([]hand.Pt{{X: cx, Y: cy - r*1.5}, {X: cx + r*.3, Y: cy - r*1.15}, {X: cx, Y: cy - r*.8}, {X: cx - r*.3, Y: cy - r*1.15}}, seed+2, .5, 6, 2), paper, ink, 5, "")
+}
+
+// frame is a hung photo frame.
+func frame(c *canvas, x, y, w, h float64, seed int) {
+	c.Add(`<rect x="%s" y="%s" width="%s" height="%s" rx="10" fill="%s" opacity=".12"/>`, n(x+14), n(y+18), n(w), n(h), scene.Shadow)
+	c.Box(x, y, w, h, seed, crown, ink, 8)
+	c.Box(x+30, y+30, w-60, h-60, seed+1, paper, ink, 6)
+}
+
+// tshirt is a size-tagged T-shirt.
+func tshirt(c *canvas, cx, cy, s float64, seed int) {
+	pts := []hand.Pt{
+		{X: cx - s*.45, Y: cy - s*.8}, {X: cx - s*1.15, Y: cy - s*.4}, {X: cx - s*.9, Y: cy - s*.05}, {X: cx - s*.6, Y: cy - s*.2},
+		{X: cx - s*.6, Y: cy + s*.85}, {X: cx + s*.6, Y: cy + s*.85}, {X: cx + s*.6, Y: cy - s*.2}, {X: cx + s*.9, Y: cy - s*.05},
+		{X: cx + s*1.15, Y: cy - s*.4}, {X: cx + s*.45, Y: cy - s*.8}, {X: cx, Y: cy - s*.55},
+	}
+	c.Path(hand.Shape(pts, seed, s*.02, 8, 2), seal, ink, 7, "")
+	c.Text(cx, cy+s*.4, s*.8, 700, "middle", paper, "M")
+}
+
+// padlock is a closed padlock with a star keyhole.
+func padlock(c *canvas, cx, cy, s float64, seed int) {
+	c.Path(fmt.Sprintf("M%s %s L%s %s A%s %s 0 0 1 %s %s L%s %s", n(cx-s*.6), n(cy-s*.1), n(cx-s*.6), n(cy-s*.8), n(s*.6), n(s*.7), n(cx+s*.6), n(cy-s*.8), n(cx+s*.6), n(cy-s*.1)), "none", ink, 18, "")
+	c.Add(`<rect x="%s" y="%s" width="%s" height="%s" rx="10" fill="%s" opacity=".12"/>`, n(cx-s+14), n(cy-s*.1+18), n(s*2), n(s*1.7), scene.Shadow)
+	c.Box(cx-s, cy-s*.1, s*2, s*1.7, seed, crown, ink, 8)
+	c.Star(cx, cy+s*.7, s*.35, 0, paper, 6)
+}
+
+// bubble is a speech bubble with the suggestion icon.
+func bubble(c *canvas, x, y, w, h float64, seed int) {
+	pts := []hand.Pt{{X: x, Y: y}, {X: x + w, Y: y}, {X: x + w, Y: y + h}, {X: x + w*.45, Y: y + h}, {X: x + w*.25, Y: y + h + 60}, {X: x + w*.25, Y: y + h}, {X: x, Y: y + h}}
+	c.Path(hand.Shape(pts, seed, 1.5, 20, 2), paper, ink, 7, "")
+	c.Star(x+w*.22, y+h/2, 34, 8, crown, 6)
+	for i, lw := range []float64{w * .4, w * .3} {
+		ly := y + h*.36 + float64(i)*h*.28
+		c.Path(hand.Line([]hand.Pt{{X: x + w*.4, Y: ly}, {X: x + w*.4 + lw, Y: ly}}, seed+2+i, .6, 5, 0, 2), "none", ink, 8, `opacity=".85"`)
+	}
 }
 
 func pasos() *canvas {
