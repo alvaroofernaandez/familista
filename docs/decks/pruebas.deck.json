@@ -1,0 +1,39 @@
+{
+  "title": "Cuentas de prueba en preproducción",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · pruebas", "title": "Probar Familista con el móvil en un toque", "lede": "En preproducción podrás entrar sin correo y llenar una familia con miembros inventados para probar el sorteo y las votaciones.", "note": "Solo existe en preproducción; en producción no aparece nada."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Una cuenta de prueba es una cuenta de verdad con datos inventados", "lede": "Tiene nombre, perfil y sesión como cualquier otra, pero su correo termina en @prueba.invalid y nunca recibe nada."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy probar con otra persona cuesta demasiado", "items": [
+      {"title": "Hace falta un correo real", "text": "Cada persona necesita recibir el enlace mágico para entrar.", "tone": "warn"},
+      {"title": "Faltan personas", "text": "Un sorteo con dos personas no prueba casi nada.", "tone": "warn"},
+      {"title": "Se mezcla con lo real", "text": "Usar cuentas de verdad deja datos de prueba en ellas.", "tone": "warn"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Una tarde probando con tu hermano", "items": [
+      {"tag": "18:00", "title": "Cada uno abre preproducción en su móvil", "text": "Pulsa «Entrar con una cuenta de prueba» y ya está dentro.", "tone": "good"},
+      {"tag": "18:01", "title": "Tú creas una familia y le pasas la invitación", "text": "El enlace de siempre; él se une con su cuenta de prueba."},
+      {"tag": "18:02", "title": "Pulsas «Añadir 3 miembros de prueba»", "text": "La familia ya tiene cinco personas para el sorteo."},
+      {"tag": "18:05", "title": "Votáis y sorteáis el amigo invisible", "text": "Cada uno ve su resultado en su móvil.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se garantiza", "title": "Producción no se entera de nada", "items": [
+      {"title": "Apagado por defecto", "text": "Solo se enciende con PRUEBAS=true, y solo preproducción lo pone."},
+      {"title": "Sin interruptor no hay rutas", "text": "Las direcciones de prueba responden 404 y no sale ningún botón."},
+      {"title": "Marcadas como prueba", "text": "Llevan la etiqueta «Prueba» y se pueden borrar todas después."},
+      {"title": "Correos que no existen", "text": "@prueba.invalid es un dominio reservado: nunca se envía nada."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se construye", "lede": "Qué pieza hace qué y por qué se decidió así."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Un interruptor PRUEBAS", "Una sola llave que se ve en la configuración", "Detectar el entorno por la dirección web"],
+      ["Rutas que no existen sin él", "Nada de prueba puede llegar a producción", "Rutas que comprueban un permiso"],
+      ["Miembros inventados sin sesión", "Solo sirven para llenar sorteos y listas", "Poder entrar como ellos"],
+      ["Cuenta + miembros", "Lo elegiste: cubre móviles y grupos grandes", "Solo una de las dos cosas"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Cuatro pasos, cada uno con su commit", "items": [
+      {"title": "PT-1 Marca y llave", "text": "Columna «prueba» en cuentas y la variable PRUEBAS.", "tone": "good"},
+      {"title": "PT-2 Servidor", "text": "Entrar como prueba y añadir 3 miembros, con tests."},
+      {"title": "PT-3 Pantallas", "text": "Botón en /entrar, botón en la familia y etiqueta «Prueba»."},
+      {"title": "PT-4 Comprobar", "text": "Dos navegadores, sorteo completo, tests y build."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Construirlo y pedir al panel PRUEBAS=true en preproducción", "lede": "Sin verificar todavía: que el panel ya tenga preproducción desplegada."}
+  ]
+}
