@@ -3,10 +3,10 @@ import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 ---
 
-<App title="Crear familia · Familista">
-  <div class="card stack">
+<App title="Crear familia · Familista" heading="Tu familia" close="/inicio">
+  <div class="card">
     <h1 class="title-screen">Crea tu familia</h1>
-    <p class="text-muted">Después podrás invitar a los demás con un enlace.</p>
+    <p class="text-muted">Dale un nombre y elige la primera ocasión.</p>
     <Alert id="error" />
     <form id="form" class="stack" novalidate>
       <div class="field">
@@ -14,8 +14,26 @@ import Alert from '../../components/Alert.astro';
         <input class="input" id="nombre" name="nombre" maxlength="60" placeholder="Familia Ruiz" required autocomplete="off" aria-describedby="nombre-error" />
         <span class="field__error" id="nombre-error" hidden>Escribe cómo se llama tu familia.</span>
       </div>
+      <div class="field">
+        <label class="field__label" for="ocasion">Ocasión</label>
+        <div class="select-wrap">
+          <select class="select" id="ocasion">
+            <option value="reyes">Reyes Magos</option>
+            <option value="navidad">Navidad</option>
+            <option value="cumple">Cumpleaños</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="fecha-field" hidden>
+        <label class="field__label" for="fecha">Fecha del cumpleaños</label>
+        <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" aria-describedby="fecha-error" />
+        <span class="field__error" id="fecha-error" hidden>Elige una fecha.</span>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="sin-cuenta" checked />
+        <span class="check__text">Añadir a quien no tenga cuenta<small>Tú gestionarás su carta.</small></span>
+      </label>
       <button class="btn btn--block" type="submit" id="submit">Crear familia</button>
-      <a class="btn btn--ghost btn--block" href="/inicio">Ahora no</a>
     </form>
   </div>
 </App>
@@ -24,11 +42,14 @@ import Alert from '../../components/Alert.astro';
   import { api, busy, showAlert } from '../../scripts/api';
   import { message } from '../../scripts/familias';
 
-  const form = document.querySelector<HTMLFormElement>('#form')!;
-  const input = document.querySelector<HTMLInputElement>('#nombre')!;
-  const fieldError = document.querySelector<HTMLElement>('#nombre-error')!;
-  const alert = document.querySelector<HTMLElement>('#error');
-  const submit = document.querySelector<HTMLButtonElement>('#submit')!;
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const form = $<HTMLFormElement>('#form');
+  const input = $<HTMLInputElement>('#nombre');
+  const fieldError = $('#nombre-error');
+  const occasion = $<HTMLSelectElement>('#ocasion');
+  const date = $<HTMLInputElement>('#fecha');
+  const alert = $('#error');
+  const submit = $<HTMLButtonElement>('#submit');
 
   api('GET', '/api/me').then((r) => {
     if (r.status === 401) location.replace('/entrar');
@@ -38,6 +59,29 @@ import Alert from '../../components/Alert.astro';
     input.removeAttribute('aria-invalid');
     fieldError.hidden = true;
   });
+  occasion.addEventListener('change', () => {
+    $('#fecha-field').hidden = occasion.value !== 'cumple';
+  });
+  date.addEventListener('input', () => {
+    date.removeAttribute('aria-invalid');
+    $('#fecha-error').hidden = true;
+  });
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  /** The next day-and-month on or after today, as YYYY-MM-DD. */
+  function nextDate(month: number, day: number): string {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const year = new Date(now.getFullYear(), month - 1, day) < today ? now.getFullYear() + 1 : now.getFullYear();
+    return `${year}-${pad(month)}-${pad(day)}`;
+  }
+
+  function firstOccasion(): { nombre: string; fecha: string; anual: boolean } | null {
+    if (occasion.value === 'reyes') return { nombre: 'Reyes Magos', fecha: nextDate(1, 6), anual: true };
+    if (occasion.value === 'navidad') return { nombre: 'Navidad', fecha: nextDate(12, 25), anual: true };
+    return { nombre: 'Cumpleaños', fecha: date.value, anual: true };
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -49,14 +93,23 @@ import Alert from '../../components/Alert.astro';
       input.focus();
       return;
     }
-    const done = busy(submit, 'Creando…');
-    const r = await api<{ id: number }>('POST', '/api/familias', { nombre });
-    if (r.ok) {
-      location.assign(`/familia?id=${r.data.id}`);
+    if (occasion.value === 'cumple' && !date.value) {
+      date.setAttribute('aria-invalid', 'true');
+      $('#fecha-error').hidden = false;
+      date.focus();
       return;
     }
-    done();
-    if (r.status === 401) return location.replace('/entrar');
-    showAlert(alert, message(r.code));
+    const done = busy(submit, 'Creando…');
+    const r = await api<{ id: number }>('POST', '/api/familias', { nombre });
+    if (!r.ok) {
+      done();
+      if (r.status === 401) return location.replace('/entrar');
+      return showAlert(alert, message(r.code));
+    }
+    const first = firstOccasion();
+    // The family exists either way; a failed occasion can be added later from Ocasiones.
+    if (first) await api('POST', `/api/familias/${r.data.id}/ocasiones`, { ...first, perfilId: 0 });
+    const withoutAccount = $<HTMLInputElement>('#sin-cuenta').checked;
+    location.assign(withoutAccount ? `/familia/personas?id=${r.data.id}&sin-cuenta=1` : `/familia?id=${r.data.id}`);
   });
 </script>

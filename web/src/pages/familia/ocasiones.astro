@@ -4,88 +4,70 @@ import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
 ---
 
-<App title="Ocasiones · Familista">
-  <p class="text-muted" id="loading">Cargando las ocasiones…</p>
+<App title="Ocasiones · Familista" heading="Ocasiones" close="/inicio">
+  <div class="card" id="loading"><p class="text-muted">Cargando las ocasiones…</p></div>
 
   <div class="card" id="missing" hidden>
     <div class="empty">
+      <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
+      <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
       <h1 class="empty__title">No encontramos esta familia</h1>
       <p class="empty__text">Puede que el enlace esté incompleto o que ya no formes parte de ella.</p>
-      <a class="btn btn--secondary" href="/inicio">Ir a tus familias</a>
+      <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
     </div>
   </div>
 
+  <Alert id="error" />
+
   <div class="stack" id="page" hidden>
-    <div class="stack stack--tight">
-      <a class="text-small" id="back" href="/inicio">← Volver a la familia</a>
+    <div class="card">
       <h1 class="title-screen">Ocasiones</h1>
       <p class="text-muted" id="summary"></p>
     </div>
 
-    <Alert id="error" />
+    <h2 class="card__title" id="list-title">Próximas</h2>
+    <ul class="list" id="list"></ul>
+    <div class="card" id="empty" hidden><p class="text-muted">Todavía no hay ocasiones.</p></div>
+    <h2 class="card__title" id="past-title" hidden>Pasadas</h2>
+    <ul class="list" id="past" hidden></ul>
 
-    <div class="occasions-grid">
-      <section class="stack" aria-labelledby="list-title">
-        <h2 class="card__title" id="list-title">Próximas</h2>
-        <ul class="list" id="list"></ul>
-        <p class="text-muted" id="empty" hidden>Todavía no hay ocasiones.</p>
-        <h2 class="card__title" id="past-title" hidden>Pasadas</h2>
-        <ul class="list" id="past" hidden></ul>
-      </section>
-
-      <form class="card stack" id="form" hidden novalidate aria-labelledby="form-title">
-        <h2 class="card__title" id="form-title">Añadir una ocasión</h2>
-        <div class="row row--wrap" id="presets">
-          <button class="btn btn--ghost" type="button" id="preset-christmas">Navidad</button>
+    <form class="card" id="form" hidden novalidate aria-labelledby="form-title">
+      <h2 class="card__title" id="form-title">Añadir una ocasión</h2>
+      <div class="row row--wrap" id="presets">
+        <button class="btn btn--secondary" type="button" id="preset-christmas">Navidad</button>
+      </div>
+      <div class="field">
+        <label class="field__label" for="nombre">Nombre</label>
+        <input class="input" id="nombre" maxlength="60" autocomplete="off" required aria-describedby="nombre-error" />
+        <span class="field__error" id="nombre-error" hidden>Escribe un nombre de hasta 60 letras.</span>
+      </div>
+      <div class="field">
+        <label class="field__label" for="fecha">Fecha</label>
+        <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" required aria-describedby="fecha-error" />
+        <span class="field__error" id="fecha-error" hidden>Elige una fecha.</span>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="anual" />
+        <span class="check__text">Se repite cada año<small>Para cumpleaños, Navidad y otras fechas fijas.</small></span>
+      </label>
+      <div class="field">
+        <label class="field__label" for="perfil">Es el cumpleaños de</label>
+        <div class="select-wrap">
+          <select class="select" id="perfil"><option value="0">Nadie en concreto</option></select>
         </div>
-        <div class="field">
-          <label class="field__label" for="nombre">Nombre</label>
-          <input class="input" id="nombre" maxlength="60" autocomplete="off" required aria-describedby="nombre-error" />
-          <span class="field__error" id="nombre-error" hidden>Escribe un nombre de hasta 60 letras.</span>
-        </div>
-        <div class="field">
-          <label class="field__label" for="fecha">Fecha</label>
-          <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" required aria-describedby="fecha-error" />
-          <span class="field__error" id="fecha-error" hidden>Elige una fecha.</span>
-        </div>
-        <label class="check">
-          <input type="checkbox" id="anual" />
-          <span class="check__text">Se repite cada año<small>Para cumpleaños, Navidad y otras fechas fijas.</small></span>
-        </label>
-        <div class="field">
-          <label class="field__label" for="perfil">Es el cumpleaños de</label>
-          <div class="select-wrap">
-            <select class="select" id="perfil"><option value="0">Nadie en concreto</option></select>
-          </div>
-          <span class="field__hint">Esa persona no recibe el aviso de su propio cumpleaños.</span>
-        </div>
-        <div class="row">
-          <button class="btn" type="submit" id="submit">Guardar</button>
-          <button class="btn btn--ghost" type="button" id="cancel" hidden>Cancelar</button>
-        </div>
-      </form>
-    </div>
+        <span class="field__hint">Esa persona no recibe el aviso de su propio cumpleaños.</span>
+      </div>
+      <button class="btn btn--block" type="submit" id="submit">Guardar</button>
+      <button class="btn btn--ghost btn--block" type="button" id="cancel" hidden>Cancelar</button>
+    </form>
   </div>
   <Confirm />
 </App>
 
-<style>
-  .occasions-grid {
-    display: grid;
-    gap: var(--space-6);
-    align-items: start;
-  }
-  @media (min-width: 60rem) {
-    .occasions-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-    }
-  }
-</style>
-
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
   import { showToast } from '../../scripts/toast';
-  import { avatar, confirmAction, el, icon, message, type Detalle, type Ocasion } from '../../scripts/familias';
+  import { avatar, confirmAction, el, icon, longDate, message, type Detalle, type Ocasion } from '../../scripts/familias';
 
   const id = Number(new URLSearchParams(location.search).get('id'));
   const base = `/api/familias/${id}/ocasiones`;
@@ -109,12 +91,6 @@ import Confirm from '../../components/Confirm.astro';
     if (status === 401) return location.replace('/entrar');
     if (status === 404) return showMissing();
     showAlert(alert, message(code));
-  }
-
-  /** "16 de diciembre de 2026" from a YYYY-MM-DD string (no time zone shifts). */
-  function longDate(iso: string): string {
-    const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   function when(o: Ocasion): string {
@@ -154,7 +130,7 @@ import Confirm from '../../components/Confirm.astro';
     if (!r.ok) return fail(r.code, r.status);
     $('#loading').hidden = true;
     $('#page').hidden = false;
-    $<HTMLAnchorElement>('#back').href = `/familia?id=${id}`;
+    document.querySelector('.topbar a[aria-label="Cerrar"]')?.setAttribute('href', `/familia/personas?id=${id}`);
     const { ocasiones, puedeEditar } = r.data;
     const upcoming = ocasiones.filter((o) => !o.pasada);
     const past = ocasiones.filter((o) => o.pasada);

@@ -6,7 +6,8 @@
 // API for pages:
 //   props  title        <title> of the page.
 //          heading      topbar title (also id="topbar-title", so a page can set it later). No topbar without it.
-//          close        href of a "Cerrar" icon button before the title (the reference's close screens).
+//          close        href of a "Cerrar" icon button before the title (the reference's close screens, which have no tab bar).
+//          tabbar       show the phone tab bar; defaults to false when `close` is set, true otherwise.
 //          current      active nav entry: 'familia' | 'carta' | 'sugerencias' | 'ajustes' (default from the path).
 //          wallpaper    'acceso' | 'inicio' | 'carta' | 'invitacion' | 'ajustes' | 'vacio' (default 'inicio').
 //          top          overrides the safe-zone offset of that wallpaper (any CSS length).
@@ -25,8 +26,10 @@ interface Props {
   current?: 'familia' | 'carta' | 'sugerencias' | 'ajustes';
   wallpaper?: Wallpaper;
   top?: string;
+  tabbar?: boolean;
 }
 const { title, description, heading, close, wallpaper = 'inicio', top } = Astro.props;
+const tabbar = Astro.props.tabbar ?? !close;
 const path = Astro.url.pathname.replace(/\/+$/, '');
 const current =
   Astro.props.current ??
@@ -76,6 +79,7 @@ const hasTopbar = Boolean(heading || close || Astro.slots.has('action'));
       </main>
     </div>
     <div class="toast-region" id="toasts" aria-live="polite"></div>
+    {tabbar && (
     <nav class="tabbar" aria-label="Principal">
       {items.map((i) => (
         <a class="tabbar__item" href={i.href} data-nav={i.key} aria-current={current === i.key ? 'page' : undefined}>
@@ -83,6 +87,7 @@ const hasTopbar = Boolean(heading || close || Astro.slots.has('action'));
         </a>
       ))}
     </nav>
+    )}
   </div>
 </Base>
 

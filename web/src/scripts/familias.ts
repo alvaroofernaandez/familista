@@ -15,6 +15,7 @@ export type Miembro = {
   gestor?: string;
   tuyo: boolean;
   yo: boolean;
+  deseos: number;
 };
 export type Invitacion = { code: string; url: string; expiresAt: string };
 export type Detalle = {
@@ -46,6 +47,8 @@ const messages: Record<string, string> = {
   carta_full: 'La carta está llena: borra algún deseo antes de añadir más.',
   invalid_occasion: 'Revisa la ocasión: pon un nombre de hasta 60 letras y una fecha válida.',
   not_found: 'No encontramos eso. Puede que ya no exista.',
+  invalid_email: 'Revisa el correo: parece que le falta algo.',
+  mail_unavailable: 'Ahora mismo no podemos enviar correos. Comparte el enlace tú.',
   invite_not_found: 'Esta invitación ya no vale. Pide un enlace nuevo a tu familia.',
 };
 
@@ -94,6 +97,17 @@ export function badge(text: string, iconName?: string, variant = ''): HTMLElemen
 /** "2 personas", "1 persona". */
 export function people(n: number): string {
   return n === 1 ? '1 persona' : `${n} personas`;
+}
+
+/** "1 deseo", "4 deseos". */
+export function deseos(n: number): string {
+  return n === 1 ? '1 deseo' : `${n} deseos`;
+}
+
+/** "6 de enero de 2027" from a YYYY-MM-DD string (no time zone shifts). */
+export function longDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 /** A date like "16 de diciembre". */

@@ -1,11 +1,12 @@
 ---
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
-import Confirm from '../../components/Confirm.astro';
 ---
 
 <App title="Tu familia · Familista">
-  <p class="text-muted" id="loading">Cargando la familia…</p>
+  <a slot="action" class="avatar-stack" id="stack" href="/familia/personas" aria-label="Personas de la familia" hidden></a>
+
+  <div class="card" id="loading"><p class="text-muted">Cargando la familia…</p></div>
 
   <div class="card" id="missing" hidden>
     <div class="empty">
@@ -13,390 +14,114 @@ import Confirm from '../../components/Confirm.astro';
       <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
       <h1 class="empty__title">No encontramos esta familia</h1>
       <p class="empty__text">Puede que el enlace esté incompleto o que ya no formes parte de ella.</p>
-      <a class="btn btn--secondary" href="/inicio">Ir a tus familias</a>
+      <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
     </div>
   </div>
 
-  <div class="stack" id="page" hidden>
-    <div class="stack stack--tight">
-      <div class="row row--between row--wrap">
-        <h1 class="title-screen" id="name"></h1>
-        <button class="btn btn--ghost" type="button" id="rename-open" hidden>Cambiar nombre</button>
-      </div>
-      <p class="text-muted" id="summary"></p>
-    </div>
-    <form class="card stack" id="rename" hidden novalidate>
-      <div class="field">
-        <label class="field__label" for="rename-input">Nombre de la familia</label>
-        <input class="input" id="rename-input" maxlength="60" autocomplete="off" required />
-      </div>
-      <div class="row">
-        <button class="btn" type="submit">Guardar</button>
-        <button class="btn btn--ghost" type="button" id="rename-cancel">Cancelar</button>
-      </div>
-    </form>
+  <Alert id="error" />
 
-    <Alert id="error" />
-
-    <section class="card stack" id="invite" hidden aria-labelledby="invite-title">
-      <h2 class="card__title" id="invite-title">Invita a tu familia</h2>
-      <div class="stack" id="invite-none">
-        <p class="text-muted">Crea un enlace y compártelo por donde habléis. Quien lo abra podrá unirse durante 14 días.</p>
-        <button class="btn btn--block" type="button" id="invite-create">
-          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
-          Crear enlace de invitación
-        </button>
-      </div>
-      <div class="stack" id="invite-live" hidden>
-        <div class="field">
-          <label class="field__label" for="invite-url">Enlace de invitación</label>
-          <input class="input" id="invite-url" readonly />
-          <span class="field__hint" id="invite-expiry"></span>
-        </div>
-        <button class="btn btn--block" type="button" id="invite-share" hidden>
-          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-compartir"></use></svg>
-          Compartir enlace
-        </button>
-        <button class="btn btn--secondary btn--block" type="button" id="invite-copy">
-          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
-          Copiar enlace
-        </button>
-        <div class="row row--wrap">
-          <button class="btn btn--ghost" type="button" id="invite-renew">Crear otro enlace</button>
-          <button class="btn btn--ghost" type="button" id="invite-revoke">Anular enlace</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="card stack" aria-labelledby="occasions-title">
-      <h2 class="card__title" id="occasions-title">Ocasiones</h2>
-      <p class="text-muted">Cumpleaños, Navidad y otras fechas. Os avisamos por correo con tiempo para preparar los regalos.</p>
-      <a class="btn btn--secondary" id="occasions-link" href="/familia/ocasiones">Ver las ocasiones</a>
-    </section>
-
-    <section class="stack" aria-labelledby="members-title">
-      <h2 class="card__title" id="members-title">Personas de la familia</h2>
-      <ul class="list" id="members"></ul>
-    </section>
-
-    <section class="card stack" aria-labelledby="managed-title">
-      <h2 class="card__title" id="managed-title">Personas que gestionas tú</h2>
-      <p class="text-muted">Para quien no tiene correo, como los peques o los abuelos: tú escribes su carta.</p>
-      <ul class="list" id="managed" hidden></ul>
-      <form class="stack" id="managed-form" novalidate>
-        <div class="field">
-          <label class="field__label" for="managed-name">Nombre</label>
-          <input class="input" id="managed-name" maxlength="60" autocomplete="off" placeholder="Pilar" required aria-describedby="managed-error" />
-          <span class="field__error" id="managed-error" hidden>Escribe su nombre.</span>
-        </div>
-        <button class="btn btn--secondary" type="submit" id="managed-submit">
-          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-perfil-gestionado"></use></svg>
-          Añadir a la familia
-        </button>
-      </form>
-    </section>
-
-    <div class="stack stack--tight">
-      <button class="btn btn--danger" type="button" id="leave">
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-salir"></use></svg>
-        Salir de la familia
-      </button>
-      <p class="text-small text-muted">Si sales, también salen las personas que gestionas tú.</p>
-    </div>
+  <div class="card card--accent" id="countdown" hidden>
+    <span class="badge badge--highlight" style="align-self:flex-start" id="occasion-badge">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corona"></use></svg>
+      <span id="occasion-name"></span>
+    </span>
+    <h1 class="title-screen" style="color:var(--accent-soft-fg)" id="occasion-date"></h1>
+    <p id="occasion-text"></p>
   </div>
-  <Confirm />
+
+  <h2 class="card__title" id="cartas-title" hidden>Cartas de la familia</h2>
+  <ul class="list" id="cartas" hidden></ul>
 </App>
 
 <script>
-  import { api, busy, showAlert } from '../../scripts/api';
-  import { showToast } from '../../scripts/toast';
+  import { api, showAlert } from '../../scripts/api';
   import {
     avatar,
-    badge,
-    confirmAction,
-    day,
+    deseos,
     el,
-    icon,
+    longDate,
     message,
-    people,
     type Detalle,
     type Miembro,
-    type Perfil,
+    type Ocasion,
   } from '../../scripts/familias';
 
   const id = Number(new URLSearchParams(location.search).get('id'));
-  const base = `/api/familias/${id}`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
-  let family: Detalle;
-
-  function notify(text: string) {
-    showAlert(alert, '');
-    showToast(text, { kind: 'success' });
-  }
-
-  function fail(code: string, status: number) {
-    if (status === 401) return location.replace('/entrar');
-    if (status === 404) return showMissing();
-    showAlert(alert, message(code));
-  }
 
   function showMissing() {
     $('#loading').hidden = true;
-    $('#page').hidden = true;
     $('#missing').hidden = false;
+    $('#topbar-title').textContent = 'Tu familia';
+  }
+
+  function sub(m: Miembro): string {
+    if (!m.gestionado || m.yo) return deseos(m.deseos);
+    const who = m.tuyo ? 'lo gestionas tú' : `lo gestiona ${m.gestor ?? 'otra persona'}`;
+    return `${m.nombre} (${who}) · ${deseos(m.deseos)}`;
+  }
+
+  function renderCountdown(next: Ocasion | undefined, admin: boolean) {
+    const card = $('#countdown');
+    card.hidden = false;
+    if (!next) {
+      $('#occasion-badge').hidden = true;
+      $('#occasion-date').textContent = 'Sin ocasión a la vista';
+      $('#occasion-text').textContent = admin
+        ? 'Añade una fecha en las ocasiones de la familia para tener la cuenta atrás.'
+        : 'Quienes administran la familia pueden añadir una fecha.';
+      return;
+    }
+    $('#occasion-name').textContent = next.nombre;
+    $('#occasion-date').textContent = longDate(next.proxima);
+    $('#occasion-text').textContent =
+      next.dias === 0
+        ? `Hoy es ${next.nombre}. Quizá quieras mirar las cartas.`
+        : next.dias === 1
+          ? `Falta 1 día para ${next.nombre}. Quizá quieras mirar las cartas.`
+          : `Faltan ${next.dias} días para ${next.nombre}. Quizá quieras mirar las cartas.`;
   }
 
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
-    const [r, p] = await Promise.all([api<Detalle>('GET', base), api<{ perfiles: Perfil[] }>('GET', '/api/perfiles')]);
-    if (!r.ok) return fail(r.code, r.status);
-    family = r.data;
+    const [r, o] = await Promise.all([
+      api<Detalle>('GET', `/api/familias/${id}`),
+      api<{ ocasiones: Ocasion[] }>('GET', `/api/familias/${id}/ocasiones`),
+    ]);
+    if (!r.ok) {
+      if (r.status === 401) return location.replace('/entrar');
+      if (r.status === 404) return showMissing();
+      $('#loading').hidden = true;
+      return showAlert(alert, message(r.code));
+    }
+    const family = r.data;
     $('#loading').hidden = true;
-    $('#page').hidden = false;
     document.title = `${family.nombre} · Familista`;
-    $('#name').textContent = family.nombre;
-    $('#summary').textContent =
-      family.rol === 'admin' ? `${people(family.miembros.length)} · La administras tú` : people(family.miembros.length);
-    $('#rename-open').hidden = family.rol !== 'admin';
-    $<HTMLAnchorElement>('#occasions-link').href = `/familia/ocasiones?id=${id}`;
-    renderInvite();
-    renderMembers();
-    renderManaged(p.ok ? p.data.perfiles : []);
-  }
+    $('#topbar-title').textContent = family.nombre;
 
-  // --- Invite -----------------------------------------------------------------
+    const stack = $<HTMLAnchorElement>('#stack');
+    stack.href = `/familia/personas?id=${id}`;
+    stack.replaceChildren(...family.miembros.slice(0, 3).map((m) => avatar(m.nombre, m.perfilId, m.gestionado, 'sm')));
+    stack.hidden = false;
 
-  function renderInvite() {
-    $('#invite').hidden = family.rol !== 'admin';
-    const inv = family.invitacion;
-    $('#invite-none').hidden = inv !== null;
-    $('#invite-live').hidden = inv === null;
-    if (!inv) return;
-    $<HTMLInputElement>('#invite-url').value = inv.url;
-    $('#invite-expiry').textContent = `Funciona hasta el ${day(inv.expiresAt)}.`;
-    $('#invite-share').hidden = typeof navigator.share !== 'function';
-  }
+    renderCountdown(o.ok ? o.data.ocasiones.find((x) => !x.pasada) : undefined, family.rol === 'admin');
 
-  async function createInvite(button: HTMLButtonElement) {
-    const restore = busy(button, 'Creando…');
-    const r = await api<Detalle['invitacion']>('POST', `${base}/invitacion`);
-    restore();
-    if (!r.ok) return fail(r.code, r.status);
-    family.invitacion = r.data;
-    renderInvite();
-    notify('Enlace listo para compartir.');
-  }
-
-  $<HTMLButtonElement>('#invite-create').addEventListener('click', (e) => createInvite(e.currentTarget as HTMLButtonElement));
-  $<HTMLButtonElement>('#invite-renew').addEventListener('click', async (e) => {
-    const ok = await confirmAction('¿Crear otro enlace?', 'El enlace de ahora dejará de funcionar.', 'Crear otro');
-    if (ok) createInvite(e.currentTarget as HTMLButtonElement);
-  });
-  $<HTMLButtonElement>('#invite-revoke').addEventListener('click', async () => {
-    const ok = await confirmAction('¿Anular el enlace?', 'Nadie más podrá unirse con él. Puedes crear otro cuando quieras.', 'Anular enlace');
-    if (!ok) return;
-    const r = await api('DELETE', `${base}/invitacion`);
-    if (!r.ok) return fail(r.code, r.status);
-    family.invitacion = null;
-    renderInvite();
-    notify('Enlace anulado.');
-  });
-  $<HTMLButtonElement>('#invite-copy').addEventListener('click', async () => {
-    const input = $<HTMLInputElement>('#invite-url');
-    try {
-      await navigator.clipboard.writeText(input.value);
-      notify('Enlace copiado.');
-    } catch {
-      input.select();
-      showAlert(alert, 'No hemos podido copiarlo. Selecciona el enlace y cópialo tú.');
-    }
-  });
-  $<HTMLButtonElement>('#invite-share').addEventListener('click', () => {
-    if (!family.invitacion) return;
-    navigator
-      .share({ title: `Únete a ${family.nombre}`, text: 'Te invito a nuestra familia en Familista.', url: family.invitacion.url })
-      .catch(() => {});
-  });
-
-  // --- Rename -----------------------------------------------------------------
-
-  $('#rename-open').addEventListener('click', () => {
-    $<HTMLInputElement>('#rename-input').value = family.nombre;
-    $('#rename').hidden = false;
-    $('#rename-input').focus();
-  });
-  $('#rename-cancel').addEventListener('click', () => ($('#rename').hidden = true));
-  $<HTMLFormElement>('#rename').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const nombre = $<HTMLInputElement>('#rename-input').value.trim();
-    const r = await api<{ nombre: string }>('PATCH', base, { nombre });
-    if (!r.ok) return fail(r.code, r.status);
-    $('#rename').hidden = true;
-    await load();
-    notify('Nombre cambiado.');
-  });
-
-  // --- Members ----------------------------------------------------------------
-
-  function memberSub(m: Miembro): string {
-    if (m.gestionado) return m.tuyo ? 'Lo gestionas tú' : `Lo gestiona ${m.gestor ?? 'otra persona'}`;
-    return m.yo ? 'Tú' : 'Miembro';
-  }
-
-  function action(label: string, iconName: string | null, onClick: () => void, aria?: string): HTMLButtonElement {
-    const b = el('button', iconName && !label ? 'btn btn--ghost btn--icon' : 'btn btn--ghost');
-    b.type = 'button';
-    if (iconName) b.append(icon(iconName));
-    if (label) b.append(label);
-    if (aria) b.setAttribute('aria-label', aria);
-    b.addEventListener('click', onClick);
-    return b;
-  }
-
-  function renderMembers() {
-    const list = $<HTMLUListElement>('#members');
+    const list = $<HTMLUListElement>('#cartas');
     list.replaceChildren();
-    const admin = family.rol === 'admin';
     for (const m of family.miembros) {
-      const row = el('li', 'row-item');
+      const link = el('a', 'row-item');
+      link.href = `/carta?perfil=${m.perfilId}`;
       const body = el('span', 'row-item__body');
-      body.append(el('span', 'row-item__title', m.yo ? `${m.nombre} (tú)` : m.nombre), el('span', 'row-item__sub', memberSub(m)));
-      row.append(avatar(m.nombre, m.perfilId, m.gestionado), body);
-      if (m.rol === 'admin') row.append(badge('Administra', 'admin', 'accent'));
-      const carta = el('a', 'btn btn--ghost', 'Carta');
-      carta.href = `/carta?perfil=${m.perfilId}`;
-      carta.setAttribute('aria-label', m.yo ? 'Tu carta' : `Carta de ${m.nombre}`);
-      const actions = el('span', 'member-actions');
-      actions.append(carta);
-      if (admin && !m.gestionado) {
-        actions.append(
-          m.rol === 'admin'
-            ? action(m.yo ? 'Dejar de administrar' : 'Quitar admin', null, () => setRole(m, 'miembro'))
-            : action('Hacer admin', null, () => setRole(m, 'admin')),
-        );
-      }
-      if (!m.yo && (admin || (m.gestionado && m.tuyo))) {
-        actions.append(action('', 'borrar', () => remove(m), `Quitar a ${m.nombre} de la familia`));
-      }
-      row.append(actions);
-      list.append(row);
+      body.append(el('span', 'row-item__title', m.yo ? 'Tu carta' : `Carta de ${m.nombre}`), el('span', 'row-item__sub', sub(m)));
+      link.append(avatar(m.nombre, m.perfilId, m.gestionado), body);
+      const item = el('li');
+      item.append(link);
+      list.append(item);
     }
+    $('#cartas-title').hidden = false;
+    list.hidden = false;
   }
-
-  async function setRole(m: Miembro, rol: 'admin' | 'miembro') {
-    const r = await api('PATCH', `${base}/miembros/${m.perfilId}`, { rol });
-    if (!r.ok) return fail(r.code, r.status);
-    await load();
-    notify(rol === 'admin' ? `${m.nombre} ya administra la familia.` : 'Hecho.');
-  }
-
-  async function remove(m: Miembro) {
-    const extra = m.gestionado ? '' : ' También saldrán las personas que gestiona.';
-    const ok = await confirmAction(`¿Quitar a ${m.nombre}?`, `Dejará de ver la familia y sus cartas.${extra}`, 'Quitar');
-    if (!ok) return;
-    const r = await api('DELETE', `${base}/miembros/${m.perfilId}`);
-    if (!r.ok) return fail(r.code, r.status);
-    await load();
-    notify(`${m.nombre} ya no está en la familia.`);
-  }
-
-  // --- Managed perfiles ---------------------------------------------------------
-
-  function renderManaged(perfiles: Perfil[]) {
-    const inFamily = new Set(family.miembros.map((m) => m.perfilId));
-    const outside = perfiles.filter((p) => !p.propio && !inFamily.has(p.id));
-    const list = $<HTMLUListElement>('#managed');
-    list.replaceChildren();
-    list.hidden = outside.length === 0;
-    for (const p of outside) {
-      const row = el('li', 'row-item');
-      const body = el('span', 'row-item__body');
-      body.append(el('span', 'row-item__title', p.nombre), el('span', 'row-item__sub', 'Todavía no está en esta familia'));
-      row.append(avatar(p.nombre, p.id, true), body, action('Añadir', 'anadir', () => addPerfil(p)));
-      list.append(row);
-    }
-  }
-
-  async function addPerfil(p: Perfil) {
-    const r = await api('POST', `${base}/perfiles`, { perfilId: p.id });
-    if (!r.ok) return fail(r.code, r.status);
-    await load();
-    notify(`${p.nombre} ya está en la familia.`);
-  }
-
-  const managedInput = $<HTMLInputElement>('#managed-name');
-  managedInput.addEventListener('input', () => {
-    managedInput.removeAttribute('aria-invalid');
-    $('#managed-error').hidden = true;
-  });
-  $<HTMLFormElement>('#managed-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const nombre = managedInput.value.trim();
-    if (!nombre) {
-      managedInput.setAttribute('aria-invalid', 'true');
-      $('#managed-error').hidden = false;
-      managedInput.focus();
-      return;
-    }
-    const restore = busy($<HTMLButtonElement>('#managed-submit'), 'Añadiendo…');
-    const created = await api<Perfil>('POST', '/api/perfiles', { nombre });
-    if (!created.ok) {
-      restore();
-      return fail(created.code, created.status);
-    }
-    const added = await api('POST', `${base}/perfiles`, { perfilId: created.data.id });
-    restore();
-    if (!added.ok) return fail(added.code, added.status);
-    managedInput.value = '';
-    await load();
-    notify(`${nombre} ya está en la familia.`);
-  });
-
-  // --- Leave ------------------------------------------------------------------
-
-  $<HTMLButtonElement>('#leave').addEventListener('click', async () => {
-    const alone = family.miembros.filter((m) => !m.gestionado).length === 1;
-    const ok = await confirmAction(
-      `¿Salir de ${family.nombre}?`,
-      alone
-        ? 'Eres la única persona con cuenta en esta familia: si sales, la familia se borra.'
-        : 'Dejarás de ver sus cartas. Para volver necesitarás otra invitación.',
-      'Salir',
-    );
-    if (!ok) return;
-    const r = await api('POST', `${base}/salir`);
-    if (!r.ok) return fail(r.code, r.status);
-    location.assign('/inicio');
-  });
 
   load();
 </script>
-
-<style is:global>
-  /* Narrow screens: member actions wrap onto their own line instead of overflowing. */
-  #members .row-item { flex-wrap: wrap; }
-  .member-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
-  /* Wide screens: members on the left, invite, occasions and managed people on the right. */
-  @media (min-width: 64rem) {
-    #page {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-      grid-auto-flow: dense;
-      gap: var(--stack-gap) var(--space-6);
-      align-items: start;
-    }
-    #page > * {
-      grid-column: 1 / -1;
-    }
-    #page > #invite,
-    #page > [aria-labelledby='occasions-title'],
-    #page > [aria-labelledby='managed-title'] {
-      grid-column: 2;
-    }
-    #page > [aria-labelledby='members-title'] {
-      grid-column: 1;
-      grid-row: span 3;
-    }
-  }
-</style>

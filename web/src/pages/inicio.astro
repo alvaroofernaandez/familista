@@ -3,27 +3,23 @@ import App from '../layouts/App.astro';
 import Alert from '../components/Alert.astro';
 ---
 
-<App title="Tus familias · Familista">
-  <div class="row row--between">
-    <h1 class="title-screen">Tus familias</h1>
-    <a class="btn btn--secondary" href="/familia/nueva" id="new" hidden>
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
-      Crear familia
-    </a>
-  </div>
+<App title="Tus familias · Familista" heading="Tus familias">
+  <a slot="action" class="btn btn--secondary" href="/familia/nueva" id="new" hidden>
+    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
+    Crear familia
+  </a>
   <Alert id="error" />
-  <section class="card stack" id="cartas" hidden aria-labelledby="cartas-title">
-    <h2 class="card__title" id="cartas-title">Tus cartas</h2>
-    <ul class="list" id="cartas-list"></ul>
-  </section>
-  <p class="text-muted" id="loading">Cargando tus familias…</p>
+  <div class="card" id="loading"><p class="text-muted">Cargando tus familias…</p></div>
+  <h2 class="card__title" id="families-title" hidden>Tus familias</h2>
   <ul class="list" id="families" hidden></ul>
+  <h2 class="card__title" id="cartas-title" hidden>Tus cartas</h2>
+  <ul class="list" id="cartas-list" hidden></ul>
   <div class="card" id="empty" hidden>
     <div class="empty">
       <img class="empty__art ill-light" src="/img/sin-familia.svg" alt="" width="320" height="240" />
       <img class="empty__art ill-dark" src="/img/sin-familia-dark.svg" alt="" width="320" height="240" />
-      <h2 class="empty__title">Todavía no estás en ninguna familia</h2>
-      <p class="empty__text">Crea la tuya o pide a alguien de tu familia su enlace de invitación.</p>
+      <h1 class="empty__title">Todavía no estás en ninguna familia</h1>
+      <p class="empty__text">Crea la tuya o únete con una invitación.</p>
       <a class="btn" href="/familia/nueva">Crear familia</a>
     </div>
   </div>
@@ -59,7 +55,8 @@ import Alert from '../components/Alert.astro';
       item.append(link);
       list.append(item);
     }
-    document.querySelector<HTMLElement>('#cartas')!.hidden = false;
+    document.querySelector<HTMLElement>('#cartas-title')!.hidden = false;
+    list.hidden = false;
   }
 
   async function load() {
@@ -74,6 +71,7 @@ import Alert from '../components/Alert.astro';
     document.querySelector<HTMLElement>('#empty')!.hidden = families.length > 0;
     document.querySelector<HTMLElement>('#new')!.hidden = families.length === 0;
     list.hidden = families.length === 0;
+    document.querySelector<HTMLElement>('#families-title')!.hidden = families.length === 0;
     for (const f of families) {
       const link = el('a', 'row-item');
       link.href = `/familia?id=${f.id}`;
