@@ -151,11 +151,6 @@ export function longDate(iso: string): string {
   return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-/** A date like "16 de diciembre". */
-export function day(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
-}
-
 /**
  * Asks for confirmation with the page's <dialog id="confirm">; resolves true on accept.
  * `title` is a question ("¿Quitar este deseo?"), `accept` the exact verb ("Quitar deseo"),
