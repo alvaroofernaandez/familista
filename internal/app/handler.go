@@ -101,8 +101,23 @@ func logRequests(log *slog.Logger, next http.Handler) http.Handler {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
-		log.Info("request", "method", r.Method, "path", r.URL.Path, "status", rec.status, "ms", time.Since(start).Milliseconds())
+		log.Info("request", "method", r.Method, "path", redactPath(r.URL.Path), "status", rec.status, "ms", time.Since(start).Milliseconds())
 	})
+}
+
+// redactPath hides the invite code, a bearer secret, from /i/{code} and
+// /api/invitaciones/{code}[/...] before the path reaches the log.
+func redactPath(p string) string {
+	for _, prefix := range []string{"/i/", "/api/invitaciones/"} {
+		if rest, ok := strings.CutPrefix(p, prefix); ok {
+			_, tail, _ := strings.Cut(rest, "/")
+			if tail != "" {
+				tail = "/" + tail
+			}
+			return prefix + "{code}" + tail
+		}
+	}
+	return p
 }
 
 // siteHandler serves files from site with clean URLs: /lista resolves to

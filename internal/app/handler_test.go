@@ -1,9 +1,11 @@
 package app_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -294,5 +296,28 @@ func TestServiceWorkerCacheIsKeyedByRevision(t *testing.T) {
 	_, body := get(t, h, "/sw.js")
 	if strings.Contains(body, "__REVISION__") || !strings.Contains(body, "'"+app.Revision()+"'") {
 		t.Errorf("sw.js = %q, want the build revision %q in place of the placeholder", body, app.Revision())
+	}
+}
+
+func TestRequestLogDoesNotLeakInviteCodes(t *testing.T) {
+	var buf bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&buf, nil))
+	h := app.NewHandler(site(), okPing, log, func(mux *http.ServeMux) {
+		mux.HandleFunc("GET /i/{code}", func(http.ResponseWriter, *http.Request) {})
+		mux.HandleFunc("GET /api/invitaciones/{code}", func(http.ResponseWriter, *http.Request) {})
+		mux.HandleFunc("POST /api/invitaciones/{code}/unirse", func(http.ResponseWriter, *http.Request) {})
+	})
+	for _, c := range []struct{ method, path string }{
+		{"GET", "/i/SECRETCODE1"}, {"GET", "/api/invitaciones/SECRETCODE2"}, {"POST", "/api/invitaciones/SECRETCODE3/unirse"},
+	} {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(c.method, c.path, nil))
+	}
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/lista", nil))
+	out := buf.String()
+	if strings.Contains(out, "SECRETCODE") {
+		t.Errorf("log leaks an invite code:\n%s", out)
+	}
+	if !strings.Contains(out, "/i/") || !strings.Contains(out, "/lista") {
+		t.Errorf("log lost the paths:\n%s", out)
 	}
 }
