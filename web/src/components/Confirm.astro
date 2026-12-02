@@ -1,0 +1,15 @@
+---
+// The brand dialog used to confirm a destructive action; filled by
+// confirmAction() in scripts/familias.ts.
+---
+
+<dialog class="dialog" id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 class="dialog__title" id="confirm-title"></h2>
+    <p class="dialog__body"></p>
+    <div class="dialog__actions">
+      <button class="btn btn--secondary" value="cancel">Mejor no</button>
+      <button class="btn btn--danger" value="ok"></button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,107 @@
+---
+// The join page. Go serves it at /i/{code} with the inviting family's title
+// and Open Graph tags injected (internal/familias/invitepage.go): keep the
+// title and description below in step with that file's test fixture.
+import Auth from '../layouts/Auth.astro';
+import Alert from '../components/Alert.astro';
+---
+
+<Auth title="Únete a una familia · Familista" description="Te han invitado a una familia en Familista.">
+  <p class="text-muted" id="loading">Abriendo la invitación…</p>
+
+  <div class="stack" id="invite" hidden>
+    <h1 class="title-screen" id="title"></h1>
+    <p class="text-muted">Escribe tu carta y mira las de los demás. Lo que reservéis queda en secreto.</p>
+    <p class="text-small text-muted" id="count"></p>
+    <Alert id="error" />
+    <form class="stack" id="join" hidden novalidate>
+      <div class="field">
+        <label class="field__label" for="nombre">¿Cómo te llama tu familia?</label>
+        <input class="input" id="nombre" maxlength="60" autocomplete="given-name" placeholder="Tu nombre" />
+      </div>
+      <button class="btn btn--block" type="submit" id="submit">Unirme a la familia</button>
+    </form>
+    <div class="stack" id="signin" hidden>
+      <p>Para unirte, entra en Familista con tu correo. Es un momento y no hace falta contraseña.</p>
+      <button class="btn btn--block" type="button" id="signin-go">Entrar para unirme</button>
+    </div>
+    <a class="btn btn--ghost btn--block" href="/inicio">Ahora no</a>
+  </div>
+
+  <div class="empty" id="expired" hidden>
+    <img class="empty__art ill-light" src="/img/invitacion-caducada.svg" alt="" width="320" height="240" />
+    <img class="empty__art ill-dark" src="/img/invitacion-caducada-dark.svg" alt="" width="320" height="240" />
+    <h1 class="empty__title">Esta invitación ya no vale</h1>
+    <p class="empty__text">Las invitaciones duran 14 días y se pueden anular. Pide un enlace nuevo a tu familia.</p>
+    <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
+  </div>
+</Auth>
+
+<script>
+  import { api, busy, showAlert } from '../scripts/api';
+  import { message, people, PENDING_INVITE_KEY } from '../scripts/familias';
+
+  type Preview = { familia: string; invitadoPor: string; miembros: number };
+  type Me = { email: string; name: string };
+
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const match = location.pathname.match(/^\/i\/([A-Za-z0-9_-]{22})\/?$/);
+  const code = match ? match[1] : '';
+  const alert = $('#error');
+
+  function expired() {
+    $('#loading').hidden = true;
+    $('#invite').hidden = true;
+    $('#expired').hidden = false;
+  }
+
+  async function load() {
+    if (!code) return expired();
+    const [preview, me] = await Promise.all([api<Preview>('GET', `/api/invitaciones/${code}`), api<Me>('GET', '/api/me')]);
+    if (!preview.ok) {
+      if (preview.status === 404) return expired();
+      $('#loading').hidden = true;
+      $('#invite').hidden = false;
+      return showAlert(alert, message(preview.code));
+    }
+    const p = preview.data;
+    $('#loading').hidden = true;
+    $('#invite').hidden = false;
+    $('#title').textContent = p.invitadoPor ? `${p.invitadoPor} te ha invitado a ${p.familia}` : `Te han invitado a ${p.familia}`;
+    $('#count').textContent = `Ya sois ${people(p.miembros)}.`;
+    if (me.ok) {
+      $('#join').hidden = false;
+      if (me.data.name) $<HTMLInputElement>('#nombre').value = me.data.name;
+    } else {
+      $('#signin').hidden = false;
+    }
+  }
+
+  $('#signin-go').addEventListener('click', () => {
+    localStorage.setItem(PENDING_INVITE_KEY, code);
+    location.assign('/entrar');
+  });
+
+  $<HTMLFormElement>('#join').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAlert(alert, '');
+    const done = busy($<HTMLButtonElement>('#submit'), 'Uniéndote…');
+    const nombre = $<HTMLInputElement>('#nombre').value.trim();
+    const r = await api<{ familiaId: number }>('POST', `/api/invitaciones/${code}/unirse`, { nombre });
+    if (r.ok) {
+      localStorage.removeItem(PENDING_INVITE_KEY);
+      location.assign(`/familia?id=${r.data.familiaId}`);
+      return;
+    }
+    done();
+    if (r.status === 404) return expired();
+    if (r.status === 401) {
+      $('#join').hidden = true;
+      $('#signin').hidden = false;
+      return;
+    }
+    showAlert(alert, message(r.code));
+  });
+
+  load();
+</script>

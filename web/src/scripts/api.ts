@@ -1,14 +1,14 @@
 // Small client for the JSON API, shared by the sign-in pages.
 
 /** Where the browser goes once signed in (cuentas.AfterSignInPath). */
-export const AFTER_SIGN_IN = '/ajustes/sesion';
+export const AFTER_SIGN_IN = '/inicio';
 
 /** Remembers the address between the sign-in and check-email pages. */
 export const EMAIL_KEY = 'familista.email';
 
 export type Result<T> = { ok: true; status: number; data: T } | { ok: false; status: number; code: string };
 
-export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<Result<T>> {
+export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<Result<T>> {
   let res: Response;
   try {
     res = await fetch(path, {

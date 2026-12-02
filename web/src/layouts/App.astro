@@ -1,0 +1,35 @@
+---
+// Shell of the signed-in pages: a top bar with the logo (home) and settings,
+// then one centred column. Icons come from the brand sprite, unchanged.
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+---
+
+<Base title={title} description={description}>
+  <header class="topbar">
+    <a class="topbar__brand" href="/inicio" aria-label="Familista, tus familias">
+      <img class="ill-light" src="/img/horizontal.svg" alt="" width="138" height="32" />
+      <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="" width="138" height="32" />
+    </a>
+    <span class="topbar__title"></span>
+    <a class="btn btn--ghost btn--icon" href="/ajustes" aria-label="Ajustes">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-ajustes"></use></svg>
+    </a>
+  </header>
+  <main class="app-page stack">
+    <slot />
+  </main>
+</Base>
+
+<style>
+  .app-page {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+</style>

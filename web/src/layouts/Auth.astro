@@ -4,16 +4,17 @@ import Base from './Base.astro';
 
 interface Props {
   title: string;
+  description?: string;
 }
-const { title } = Astro.props;
+const { title, description } = Astro.props;
 ---
 
-<Base title={title}>
+<Base title={title} description={description}>
   <main class="auth">
     <div class="card stack">
       <div class="row auth__logo">
-        <img class="ill-light" src="/brand/horizontal.svg" alt="Familista" height="36" />
-        <img class="ill-dark" src="/brand/horizontal-reversed.svg" alt="Familista" height="36" />
+        <img class="ill-light" src="/img/horizontal.svg" alt="Familista" height="36" />
+        <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="Familista" height="36" />
       </div>
       <slot />
     </div>

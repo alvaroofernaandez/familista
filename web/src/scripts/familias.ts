@@ -1,0 +1,102 @@
+// Shared helpers of the family pages. Every piece of user content reaches the
+// page through textContent or attributes, never through innerHTML.
+
+import { message as baseMessage } from './api';
+
+/** Invite code kept while the person signs in (the magic link may open in a new tab). */
+export const PENDING_INVITE_KEY = 'familista.invitacion';
+
+export type Familia = { id: number; nombre: string; rol: 'admin' | 'miembro'; miembros: number };
+export type Miembro = {
+  perfilId: number;
+  nombre: string;
+  rol: 'admin' | 'miembro';
+  gestionado: boolean;
+  gestor?: string;
+  tuyo: boolean;
+  yo: boolean;
+};
+export type Invitacion = { code: string; url: string; expiresAt: string };
+export type Detalle = {
+  id: number;
+  nombre: string;
+  rol: 'admin' | 'miembro';
+  miembros: Miembro[];
+  invitacion: Invitacion | null;
+};
+export type Perfil = { id: number; nombre: string; propio: boolean };
+
+const messages: Record<string, string> = {
+  invalid_name: 'Escribe un nombre de hasta 60 letras.',
+  last_admin: 'Antes de irte, nombra a otra persona administradora: la familia necesita al menos una.',
+  admins_only: 'Eso solo lo pueden hacer quienes administran la familia.',
+  managed_perfil: 'Un perfil que gestiona otra persona no puede administrar la familia.',
+  own_perfil: 'Tu propio perfil no se puede borrar.',
+  not_found: 'No encontramos eso. Puede que ya no exista.',
+  invite_not_found: 'Esta invitación ya no vale. Pide un enlace nuevo a tu familia.',
+};
+
+export function message(code: string): string {
+  return messages[code] ?? baseMessage(code);
+}
+
+/** Creates an element with optional class and text (set as textContent). */
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** A brand icon from the sprite. */
+export function icon(name: string): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('width', '24');
+  svg.setAttribute('height', '24');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', `/icons/sprite.svg#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+/** The brand avatar: the first letter of the name, a tone picked from the id. */
+export function avatar(name: string, id: number, managed = false, size = ''): HTMLElement {
+  const first = Array.from(name.trim())[0] ?? '?';
+  const a = el('span', ['avatar', size && `avatar--${size}`, managed && 'avatar--managed'].filter(Boolean).join(' '), first.toLocaleUpperCase('es'));
+  a.dataset.tone = String((id % 4) + 1);
+  a.setAttribute('aria-hidden', 'true');
+  return a;
+}
+
+export function badge(text: string, iconName?: string, variant = ''): HTMLElement {
+  const b = el('span', variant ? `badge badge--${variant}` : 'badge');
+  if (iconName) b.append(icon(iconName));
+  b.append(text);
+  return b;
+}
+
+/** "2 personas", "1 persona". */
+export function people(n: number): string {
+  return n === 1 ? '1 persona' : `${n} personas`;
+}
+
+/** A date like "16 de diciembre". */
+export function day(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+}
+
+/** Asks for confirmation with the page's <dialog id="confirm">; resolves true on accept. */
+export function confirmAction(title: string, body: string, accept: string): Promise<boolean> {
+  const dialog = document.querySelector<HTMLDialogElement>('#confirm')!;
+  dialog.querySelector<HTMLElement>('.dialog__title')!.textContent = title;
+  dialog.querySelector<HTMLElement>('.dialog__body')!.textContent = body;
+  dialog.querySelector<HTMLButtonElement>('[value="ok"]')!.textContent = accept;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+  });
+}

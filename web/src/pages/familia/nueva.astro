@@ -1,0 +1,62 @@
+---
+import App from '../../layouts/App.astro';
+import Alert from '../../components/Alert.astro';
+---
+
+<App title="Crear familia · Familista">
+  <div class="card stack">
+    <h1 class="title-screen">Crea tu familia</h1>
+    <p class="text-muted">Después podrás invitar a los demás con un enlace.</p>
+    <Alert id="error" />
+    <form id="form" class="stack" novalidate>
+      <div class="field">
+        <label class="field__label" for="nombre">Nombre de la familia</label>
+        <input class="input" id="nombre" name="nombre" maxlength="60" placeholder="Familia Ruiz" required autocomplete="off" aria-describedby="nombre-error" />
+        <span class="field__error" id="nombre-error" hidden>Escribe cómo se llama tu familia.</span>
+      </div>
+      <button class="btn btn--block" type="submit" id="submit">Crear familia</button>
+      <a class="btn btn--ghost btn--block" href="/inicio">Ahora no</a>
+    </form>
+  </div>
+</App>
+
+<script>
+  import { api, busy, showAlert } from '../../scripts/api';
+  import { message } from '../../scripts/familias';
+
+  const form = document.querySelector<HTMLFormElement>('#form')!;
+  const input = document.querySelector<HTMLInputElement>('#nombre')!;
+  const fieldError = document.querySelector<HTMLElement>('#nombre-error')!;
+  const alert = document.querySelector<HTMLElement>('#error');
+  const submit = document.querySelector<HTMLButtonElement>('#submit')!;
+
+  api('GET', '/api/me').then((r) => {
+    if (r.status === 401) location.replace('/entrar');
+  });
+
+  input.addEventListener('input', () => {
+    input.removeAttribute('aria-invalid');
+    fieldError.hidden = true;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showAlert(alert, '');
+    const nombre = input.value.trim();
+    if (!nombre) {
+      input.setAttribute('aria-invalid', 'true');
+      fieldError.hidden = false;
+      input.focus();
+      return;
+    }
+    const done = busy(submit, 'Creando…');
+    const r = await api<{ id: number }>('POST', '/api/familias', { nombre });
+    if (r.ok) {
+      location.assign(`/familia?id=${r.data.id}`);
+      return;
+    }
+    done();
+    if (r.status === 401) return location.replace('/entrar');
+    showAlert(alert, message(r.code));
+  });
+</script>

@@ -25,7 +25,7 @@ const (
 	// GoogleCallbackPath is registered in Google Cloud Console: keep it exact.
 	GoogleCallbackPath = "/api/auth/google/callback"
 	// AfterSignInPath is where the browser lands once signed in.
-	AfterSignInPath = "/ajustes/sesion"
+	AfterSignInPath = "/inicio"
 
 	googleFlowPath   = "/api/auth/google"
 	googleFlowMaxAge = 600 // seconds to finish the consent screen
