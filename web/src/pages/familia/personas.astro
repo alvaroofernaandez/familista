@@ -43,6 +43,11 @@ import Confirm from '../../components/Confirm.astro';
     <button class="btn btn--block" type="submit" id="managed-submit">Añadir a la familia</button>
   </form>
 
+  <button class="btn btn--secondary btn--block" type="button" id="pruebas" hidden>
+    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-persona"></use></svg>
+    Añadir 3 miembros de prueba
+  </button>
+
   <div class="card" id="more" hidden>
     <button class="btn btn--ghost btn--block" type="button" id="rename-open" hidden>Cambiar nombre de la familia</button>
     <form class="stack" id="rename" hidden novalidate>
@@ -77,6 +82,7 @@ import Confirm from '../../components/Confirm.astro';
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
   import { showToast } from '../../scripts/toast';
+  import { PRUEBA_LABEL, pruebasOn } from '../../lib/pruebas';
   import {
     avatar,
     badge,
@@ -97,6 +103,7 @@ import Confirm from '../../components/Confirm.astro';
   const alert = $('#error');
   let family: Detalle;
   let openedManaged = false;
+  let pruebas = false;
 
   function notify(text: string) {
     showAlert(alert, '');
@@ -104,7 +111,7 @@ import Confirm from '../../components/Confirm.astro';
   }
 
   function showMissing() {
-    for (const s of ['#loading', '#members', '#managed-open', '#managed-form', '#more', '#invite']) $(s).hidden = true;
+    for (const s of ['#loading', '#members', '#managed-open', '#managed-form', '#more', '#invite', '#pruebas']) $(s).hidden = true;
     $('#missing').hidden = false;
   }
 
@@ -127,6 +134,7 @@ import Confirm from '../../components/Confirm.astro';
     $('#more').hidden = false;
     $('#members').hidden = false;
     renderMembers();
+    $('#pruebas').hidden = !(pruebas && family.rol === 'admin');
     renderManaged(p.ok ? p.data.perfiles : []);
     if (!openedManaged) {
       openedManaged = true;
@@ -166,6 +174,7 @@ import Confirm from '../../components/Confirm.astro';
       main.append(avatar(m.nombre, m.perfilId, m.gestionado, '', m), body);
       row.append(main);
       if (m.rol === 'admin') row.append(badge('Administradora', 'admin', 'accent'));
+      if (m.prueba) row.append(badge(PRUEBA_LABEL, undefined, 'warning'));
       if (m.gestionado) {
         if (m.tuyo) {
           const edit = el('a', 'btn btn--ghost btn--icon');
@@ -278,6 +287,21 @@ import Confirm from '../../components/Confirm.astro';
     managedInput.value = '';
     await load();
     notify(`${nombre} ya está en la familia.`);
+  });
+
+  // --- Test members (preprod only) -----------------------------------------------
+
+  api('GET', '/api/auth/config').then((r) => {
+    pruebas = r.ok && pruebasOn(r.data);
+    if (family) $('#pruebas').hidden = !(pruebas && family.rol === 'admin');
+  });
+  $<HTMLButtonElement>('#pruebas').addEventListener('click', async () => {
+    const restore = busy($<HTMLButtonElement>('#pruebas'), 'Añadiendo…');
+    const r = await api('POST', `${base}/pruebas`);
+    restore();
+    if (!r.ok) return fail(r.code, r.status);
+    await load();
+    notify('Hemos añadido 3 miembros de prueba.');
   });
 
   // --- Rename -----------------------------------------------------------------

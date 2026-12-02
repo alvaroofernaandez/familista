@@ -6,9 +6,10 @@ import { api } from './api';
 import { pickBirthday } from './birthday';
 import { avatar, badge, confirmAction, el, icon, longDate, message } from './familias';
 import { showToast } from './toast';
+import { PRUEBA_LABEL } from '../lib/pruebas';
 import { canDraw, describePoll, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
 
-export type Persona = { perfilId: number; nombre: string; foto: string };
+export type Persona = { perfilId: number; nombre: string; foto: string; prueba?: boolean };
 export type Resultado = { perfilId: number; nombre: string; para: Persona };
 export type Estado = {
   ocasion: { id: number; familiaId: number; nombre: string; fecha: string };
@@ -82,6 +83,7 @@ export function startRoom(hooks: RoomHooks): void {
         body.append(el('span', 'row-item__title', m.nombre));
         if (!takes) body.append(el('span', 'row-item__sub', 'No participa'));
         li.append(avatar(m.nombre, m.perfilId, false, '', m), body);
+        if (m.prueba) li.append(badge(PRUEBA_LABEL, undefined, 'warning'));
         if (connected.has(m.perfilId)) li.append(badge('Aquí', 'exito', 'success'));
         if (s.esAdmin && !s.sorteado) {
           const toggle = el('label', 'switch');

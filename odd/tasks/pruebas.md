@@ -32,7 +32,7 @@ the amigo invisible draw can be tried without real emails or more people.
   `POST /api/familias/{id}/pruebas` (P3), registered only when on. Tests:
   routes 404 when off; sign-in returns a session cookie; members join as non-admin;
   non-admin gets 403; emails end in `@prueba.invalid`.
-- [ ] PT-3 Frontend: button on `/entrar`, button in the family screen for admins,
+- [x] PT-3 Frontend: button on `/entrar`, button in the family screen for admins,
   "Prueba" badge. Matches brand components.
 - [ ] PT-4 Verify: two isolated browsers sign in as test accounts, invite each
   other, add members, run an amigo draw; `go vet`, `go test -race`,

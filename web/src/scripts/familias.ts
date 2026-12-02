@@ -20,6 +20,8 @@ export type Miembro = {
   deseos: number;
   foto: string;
   color: string;
+  /** A test account (preprod only). */
+  prueba?: boolean;
 };
 export type Invitacion = { code: string; url: string; expiresAt: string };
 export type Detalle = {

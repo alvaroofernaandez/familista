@@ -29,13 +29,15 @@ import Icon from '../../components/Icon.astro';
     <button class="btn btn--block" type="submit" id="submit">Crear cuenta</button>
   </form>
   <a class="btn btn--secondary btn--block" id="google" href="/api/auth/google/start" hidden>Seguir con Google</a>
+  <button class="btn btn--secondary btn--block" type="button" id="prueba" hidden>Entrar con una cuenta de prueba</button>
   <p class="text-small text-muted" style="text-align:center">¿Ya tienes cuenta? Escribe el mismo correo y entras.</p>
 </Auth>
 
 <script>
+  import { pruebasOn } from '../../lib/pruebas';
   import { api, busy, message, showAlert, AFTER_SIGN_IN, EMAIL_KEY } from '../../scripts/api';
 
-  type Config = { turnstileSiteKey: string; google: boolean };
+  type Config = { turnstileSiteKey: string; google: boolean; pruebas?: boolean };
   type Turnstile = {
     render(el: HTMLElement, opts: Record<string, unknown>): string;
     reset(id?: string): void;
@@ -82,7 +84,22 @@ import Icon from '../../components/Icon.astro';
   api<Config>('GET', '/api/auth/config').then((r) => {
     if (!r.ok) return showAlert(alert, message(r.code));
     document.querySelector<HTMLElement>('#google')!.hidden = !r.data.google;
+    document.querySelector<HTMLElement>('#prueba')!.hidden = !pruebasOn(r.data);
     loadTurnstile(r.data.turnstileSiteKey);
+  });
+
+  // Preprod only: the button stays hidden unless /api/auth/config says pruebas.
+  const pruebaButton = document.querySelector<HTMLButtonElement>('#prueba')!;
+  pruebaButton.addEventListener('click', async () => {
+    showAlert(alert, '');
+    const done = busy(pruebaButton, 'Entrando…');
+    const r = await api('POST', '/api/pruebas/cuenta');
+    if (r.ok) {
+      location.assign(AFTER_SIGN_IN);
+      return;
+    }
+    done();
+    showAlert(alert, message(r.code));
   });
 
   input.addEventListener('input', () => {
