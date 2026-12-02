@@ -29,7 +29,7 @@ Load when the owner asks to deploy familista to preprod or prod, to check what r
 | Tailscale down | rerun Ansible with `-e ansible_host=194.163.135.177` |
 | Rollback | PR setting `tag:` to the previous sha, i.e. `deploy.sh <env> <old-sha7>` |
 | Emergency rollback | `cd ~/Proyectos/sumi-panel/ansible && ansible vps -b -m shell -a "sumi-project rollback familista <env>"`, then `bin/project-sync familista` + PR in sumi-panel (else drift blocks next deploy) |
-| Ansible `sumi-project up` fails rc=1 with empty stderr | known containerd snapshot flake on pull: rerun the script once before investigating |
+| Ansible `sumi-project` task fails | read `sumi-project: docker compose <step> failed: <stderr>` in the task stderr; rerun the script once only if it is a transient pull/extract error (registry timeout, containerd snapshot/extract); otherwise stop and investigate |
 | `failed>0` or health not 302 | stop, show output, propose rollback |
 
 ## Execution Steps
