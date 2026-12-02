@@ -1,0 +1,57 @@
+# Fondos de pantalla de Familista
+
+Fondos decorativos dibujados a mano (mismo trazo que iconos, ilustraciones y pegatinas). Dan calidez sin quitar legibilidad: la decoración vive en los bordes y la **zona segura**, donde van textos y tarjetas, queda vacía o casi (como mucho un 8 % de tinta; hoy el máximo medido es un 0,4 %, los renglones de `carta`).
+
+Generados por `go run ./brand/tools/cmd/wallpapers` (desde la raíz del repo). No editar los SVG a mano.
+`wallpapers-sheet.png` muestra cada fondo con una UI simulada encima; la línea discontinua en lacre marca la zona segura.
+
+## Archivos
+
+`<pantalla>-<tema>-<formato>.svg`
+
+- Tema: `light` (fondo Papel), `dark` (fondo Noche), `hc` (alto contraste: solo contornos al 16 %, casi apagado).
+- Formato: `desktop` 1920 × 1080 y `mobile` 1080 × 2340. Todos pesan menos de 21 KB.
+
+| Pantalla | Qué es | Zona segura escritorio (x, y, ancho, alto) | Zona segura móvil | `background-position` |
+|---|---|---|---|---|
+| `acceso` | Entrar / crear cuenta. Noche de Reyes: las cartas vuelan desde las tres coronas hasta la ventana de casa, con luna y estrellas | 620, 130, 680, 800 | 60, 560, 960, 1360 | `center center` |
+| `inicio` | Casa de la familia. Guirnalda arriba; lazo y regalo en las esquinas de abajo | 140, 200, 1640, 800 | 48, 440, 984, 1720 | `center top` |
+| `carta` | Carta de un miembro. Renglones tenues, doble margen en lacre y garabatos en los márgenes | 320, 110, 1280, 890 | 108, 360, 924, 1800 | `left top` |
+| `invitacion` | Invitar / unirse. Llega un sobre hasta una puerta entreabierta con luz, felpudo y maceta | 600, 120, 720, 800 | 60, 480, 960, 1100 | `center bottom` |
+| `ajustes` | Ajustes. Solo una corona pequeña en la esquina | 100, 90, 1640, 860 | 48, 200, 984, 1900 | `right bottom` |
+| `vacio` | 404, sin conexión, página vacía. Horizonte, estela con bucle y avión de papel posado | 560, 140, 800, 720 | 60, 440, 960, 1500 | `center bottom` |
+
+Las coordenadas están en píxeles del lienzo del SVG. El móvil está pensado a 3× (1080 px ≈ 360–400 px CSS).
+
+## Uso en CSS
+
+```css
+.fondo {
+  background-color: var(--color-bg);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center center; /* según la tabla */
+  background-image: url("/wallpapers/acceso-light-desktop.svg");
+}
+@media (max-aspect-ratio: 4/5) {
+  .fondo { background-image: url("/wallpapers/acceso-light-mobile.svg"); }
+}
+[data-theme="dark"] .fondo { background-image: url("/wallpapers/acceso-dark-desktop.svg"); }
+@media (max-aspect-ratio: 4/5) {
+  [data-theme="dark"] .fondo { background-image: url("/wallpapers/acceso-dark-mobile.svg"); }
+}
+@media (prefers-contrast: more) {
+  .fondo { background-image: url("/wallpapers/acceso-hc-desktop.svg"); }
+}
+@media (forced-colors: active) {
+  .fondo { background-image: none; }
+}
+```
+
+## Reglas
+
+1. Un fondo por pantalla; nunca junto al patrón `estrellas` en la misma vista.
+2. Textos y tarjetas siempre dentro de la zona segura. Si el diseño no cabe, usa tarjetas con superficie opaca (`surface`).
+3. En `dark-hc`, sin fondo (`background-image: none`): el `hc` actual está pensado para fondo claro.
+4. Decorativo: aplícalo con CSS, nunca como `<img>`, para que los lectores de pantalla lo ignoren.
+5. Estáticos: no hay animación. Si algún día se anima, solo con `prefers-reduced-motion: no-preference`.
