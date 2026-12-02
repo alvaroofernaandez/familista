@@ -504,3 +504,67 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 }
 
 @media print { .tabbar, .sidebar, .toast-region, .wallpaper { display: none; } }
+
+/* Profile avatar: the photo, or the initial on the colour the person chose (tokens ramps, any theme). */
+.avatar { overflow: visible; }
+.avatar__img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; margin: 0; }
+.avatar--xxl { --av: 128px; }
+.avatar[data-color="tinta"] { background: var(--tinta-200); color: var(--tinta-900); border-color: var(--tinta-600); }
+.avatar[data-color="corona"] { background: var(--corona-200); color: var(--corona-900); border-color: var(--corona-600); }
+.avatar[data-color="lacre"] { background: var(--lacre-200); color: var(--lacre-900); border-color: var(--lacre-600); }
+.avatar[data-color="acebo"] { background: var(--acebo-200); color: var(--acebo-900); border-color: var(--acebo-600); }
+.avatar[data-color="ciruela"] { background: var(--ciruela-200); color: var(--ciruela-900); border-color: var(--ciruela-600); }
+.avatar[data-color="arena"] { background: var(--arena-200); color: var(--arena-900); border-color: var(--arena-600); }
+[data-theme="dark"] .avatar[data-color="tinta"] { background: var(--tinta-900); color: var(--tinta-100); border-color: var(--tinta-400); }
+[data-theme="dark"] .avatar[data-color="corona"] { background: var(--corona-900); color: var(--corona-100); border-color: var(--corona-400); }
+[data-theme="dark"] .avatar[data-color="lacre"] { background: var(--lacre-900); color: var(--lacre-100); border-color: var(--lacre-400); }
+[data-theme="dark"] .avatar[data-color="acebo"] { background: var(--acebo-900); color: var(--acebo-100); border-color: var(--acebo-400); }
+[data-theme="dark"] .avatar[data-color="ciruela"] { background: var(--ciruela-900); color: var(--ciruela-100); border-color: var(--ciruela-400); }
+[data-theme="dark"] .avatar[data-color="arena"] { background: var(--arena-900); color: var(--arena-100); border-color: var(--arena-400); }
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .avatar[data-color="tinta"] { background: var(--tinta-900); color: var(--tinta-100); border-color: var(--tinta-400); }
+  [data-theme="system"] .avatar[data-color="corona"] { background: var(--corona-900); color: var(--corona-100); border-color: var(--corona-400); }
+  [data-theme="system"] .avatar[data-color="lacre"] { background: var(--lacre-900); color: var(--lacre-100); border-color: var(--lacre-400); }
+  [data-theme="system"] .avatar[data-color="acebo"] { background: var(--acebo-900); color: var(--acebo-100); border-color: var(--acebo-400); }
+  [data-theme="system"] .avatar[data-color="ciruela"] { background: var(--ciruela-900); color: var(--ciruela-100); border-color: var(--ciruela-400); }
+  [data-theme="system"] .avatar[data-color="arena"] { background: var(--arena-900); color: var(--arena-100); border-color: var(--arena-400); }
+}
+.swatch[data-for="corona"] { --swatch: var(--corona-600); --swatch-fg: var(--arena-900); }
+.swatch[data-for="arena"]  { --swatch: var(--arena-600); --swatch-fg: var(--arena-50); }
+[data-theme="dark"] .swatch[data-for="corona"] { --swatch: var(--corona-400); --swatch-fg: var(--corona-950); }
+[data-theme="dark"] .swatch[data-for="arena"]  { --swatch: var(--arena-400); --swatch-fg: var(--arena-950); }
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .swatch[data-for="corona"] { --swatch: var(--corona-400); --swatch-fg: var(--corona-950); }
+  [data-theme="system"] .swatch[data-for="arena"]  { --swatch: var(--arena-400); --swatch-fg: var(--arena-950); }
+}
+.swatch[data-for="none"] { --swatch: var(--surface-sunken); --swatch-fg: var(--ink); }
+
+/* Profile screen. */
+.profile-head { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.profile-head__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1 1 12rem; }
+.profile-head__name { font-weight: var(--weight-bold); font-size: var(--fs-h3); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.profile-photo { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.profile-photo__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-3); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+.facts dt { font-weight: var(--weight-semibold); color: var(--ink-muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.tags .badge { white-space: normal; padding-block: var(--space-1); }
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+/* Family cover (1600x600) and the same photo on a family row. */
+.cover { position: relative; border-radius: var(--card-radius); overflow: hidden; border: var(--card-border-width) solid var(--card-border); background: var(--surface-sunken); aspect-ratio: 8 / 3; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
+.row-item--cover { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; gap: 0; }
+.row-item--cover .cover { border: 0; border-radius: 0; border-block-end: var(--border-width-hairline) solid var(--border); }
+.row-item__line { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); min-height: calc(var(--tap) + var(--space-3)); }
+
+/* Photo cropper dialog. */
+.crop { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-3); }
+.crop__frame { position: relative; width: 100%; max-width: 22rem; margin-inline: auto; overflow: hidden; border-radius: var(--radius-md); border: var(--border-width-base) solid var(--border-strong); background: var(--surface-sunken); touch-action: none; cursor: grab; }
+.crop__frame--cover { max-width: 100%; }
+.crop__frame--round { border-radius: var(--radius-full); }
+.crop__frame canvas { display: block; width: 100%; height: auto; }
+.crop__range { width: 100%; min-height: var(--tap); accent-color: var(--accent); }
+.row-item__main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); color: inherit; text-decoration: none; }

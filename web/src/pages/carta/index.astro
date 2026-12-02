@@ -33,6 +33,14 @@ import Confirm from '../../components/Confirm.astro';
     </div>
   </div>
 
+  <a class="row-item" id="who" href="/perfil" hidden>
+    <span id="who-avatar"></span>
+    <span class="row-item__body">
+      <span class="row-item__title" id="who-name"></span>
+      <span class="row-item__sub">Ver perfil, tallas y gustos</span>
+    </span>
+  </a>
+
   <div class="row row--wrap" id="intro" hidden>
     <span class="badge badge--highlight" id="intro-occasion" hidden></span>
     <span class="text-small text-muted" id="intro-text">Tu familia podrá ver tu carta.</span>
@@ -73,7 +81,7 @@ import Confirm from '../../components/Confirm.astro';
 
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
-  import { confirmAction, el, icon, message, badge, type Ocasion } from '../../scripts/familias';
+  import { avatar, confirmAction, el, icon, message, badge, type Ocasion } from '../../scripts/familias';
   import { showToast } from '../../scripts/toast';
   import { euros, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
 
@@ -94,11 +102,11 @@ import Confirm from '../../components/Confirm.astro';
     $('#loading').hidden = true;
     if (status === 401) return location.replace('/entrar');
     if (status === 404) {
-      for (const s of ['#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link']) $(s).hidden = true;
+      for (const s of ['#who', '#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link']) $(s).hidden = true;
       return only('#missing');
     }
     if (code === 'offline') {
-      for (const s of ['#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link']) $(s).hidden = true;
+      for (const s of ['#who', '#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link']) $(s).hidden = true;
       return only('#offline');
     }
     showAlert(alert, message(code));
@@ -161,6 +169,11 @@ import Confirm from '../../components/Confirm.astro';
     add.href = `/carta/deseo?perfil=${perfil}`;
     add.hidden = !editable;
     $<HTMLAnchorElement>('#empty-add').href = add.href;
+    const who = $<HTMLAnchorElement>('#who');
+    who.href = `/perfil?perfil=${perfil}`;
+    $('#who-avatar').replaceChildren(avatar(name, perfil, editable && !propia, '', carta.perfil));
+    $('#who-name').textContent = propia ? 'Tu perfil' : `Perfil de ${name}`;
+    who.hidden = false;
     $('#intro').hidden = !editable;
     $('#intro-text').textContent = propia ? 'Tu familia podrá ver tu carta.' : `Tu familia podrá ver la carta de ${name}.`;
     $('#filters').hidden = editable || carta.deseos.length === 0;

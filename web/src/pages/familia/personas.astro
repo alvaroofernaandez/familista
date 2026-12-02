@@ -165,7 +165,11 @@ import Confirm from '../../components/Confirm.astro';
       const row = el('li', 'row-item');
       const body = el('span', 'row-item__body');
       body.append(el('span', 'row-item__title', title(m)), el('span', 'row-item__sub', deseos(m.deseos)));
-      row.append(avatar(m.nombre, m.perfilId, m.gestionado), body);
+      const main = el('a', 'row-item__main');
+      main.href = `/perfil?perfil=${m.perfilId}`;
+      main.setAttribute('aria-label', `Perfil de ${m.nombre}`);
+      main.append(avatar(m.nombre, m.perfilId, m.gestionado, '', m), body);
+      row.append(main);
       if (m.rol === 'admin') row.append(badge('Administradora', 'admin', 'accent'));
       if (m.gestionado) {
         if (m.tuyo) {
@@ -234,7 +238,7 @@ import Confirm from '../../components/Confirm.astro';
       add.type = 'button';
       add.append(icon('anadir'), 'Añadir');
       add.addEventListener('click', () => addPerfil(p));
-      row.append(avatar(p.nombre, p.id, true), body, add);
+      row.append(avatar(p.nombre, p.id, true, '', p), body, add);
       list.append(row);
     }
   }

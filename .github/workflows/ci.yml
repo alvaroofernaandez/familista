@@ -28,6 +28,7 @@ jobs:
       # Build the site first: go:embed reads web/dist.
       - run: pnpm -C web build
       - run: pnpm -C web exec astro check
+      - run: pnpm -C web test
       - run: go vet ./...
       # Brand tooling tests need system tools (harfbuzz, rsvg-convert) and are
       # run locally with `go test ./brand/...`.

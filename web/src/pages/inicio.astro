@@ -50,7 +50,7 @@ import Alert from '../components/Alert.astro';
       const body = el('span', 'row-item__body');
       body.append(el('span', 'row-item__title', p.propio ? 'Mi carta' : `Carta de ${p.nombre}`));
       body.append(el('span', 'row-item__sub', p.propio ? 'Tus deseos' : 'La gestionas tú'));
-      link.append(avatar(p.nombre, p.id, !p.propio), body);
+      link.append(avatar(p.nombre, p.id, !p.propio, "", p), body);
       const item = el('li');
       item.append(link);
       list.append(item);

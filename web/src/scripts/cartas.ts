@@ -12,7 +12,7 @@ export type Deseo = {
   ocasion: string;
   preview: Preview | null;
 };
-export type Carta = { perfil: { id: number; nombre: string; editable: boolean }; deseos: Deseo[] };
+export type Carta = { perfil: { id: number; nombre: string; editable: boolean; foto: string; color: string }; deseos: Deseo[] };
 /** Deseo id -> reserved by the viewer. Absent = free. Never loaded for owners. */
 export type Reservas = Map<number, boolean>;
 export type DeseoInput = {

@@ -6,7 +6,7 @@ import { message as baseMessage } from './api';
 /** Invite code kept while the person signs in (the magic link may open in a new tab). */
 export const PENDING_INVITE_KEY = 'familista.invitacion';
 
-export type Familia = { id: number; nombre: string; rol: 'admin' | 'miembro'; miembros: number };
+export type Familia = { id: number; nombre: string; rol: 'admin' | 'miembro'; miembros: number; portada: string };
 export type Miembro = {
   perfilId: number;
   nombre: string;
@@ -16,6 +16,8 @@ export type Miembro = {
   tuyo: boolean;
   yo: boolean;
   deseos: number;
+  foto: string;
+  color: string;
 };
 export type Invitacion = { code: string; url: string; expiresAt: string };
 export type Detalle = {
@@ -24,6 +26,7 @@ export type Detalle = {
   rol: 'admin' | 'miembro';
   miembros: Miembro[];
   invitacion: Invitacion | null;
+  portada: string;
 };
 export type Ocasion = {
   id: number;
@@ -35,7 +38,7 @@ export type Ocasion = {
   dias: number;
   pasada?: boolean;
 };
-export type Perfil = { id: number; nombre: string; propio: boolean };
+export type Perfil = { id: number; nombre: string; propio: boolean; foto: string; color: string };
 
 const messages: Record<string, string> = {
   invalid_name: 'Escribe un nombre de hasta 60 letras.',
@@ -50,6 +53,13 @@ const messages: Record<string, string> = {
   invalid_email: 'Revisa el correo: parece que le falta algo.',
   mail_unavailable: 'Ahora mismo no podemos enviar correos. Comparte el enlace tú.',
   invite_not_found: 'Esta invitación ya no vale. Pide un enlace nuevo a tu familia.',
+  invalid_profile: 'Revisa tu perfil: alguna frase, talla o lista es demasiado larga, o la fecha no existe.',
+  invalid_foto: 'No hemos podido usar esa foto. Elige otra.',
+  not_yours: 'Solo puedes editar tu perfil y los de las personas que gestionas.',
+  too_large: 'La foto pesa demasiado, incluso reducida. Prueba con otra.',
+  unsupported_type: 'Ese archivo no es una foto que podamos usar. Elige una imagen JPG, PNG o WebP.',
+  too_many: 'Has subido demasiadas fotos seguidas. Espera un rato y vuelve a intentarlo.',
+  unreadable_photo: 'No hemos podido leer esa foto. Elige otra.',
 };
 
 export function message(code: string): string {
@@ -78,11 +88,28 @@ export function icon(name: string): SVGSVGElement {
   return svg;
 }
 
-/** The brand avatar: the first letter of the name, a tone picked from the id. */
-export function avatar(name: string, id: number, managed = false, size = ''): HTMLElement {
+/** What a person looks like: the photo URL and the avatar colour, both "" when unset. */
+export type Look = { foto?: string; color?: string };
+
+/**
+ * The brand avatar: the photo when there is one, else the first letter of the
+ * name on the colour the person chose (or a tone picked from the id).
+ */
+export function avatar(name: string, id: number, managed = false, size = '', look: Look = {}): HTMLElement {
   const first = Array.from(name.trim())[0] ?? '?';
   const a = el('span', ['avatar', size && `avatar--${size}`, managed && 'avatar--managed'].filter(Boolean).join(' '), first.toLocaleUpperCase('es'));
-  a.dataset.tone = String((id % 4) + 1);
+  if (look.color) a.dataset.color = look.color;
+  else a.dataset.tone = String((id % 4) + 1);
+  if (look.foto) {
+    const img = el('img', 'avatar__img');
+    img.src = look.foto;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    // A photo that fails to load leaves the initial showing.
+    img.addEventListener('error', () => img.remove(), { once: true });
+    a.append(img);
+  }
   a.setAttribute('aria-hidden', 'true');
   return a;
 }

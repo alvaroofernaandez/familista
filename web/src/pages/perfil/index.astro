@@ -1,0 +1,398 @@
+---
+import App from '../../layouts/App.astro';
+import Alert from '../../components/Alert.astro';
+import PhotoCrop from '../../components/PhotoCrop.astro';
+
+const colors: [value: string, label: string][] = [
+  ['', 'Automático'],
+  ['tinta', 'Tinta'],
+  ['corona', 'Corona'],
+  ['lacre', 'Lacre'],
+  ['acebo', 'Acebo'],
+  ['ciruela', 'Ciruela'],
+  ['arena', 'Arena'],
+];
+const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+---
+
+<App title="Mi perfil · Familista" heading="Mi perfil" close="/inicio" wallpaper="perfil">
+  <p class="text-muted" id="loading">Cargando el perfil…</p>
+
+  <Alert id="error" />
+
+  <div class="card" id="missing" hidden>
+    <div class="empty">
+      <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
+      <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
+      <h1 class="empty__title">No encontramos este perfil</h1>
+      <p class="empty__text">Puede que el enlace esté incompleto o que ya no compartáis familia.</p>
+      <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
+    </div>
+  </div>
+
+  <!-- Someone else's profile: read only. -->
+  <div class="stack" id="view" hidden>
+    <div class="card">
+      <div class="profile-head">
+        <span id="view-avatar"></span>
+        <div class="profile-head__text">
+          <h1 class="profile-head__name" id="view-name"></h1>
+          <p class="text-muted" id="view-phrase" hidden></p>
+        </div>
+      </div>
+      <a class="btn btn--secondary" id="view-carta" href="/inicio">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-carta"></use></svg>
+        Ver su carta
+      </a>
+    </div>
+    <div class="card" id="view-facts-card" hidden>
+      <h2 class="card__title">Para acertar</h2>
+      <dl class="facts" id="view-facts"></dl>
+    </div>
+    <div class="card" id="view-loves-card" hidden>
+      <h2 class="card__title">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-deseo-estrella"></use></svg>
+        Me encanta
+      </h2>
+      <ul class="tags" id="view-loves"></ul>
+    </div>
+    <div class="card" id="view-avoid-card" hidden>
+      <h2 class="card__title">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-aviso"></use></svg>
+        Mejor no me regales
+      </h2>
+      <ul class="tags" id="view-avoid"></ul>
+    </div>
+    <div class="card card--sunken" id="view-empty" hidden>
+      <p class="text-muted">Todavía no ha contado nada más. Mira su carta para ver qué le hace ilusión.</p>
+    </div>
+  </div>
+
+  <!-- Own or managed profile: editable. -->
+  <form class="stack" id="form" hidden novalidate>
+    <div class="card">
+      <h2 class="card__title">Foto y nombre</h2>
+      <div class="profile-photo">
+        <span id="photo-avatar"></span>
+        <div class="profile-photo__actions">
+          <button class="btn btn--secondary" type="button" id="photo-pick">
+            <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-subir"></use></svg>
+            Elegir foto
+          </button>
+          <button class="btn btn--ghost" type="button" id="photo-remove" hidden>
+            <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-borrar"></use></svg>
+            Quitar foto
+          </button>
+        </div>
+        <input class="file-input" type="file" id="photo-file" accept="image/*" tabindex="-1" aria-label="Foto de perfil" />
+      </div>
+      <div class="field">
+        <label class="field__label" for="nombre">Nombre</label>
+        <input class="input" id="nombre" maxlength="60" autocomplete="off" required />
+      </div>
+      <div class="field">
+        <label class="field__label" for="frase">Una frase sobre ti <small>(opcional)</small></label>
+        <input class="input" id="frase" maxlength="120" autocomplete="off" placeholder="Siempre con un libro en la mano" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Para acertar con el regalo</h2>
+      <fieldset class="field" style="border:0;padding:0;margin:0">
+        <legend class="field__label">Cumpleaños <small>(el año es opcional)</small></legend>
+        <div class="field-row">
+          <div class="field">
+            <label class="field__label" for="cumple-dia"><small>Día</small></label>
+            <input class="input" id="cumple-dia" type="number" inputmode="numeric" min="1" max="31" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="cumple-mes"><small>Mes</small></label>
+            <div class="select-wrap">
+              <select class="select" id="cumple-mes">
+                <option value="">—</option>
+                {months.map((m, i) => <option value={i + 1}>{m}</option>)}
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="cumple-anio"><small>Año</small></label>
+            <input class="input" id="cumple-anio" type="number" inputmode="numeric" min="1900" autocomplete="off" />
+          </div>
+        </div>
+        <span class="field__error" id="cumple-error" hidden>Esa fecha no existe. Revisa el día y el mes.</span>
+      </fieldset>
+      <div class="field-row">
+        <div class="field">
+          <label class="field__label" for="talla-ropa">Talla de ropa</label>
+          <input class="input" id="talla-ropa" maxlength="20" autocomplete="off" placeholder="M" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="talla-calzado">Talla de calzado</label>
+          <input class="input" id="talla-calzado" maxlength="20" autocomplete="off" placeholder="41" />
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="encanta">Me encanta</label>
+        <textarea class="textarea" id="encanta" aria-describedby="encanta-hint" placeholder="Libros de misterio&#10;Café de especialidad"></textarea>
+        <span class="field__hint" id="encanta-hint">Una cosa por línea, hasta 10.</span>
+      </div>
+      <div class="field">
+        <label class="field__label" for="evitar">Mejor no me regales</label>
+        <textarea class="textarea" id="evitar" aria-describedby="evitar-hint" placeholder="Bufandas&#10;Perfumes"></textarea>
+        <span class="field__hint" id="evitar-hint">Una cosa por línea, hasta 10.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Color</h2>
+      <p class="text-small text-muted">Se ve en tu círculo cuando no hay foto.</p>
+      <div class="swatches" role="radiogroup" aria-label="Color del avatar">
+        {colors.map(([value, label]) => (
+          <label class="swatch" data-for={value || 'none'}>
+            <input type="radio" name="color" value={value} />
+            <span class="swatch__dot"><svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-exito"></use></svg></span>{label}
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <button class="btn btn--block" type="submit" id="save">Guardar perfil</button>
+    <a class="btn btn--ghost btn--block" id="form-carta" href="/inicio">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-carta"></use></svg>
+      Ver la carta
+    </a>
+  </form>
+
+  <PhotoCrop />
+</App>
+
+<script>
+  import { api, busy, showAlert } from '../../scripts/api';
+  import { avatar, el, message, type Perfil } from '../../scripts/familias';
+  import { AVATAR_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
+  import { fotoId, joinItems, maxDay, splitItems } from '../../lib/foto';
+  import { showToast } from '../../scripts/toast';
+
+  type Cumple = { dia: number; mes: number; anio: number | null };
+  type Profile = {
+    perfilId: number;
+    nombre: string;
+    editable: boolean;
+    foto: string;
+    frase: string;
+    cumple: Cumple | null;
+    tallaRopa: string;
+    tallaCalzado: string;
+    meEncanta: string[];
+    noRegalar: string[];
+    color: string;
+  };
+
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const alert = $('#error');
+  let perfilId = Number(new URLSearchParams(location.search).get('perfil'));
+  let own = false;
+  let profile: Profile;
+  // Edit state of the photo: the URL shown and the id the save sends.
+  let foto = '';
+  let fotoRef: number | null = null;
+
+  function show(which: '#view' | '#form' | '#missing' | null) {
+    $('#loading').hidden = true;
+    for (const s of ['#view', '#form', '#missing']) $(s).hidden = s !== which;
+  }
+
+  const monthName = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString('es-ES', { month: 'long' });
+
+  function birthdayText(c: Cumple): string {
+    const base = `${c.dia} de ${monthName(c.mes)}`;
+    return c.anio ? `${base} de ${c.anio}` : base;
+  }
+
+  function setTitles() {
+    const heading = own ? 'Mi perfil' : `Perfil de ${profile.nombre}`;
+    $('#topbar-title').textContent = heading;
+    document.title = `${heading} · Familista`;
+    const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
+    if (close) close.hidden = own;
+    const carta = `/carta?perfil=${profile.perfilId}`;
+    $<HTMLAnchorElement>('#view-carta').href = carta;
+    $<HTMLAnchorElement>('#form-carta').href = carta;
+    $('#form-carta').lastChild!.textContent = own ? ' Ver mi carta' : ` Ver la carta de ${profile.nombre}`;
+  }
+
+  // --- Read only -------------------------------------------------------------------
+
+  function fact(list: HTMLElement, label: string, value: string) {
+    list.append(el('dt', '', label), el('dd', '', value));
+  }
+
+  function tags(list: HTMLElement, items: string[]) {
+    list.replaceChildren(...items.map((t) => el('li', 'badge', t)));
+  }
+
+  function renderView() {
+    const p = profile;
+    $('#view-avatar').replaceChildren(avatar(p.nombre, p.perfilId, false, 'xxl', p));
+    $('#view-name').textContent = p.nombre;
+    const phrase = $('#view-phrase');
+    phrase.textContent = p.frase;
+    phrase.hidden = p.frase === '';
+    const facts = $('#view-facts');
+    facts.replaceChildren();
+    if (p.cumple) fact(facts, 'Cumpleaños', birthdayText(p.cumple));
+    if (p.tallaRopa) fact(facts, 'Talla de ropa', p.tallaRopa);
+    if (p.tallaCalzado) fact(facts, 'Calzado', p.tallaCalzado);
+    $('#view-facts-card').hidden = facts.children.length === 0;
+    tags($('#view-loves'), p.meEncanta);
+    $('#view-loves-card').hidden = p.meEncanta.length === 0;
+    tags($('#view-avoid'), p.noRegalar);
+    $('#view-avoid-card').hidden = p.noRegalar.length === 0;
+    $('#view-empty').hidden = !(facts.children.length === 0 && p.meEncanta.length === 0 && p.noRegalar.length === 0);
+    show('#view');
+  }
+
+  // --- Edit ------------------------------------------------------------------------
+
+  const input = (id: string) => $<HTMLInputElement>(`#${id}`);
+  const colorInputs = () => Array.from(document.querySelectorAll<HTMLInputElement>('input[name="color"]'));
+  const chosenColor = () => colorInputs().find((i) => i.checked)?.value ?? '';
+
+  function paintAvatar() {
+    const name = input('nombre').value.trim() || profile.nombre;
+    $('#photo-avatar').replaceChildren(avatar(name, profile.perfilId, !own, 'xxl', { foto, color: chosenColor() }));
+    $('#photo-remove').hidden = foto === '';
+  }
+
+  function renderForm() {
+    const p = profile;
+    foto = p.foto;
+    fotoRef = fotoId(p.foto);
+    input('nombre').value = p.nombre;
+    input('frase').value = p.frase;
+    input('cumple-dia').value = p.cumple ? String(p.cumple.dia) : '';
+    $<HTMLSelectElement>('#cumple-mes').value = p.cumple ? String(p.cumple.mes) : '';
+    input('cumple-anio').value = p.cumple?.anio ? String(p.cumple.anio) : '';
+    input('talla-ropa').value = p.tallaRopa;
+    input('talla-calzado').value = p.tallaCalzado;
+    $<HTMLTextAreaElement>('#encanta').value = joinItems(p.meEncanta);
+    $<HTMLTextAreaElement>('#evitar').value = joinItems(p.noRegalar);
+    for (const i of colorInputs()) i.checked = i.value === p.color;
+    paintAvatar();
+    show('#form');
+  }
+
+  /** The birthday fields as the API takes them; undefined when they do not make a date. */
+  function readBirthday(): Cumple | null | undefined {
+    const dia = input('cumple-dia').value.trim();
+    const mes = $<HTMLSelectElement>('#cumple-mes').value;
+    const anio = input('cumple-anio').value.trim();
+    if (!dia && !mes && !anio) return null;
+    const d = Number(dia);
+    const m = Number(mes);
+    const y = anio ? Number(anio) : undefined;
+    if (!mes || !Number.isInteger(d) || d < 1 || d > maxDay(m, y)) return undefined;
+    if (y !== undefined && (!Number.isInteger(y) || y < 1900 || y > new Date().getFullYear())) return undefined;
+    return { dia: d, mes: m, anio: y ?? null };
+  }
+
+  async function pickPhoto(file: File) {
+    showAlert(alert, '');
+    try {
+      const blob = await cropPhoto(file, AVATAR_SPEC);
+      if (!blob) return;
+      const up = await uploadPhoto(blob);
+      if (!up.ok) return showAlert(alert, message(up.code));
+      foto = up.data.url;
+      fotoRef = up.data.id;
+      paintAvatar();
+      showToast('Foto lista. Guarda el perfil para quedártela.');
+    } catch (e) {
+      showAlert(alert, message(e instanceof Error && e.message === 'too_large' ? 'too_large' : 'unreadable_photo'));
+    }
+  }
+
+  async function save(e: SubmitEvent) {
+    e.preventDefault();
+    showAlert(alert, '');
+    const nombre = input('nombre').value.trim();
+    if (!nombre) {
+      input('nombre').setAttribute('aria-invalid', 'true');
+      input('nombre').focus();
+      return showAlert(alert, message('invalid_name'));
+    }
+    input('nombre').removeAttribute('aria-invalid');
+    const cumple = readBirthday();
+    $('#cumple-error').hidden = cumple !== undefined;
+    if (cumple === undefined) return input('cumple-dia').focus();
+
+    const done = busy($<HTMLButtonElement>('#save'), 'Guardando…');
+    try {
+      if (nombre !== profile.nombre) {
+        const r = await api('PATCH', `/api/perfiles/${profile.perfilId}`, { nombre });
+        if (!r.ok) return showAlert(alert, message(r.code));
+      }
+      const r = await api<Profile>('PUT', `/api/perfiles/${profile.perfilId}/perfil`, {
+        fotoId: fotoRef,
+        frase: input('frase').value,
+        cumple,
+        tallaRopa: input('talla-ropa').value,
+        tallaCalzado: input('talla-calzado').value,
+        meEncanta: splitItems($<HTMLTextAreaElement>('#encanta').value),
+        noRegalar: splitItems($<HTMLTextAreaElement>('#evitar').value),
+        color: chosenColor(),
+      });
+      if (!r.ok) return showAlert(alert, message(r.code));
+      profile = r.data;
+      setTitles();
+      renderForm();
+      showToast('Perfil guardado.', { kind: 'success' });
+    } finally {
+      done();
+    }
+  }
+
+  async function load() {
+    if (!Number.isInteger(perfilId) || perfilId <= 0) {
+      const ps = await api<{ perfiles: Perfil[] }>('GET', '/api/perfiles');
+      if (ps.status === 401) return location.replace('/entrar');
+      const mine = ps.ok ? ps.data.perfiles.find((p) => p.propio) : undefined;
+      if (!mine) return ps.ok ? show('#missing') : (show(null), showAlert(alert, message(ps.code)));
+      perfilId = mine.id;
+    }
+    const [r, ps] = await Promise.all([
+      api<Profile>('GET', `/api/perfiles/${perfilId}/perfil`),
+      api<{ perfiles: Perfil[] }>('GET', '/api/perfiles'),
+    ]);
+    if (!r.ok) {
+      if (r.status === 401) return location.replace('/entrar');
+      if (r.status === 404) return show('#missing');
+      show(null);
+      return showAlert(alert, message(r.code));
+    }
+    profile = r.data;
+    own = ps.ok && ps.data.perfiles.some((p) => p.id === perfilId && p.propio);
+    setTitles();
+    if (profile.editable) renderForm();
+    else renderView();
+  }
+
+  $('#photo-pick').addEventListener('click', () => $<HTMLInputElement>('#photo-file').click());
+  $<HTMLInputElement>('#photo-file').addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const file = t.files?.[0];
+    t.value = '';
+    if (file) pickPhoto(file);
+  });
+  $('#photo-remove').addEventListener('click', () => {
+    foto = '';
+    fotoRef = null;
+    paintAvatar();
+    $('#photo-pick').focus();
+  });
+  input('nombre').addEventListener('input', paintAvatar);
+  for (const i of colorInputs()) i.addEventListener('change', paintAvatar);
+  $<HTMLFormElement>('#form').addEventListener('submit', save);
+
+  load();
+</script>

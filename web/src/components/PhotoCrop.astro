@@ -1,0 +1,23 @@
+---
+// The brand dialog that frames a photo before upload; driven by cropPhoto() in
+// scripts/crop.ts. Drag, arrow keys or the zoom slider move the frame.
+---
+
+<dialog class="dialog" id="crop" aria-labelledby="crop-title">
+  <form method="dialog">
+    <h3 class="dialog__title" id="crop-title">Encuadra la foto</h3>
+    <div class="crop">
+      <div class="crop__frame" id="crop-frame" tabindex="0" role="group" aria-label="Encuadre de la foto: arrastra o usa las flechas para moverla">
+        <canvas id="crop-canvas"></canvas>
+      </div>
+      <label class="field">
+        <span class="field__label">Zoom</span>
+        <input class="crop__range" id="crop-zoom" type="range" min="1" max="4" step="0.05" value="1" />
+      </label>
+    </div>
+    <div class="dialog__actions">
+      <button class="btn btn--secondary" value="cancel">Cancelar</button>
+      <button class="btn" value="ok" id="crop-ok">Usar esta foto</button>
+    </div>
+  </form>
+</dialog>

@@ -16,6 +16,7 @@ dev: web-deps
 test: web-deps
 	go test ./...
 	pnpm -C web exec astro check
+	pnpm -C web test
 
 web-deps:
 	pnpm -C web install --frozen-lockfile
