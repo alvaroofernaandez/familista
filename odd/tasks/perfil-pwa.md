@@ -16,7 +16,7 @@ asks to be installed on phones from the first visit.
 
 ## Tasks
 
-- [ ] P-1 Backend, RED first: migration `0011` (`fotos`, `familias.portada_id`, `perfiles` profile columns), upload/serve/delete photo endpoints with size, type and permission checks, profile read/update, family cover set/remove; account deletion removes photos.
+- [x] P-1 Backend, RED first: migration `0011` (`fotos`, `familias.portada_id`, `perfiles` profile columns), upload/serve/delete photo endpoints with size, type and permission checks, profile read/update, family cover set/remove; account deletion removes photos.
 - [ ] P-2 Profile screen `/perfil` (and `?perfil=` for managed ones): edit form, client-side resize, avatar component used in topbar, personas, carta and inicio; family view of a profile.
 - [ ] P-3 Family cover: upload/crop on the family screen for admins, cover on family screen and `/inicio` cards.
 - [x] P-4 Wallpapers P4: generator scenes, files in `web/static/wallpapers`, `Wallpaper` type and pages wired.
