@@ -1,0 +1,72 @@
+{
+  "title": "Ocasiones con su propia carta",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · ocasiones", "title": "Cada ocasión, con sus cartas", "lede": "Las ocasiones de la familia salen en su pantalla y cada una tiene sus propias cartas: Navidad para todos, un cumpleaños solo para quien lo celebra.", "note": "Lo que cambia para la familia: se regala por ocasión, no a una lista eterna."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Una ocasión es un motivo para regalar con fecha", "lede": "«Navidad 2026» o «Cumple Álvaro 2026». Tiene un tipo, una fecha y sus propias cartas."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy la carta no sabe para qué es", "items": [
+      {"title": "Una sola lista para todo", "text": "Lo que pides por Navidad se mezcla con lo de tu cumpleaños.", "tone": "warn"},
+      {"title": "Las reservas no caducan", "text": "Algo reservado en Navidad sigue reservado en tu cumpleaños.", "tone": "warn"},
+      {"title": "Ocasiones escondidas", "text": "Viven en otra pantalla; en la familia solo hay una cuenta atrás.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "Dos tipos", "title": "Navidad: todos a todos. Cumpleaños: solo uno recibe", "items": [
+      {"tag": "Para todos", "title": "Navidad 2026", "text": "Cada persona de la familia tiene su carta y reserva en las de los demás.", "tone": "good"},
+      {"tag": "Cumpleaños", "title": "Cumple Álvaro 2026", "text": "Solo existe la carta de Álvaro; el resto la ve y reserva.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo se usa", "title": "Todo desde la pantalla de la familia", "items": [
+      {"title": "Añadir una ocasión", "text": "Nombre, fecha y «Para todos» o «Cumpleaños de…»."},
+      {"title": "Verla en la familia", "text": "La lista de ocasiones; la próxima, destacada con su cuenta atrás."},
+      {"title": "Entrar en ella", "text": "Salen las cartas que le tocan: todas o solo la del cumpleañero."},
+      {"title": "Escribir o reservar", "text": "Tu carta para esa ocasión, o reservar en la de otra persona.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Un invierno en la familia Fernández Amaro", "items": [
+      {"tag": "1 dic", "title": "Se crea «Navidad 2026»", "text": "Todos tienen una carta vacía para Navidad."},
+      {"tag": "3 dic", "title": "Álvaro copia deseos", "text": "Trae a Navidad dos deseos de su «Lista general»."},
+      {"tag": "10 dic", "title": "Su madre reserva un deseo", "text": "Álvaro no ve quién ni qué; el resto sí."},
+      {"tag": "15 ene", "title": "Se crea «Cumple Álvaro 2027»", "text": "Carta nueva, sin las reservas de Navidad.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se mantiene", "title": "Nada de lo de hoy se pierde", "items": [
+      {"title": "Todos los deseos", "text": "Pasan a una ocasión «Lista general» de tu familia."},
+      {"title": "Las reservas", "text": "Siguen con su deseo."},
+      {"title": "La sorpresa", "text": "Quien recibe nunca ve sus reservas."},
+      {"title": "Los avisos por correo", "text": "Siguen; en un cumpleaños no se avisa al cumpleañero."}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: cómo se construye", "lede": "Los datos, quién puede ver qué y en qué orden se hace."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "La ocasión manda sobre la carta", "items": [
+      {"title": "Ocasión", "text": "Tipo (para todos o cumpleaños), fecha y, si es cumpleaños, de quién."},
+      {"title": "Carta", "text": "Los deseos de una persona en una ocasión.", "tone": "good"},
+      {"title": "Reserva", "text": "Va unida a un deseo, así que es de esa ocasión."}
+    ]},
+    {"layout": "tree", "eyebrow": "Quién tiene carta", "title": "Cómo se decide si una carta existe", "items": [
+      {"title": "¿Eres de la familia de la ocasión?", "tag": "Si no: no la ves (404)", "tone": "warn"},
+      {"title": "¿Es para todos?", "tag": "Cada persona tiene carta", "tone": "good"},
+      {"title": "¿Es un cumpleaños?", "tag": "Solo el cumpleañero tiene carta"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Una carta por ocasión", "Lo que pides cambia y las reservas deben empezar de cero", "Una sola carta para todo (tu elección)"],
+      ["Una ocasión por año", "El año va en el nombre y las reservas se reinician", "Ocasiones que se repiten solas"],
+      ["«Lista general» para lo de hoy", "No se pierde ningún deseo ni reserva", "Borrar o repartir los deseos"],
+      ["Copiar deseos entre ocasiones", "No hay que escribir dos veces lo mismo", "Mover deseos (perdería reservas)"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde cambia cada cosa", "columns": ["Parte", "Dónde"], "rows": [
+      ["Datos (migración 0012)", "internal/db/migrations"],
+      ["Tipos de ocasión", "internal/ocasiones"],
+      ["Cartas por ocasión", "internal/listas"],
+      ["Reservas por ocasión", "internal/reservas"],
+      ["Pantallas", "web/src/pages/familia, carta"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Siete pasos, cada uno guardado aparte", "items": [
+      {"title": "O-1 Datos y tipos", "text": "Migración probada con deseos y reservas reales.", "tone": "warn"},
+      {"title": "O-2 a O-4 Servidor", "text": "Cartas, reservas y detalle de la ocasión."},
+      {"title": "O-5 Pantalla de la familia", "text": "Lista de ocasiones y formulario con tipo."},
+      {"title": "O-6 Ocasión y carta", "text": "Entrar en una ocasión, pestaña Mi carta, copiar deseos."},
+      {"title": "O-7 Comprobar", "text": "Capturas en móvil y ordenador, pruebas y build."}
+    ]},
+    {"layout": "checklist", "eyebrow": "Sin verificar todavía", "title": "Lo que se confirma al construirlo", "items": [
+      {"title": "Migración con datos reales", "text": "Se prueba con datos de ejemplo; tu base local, al aplicarla."},
+      {"title": "Pantallas O-5 y O-6", "text": "Esperan a que termine el agente de controles."},
+      {"title": "Prueba de humo", "text": "Puede usar las rutas de carta antiguas; se ajusta en O-7."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por los datos", "lede": "O-1: la migración y los tipos, con la prueba primero."}
+  ]
+}
