@@ -42,6 +42,9 @@ Each task is one commit; the plan and its deck are the first commit.
 - [ ] F7 Admin resumen labels: optional Spanish `etiqueta` on runtime values,
   db.tablas and rendimiento.rutas (schema stays 1); golden test first, then
   docs/admin-api.md and the sample JSON.
+- [ ] F8 /familia/personas: remove the header "Invitar" button; add the same
+  full-width secondary "Invitar" button in the list above "Añadir a alguien
+  sin cuenta", same admin-only rule and link; header checked at 375 and 1440 px.
 - [ ] F5 Verify: headless browser run, `go vet ./...`, `go test -race -count=1`
   (all but /brand/), `make test`, `make build`.
 
