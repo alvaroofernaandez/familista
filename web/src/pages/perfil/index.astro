@@ -314,6 +314,15 @@ const colors: [value: string, label: string][] = [
     if (own) document.dispatchEvent(new CustomEvent('familista:perfil', { detail: { nombre: profile.nombre, foto: profile.foto, color: profile.color } }));
   }
 
+  /** Locks the photo buttons while a photo is on its way. */
+  function setPhotoBusy(on: boolean) {
+    for (const b of ['#photo-pick', '#photo-remove']) {
+      const button = $<HTMLButtonElement>(b);
+      button.disabled = on;
+      button.toggleAttribute('aria-busy', on);
+    }
+  }
+
   /** Saves the photo on its own route and repaints, so it sticks without "Guardar perfil". */
   async function savePhoto(id: number | null, done: string) {
     for (const b of ['#photo-pick', '#photo-remove']) $<HTMLButtonElement>(b).disabled = true;
@@ -360,11 +369,14 @@ const colors: [value: string, label: string][] = [
     try {
       const blob = await cropPhoto(file, AVATAR_SPEC);
       if (!blob) return;
+      setPhotoBusy(true);
       const up = await uploadPhoto(blob);
       if (!up.ok) return showAlert(alert, message(up.code));
       await savePhoto(up.data.id, 'Foto guardada.');
     } catch (e) {
       showAlert(alert, message(e instanceof Error && e.message === 'too_large' ? 'too_large' : 'unreadable_photo'));
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -415,7 +427,7 @@ const colors: [value: string, label: string][] = [
       const ps = await api<{ perfiles: Perfil[] }>('GET', '/api/perfiles');
       if (ps.status === 401) return location.replace('/entrar');
       const mine = ps.ok ? ps.data.perfiles.find((p) => p.propio) : undefined;
-      if (!mine) return ps.ok ? show('#missing') : (show(null), showAlert(alert, message(ps.code)));
+      if (!mine) return ps.ok ? show('#missing') : (show(null), showAlert(alert, message(ps.code), load));
       perfilId = mine.id;
     }
     const [r, ps] = await Promise.all([
@@ -426,7 +438,7 @@ const colors: [value: string, label: string][] = [
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return show('#missing');
       show(null);
-      return showAlert(alert, message(r.code));
+      return showAlert(alert, message(r.code), load);
     }
     profile = r.data;
     own = ps.ok && ps.data.perfiles.some((p) => p.id === perfilId && p.propio);

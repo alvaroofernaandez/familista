@@ -136,7 +136,7 @@ import Loading from '../../components/Loading.astro';
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return showMissing();
       $('#loading').hidden = true;
-      return showAlert($('#error'), message(r.code));
+      return showAlert($('#error'), message(r.code), load);
     }
     const { ocasion: o, cartas } = r.data;
     $('#loading').hidden = true;
