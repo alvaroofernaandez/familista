@@ -5,9 +5,9 @@
 //
 // API for pages:
 //   props  title        <title> of the page.
-//          heading      topbar title (also id="topbar-title", so a page can set it later). The topbar always shows the Familista logo.
-//          close        href of a "Cerrar" icon button before the title (the reference's close screens, which have no tab bar).
-//          tabbar       show the phone tab bar; defaults to false when `close` is set, true otherwise.
+//          heading      topbar title (also id="topbar-title", so a page can set it later). Above it, the .brandbar
+//                       with the centred logo always shows; the topbar shows only with a heading, close or action.
+//          close        href of a "Cerrar" icon button before the title. The phone tab bar always shows.
 //          current      active nav entry: 'familia' | 'carta' | 'sugerencias' | 'ajustes' (default from the path).
 //          wallpaper    'acceso' | 'inicio' | 'carta' | 'invitacion' | 'ajustes' | 'vacio' (default 'inicio').
 //          top          overrides the safe-zone offset of that wallpaper (any CSS length).
@@ -26,10 +26,9 @@ interface Props {
   current?: 'familia' | 'carta' | 'sugerencias' | 'ajustes';
   wallpaper?: Wallpaper;
   top?: string;
-  tabbar?: boolean;
 }
 const { title, description, heading, close, wallpaper = 'inicio', top } = Astro.props;
-const tabbar = Astro.props.tabbar ?? !close;
+const hasTopbar = Boolean(heading || close || Astro.slots.has('action'));
 const path = Astro.url.pathname.replace(/\/+$/, '');
 const current =
   Astro.props.current ??
@@ -62,25 +61,28 @@ const items = [
       </a>
     </nav>
     <div class="app-main">
-      <header class="topbar">
-        <a class="topbar__brand" href="/inicio" aria-label="Familista, inicio">
+      <header class="brandbar">
+        <a class="brandbar__logo" href="/inicio" aria-label="Familista, inicio">
           <img class="ill-light" src="/img/horizontal.svg" alt="" width="123" height="32" />
           <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="" width="123" height="32" />
         </a>
-        {close && (
-          <a class="btn btn--ghost btn--icon" href={close} aria-label="Cerrar">
-            <svg class="icon" aria-hidden="true"><use href={icon('cerrar')}></use></svg>
-          </a>
-        )}
-        <span class="topbar__title" id="topbar-title">{heading}</span>
-        <slot name="action" />
       </header>
+      {hasTopbar && (
+        <div class="topbar">
+          {close && (
+            <a class="btn btn--ghost btn--icon" href={close} aria-label="Cerrar">
+              <svg class="icon" aria-hidden="true"><use href={icon('cerrar')}></use></svg>
+            </a>
+          )}
+          <span class="topbar__title" id="topbar-title">{heading}</span>
+          <slot name="action" />
+        </div>
+      )}
       <main class="app-content" id="contenido" tabindex="-1">
         <slot />
       </main>
     </div>
     <div class="toast-region" id="toasts" aria-live="polite"></div>
-    {tabbar && (
     <nav class="tabbar" aria-label="Principal">
       {items.map((i) => (
         <a class="tabbar__item" href={i.href} data-nav={i.key} aria-current={current === i.key ? 'page' : undefined}>
@@ -88,7 +90,6 @@ const items = [
         </a>
       ))}
     </nav>
-    )}
   </div>
 </Base>
 
