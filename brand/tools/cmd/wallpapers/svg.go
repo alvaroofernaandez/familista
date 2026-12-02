@@ -3,10 +3,12 @@ package main
 import (
 	"fmt"
 	"math"
+	"os"
 	"sort"
 	"strings"
 
 	h "github.com/alvaroofernaandez/familista/brand/tools/hand"
+	"github.com/alvaroofernaandez/familista/brand/tools/tokens"
 )
 
 // theme is one colour variant. body fills paper objects (envelopes, house walls);
@@ -18,11 +20,32 @@ type theme struct {
 	hc                            bool
 }
 
-var themes = []theme{
-	{"light", h.Paper, h.Ink, h.Crown, h.Seal, h.Paper, .34, .8, .07, false},
-	{"dark", h.Night, h.Paper, h.Crown, h.Seal, h.Ink, .42, .74, .06, false},
-	// High contrast: outlines only, edges only, almost off.
-	{"hc", h.Paper, h.Ink, "none", "none", "none", 0, .16, 0, true},
+var themes = buildThemes()
+
+// grounds reads the light and dark backgrounds from brand/tokens, the single source of truth.
+func grounds() (light, dark string) {
+	tk, _, err := tokens.Load()
+	if err == nil {
+		var l, d string
+		if l, err = tk.Hex("theme", "light", "bg"); err == nil {
+			if d, err = tk.Hex("theme", "dark", "bg"); err == nil {
+				return l, d
+			}
+		}
+	}
+	fmt.Fprintln(os.Stderr, err)
+	os.Exit(1)
+	return
+}
+
+func buildThemes() []theme {
+	light, dark := grounds()
+	return []theme{
+		{"light", light, h.Ink, h.Crown, h.Seal, h.Paper, .34, .8, .07, false},
+		{"dark", dark, h.Paper, h.Crown, h.Seal, h.Ink, .42, .74, .06, false},
+		// High contrast: outlines only, edges only, almost off.
+		{"hc", light, h.Ink, "none", "none", "none", 0, .16, 0, true},
+	}
 }
 
 // format: k scales every motif so that a phone canvas (1080 device px wide, about

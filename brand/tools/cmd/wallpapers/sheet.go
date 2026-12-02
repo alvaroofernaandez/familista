@@ -15,7 +15,7 @@ type ui struct{ surface, border, text, muted, button, buttonText string }
 
 var uis = map[string]ui{
 	"light": {"#FFFFFF", "#D8D4CA", "#132652", "#D8D4CA", h.Ink, h.Paper},
-	"dark":  {"#132652", "#203976", "#F8F4EC", "#4567AC", h.Crown, h.Night},
+	"dark":  {"#132652", "#203976", "#F8F4EC", "#4567AC", h.Crown, themes[1].ground},
 	"hc":    {"#FFFFFF", "#081431", "#081431", "#7B7770", "#081431", "#FFFFFF"},
 }
 

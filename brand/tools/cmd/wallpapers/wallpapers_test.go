@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/xml"
+	"github.com/alvaroofernaandez/familista/brand/tools/tokens"
 	"io"
 	"strings"
 	"testing"
@@ -57,4 +58,23 @@ func TestNearMotifsStayOutOfSafeZone(t *testing.T) {
 			}
 		}
 	})
+}
+
+// The ground of every wallpaper is a brand token, never a hard-coded colour.
+func TestGroundsComeFromTokens(t *testing.T) {
+	tk, _, err := tokens.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, path := range map[string]string{"light": "light", "dark": "dark", "hc": "light"} {
+		want, err := tk.Hex("theme", path, "bg")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, th := range themes {
+			if th.name == name && th.ground != want {
+				t.Errorf("%s ground = %s, want %s from theme.%s.bg", name, th.ground, want, path)
+			}
+		}
+	}
 }

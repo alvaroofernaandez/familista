@@ -238,3 +238,24 @@ func scalarString(v any) string {
 	}
 	return fmt.Sprint(v)
 }
+
+// Hex resolves the colour token at path to its literal value, following {a.b.c}
+// references (theme.dark.bg -> color.tinta.950 -> "#081431").
+func (t *Tokens) Hex(path ...string) (string, error) {
+	for range 8 {
+		n := t.Lookup(path)
+		if n == nil {
+			return "", fmt.Errorf("tokens: no token %s", strings.Join(path, "."))
+		}
+		s, ok := n.M["$value"].(string)
+		if !ok {
+			return "", fmt.Errorf("tokens: %s has no string value", strings.Join(path, "."))
+		}
+		if len(s) > 2 && s[0] == '{' && s[len(s)-1] == '}' {
+			path = strings.Split(s[1:len(s)-1], ".")
+			continue
+		}
+		return strings.ToUpper(s), nil
+	}
+	return "", fmt.Errorf("tokens: reference loop at %s", strings.Join(path, "."))
+}

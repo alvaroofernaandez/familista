@@ -9,7 +9,7 @@ Generados por `go run ./brand/tools/cmd/wallpapers` (desde la raíz del repo). N
 
 `<pantalla>-<tema>-<formato>.svg`
 
-- Tema: `light` (fondo Papel), `dark` (fondo Noche), `hc` (alto contraste: solo contornos al 16 %, casi apagado).
+- Tema: `light` (fondo `theme.light.bg` de los tokens), `dark` (fondo `theme.dark.bg` de los tokens, #081431), `hc` (alto contraste: solo contornos al 16 %, casi apagado).
 - Formato: `desktop` 1920 × 1080 y `mobile` 1080 × 2340. Todos pesan menos de 21 KB.
 
 | Pantalla | Qué es | Zona segura escritorio (x, y, ancho, alto) | Zona segura móvil | `background-position` |
