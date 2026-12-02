@@ -74,7 +74,7 @@ const items = [
               <svg class="icon" aria-hidden="true"><use href={icon('cerrar')}></use></svg>
             </a>
           )}
-          <span class="topbar__title" id="topbar-title">{heading}</span>
+          <h1 class="topbar__title" id="topbar-title">{heading}</h1>
           <slot name="action" />
         </div>
       )}
@@ -95,7 +95,8 @@ const items = [
 </Base>
 
 <script>
-  import { api } from '../scripts/api';
+  import { api, message } from '../scripts/api';
+  import { showToast } from '../scripts/toast';
   import { avatar, type Perfil } from '../scripts/familias';
   import '../scripts/select';
 
@@ -133,5 +134,6 @@ const items = [
     e.preventDefault();
     const r = await api('POST', '/api/auth/signout');
     if (r.ok || r.status === 401) location.replace('/');
+    else showToast(message(r.code), { kind: 'error' });
   });
 </script>

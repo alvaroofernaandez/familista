@@ -46,23 +46,26 @@ export function message(code: string): string {
   return messages[code] ?? 'Algo no ha ido bien. Inténtalo de nuevo en un momento.';
 }
 
-/** Shows text as an error toast in an inline region (see Alert.astro); empty text clears it. */
-export function showAlert(region: HTMLElement | null, text: string): void {
+/** Shows text as an error toast in an inline region (see Alert.astro); empty text clears it. `retry` adds an "Intentar otra vez" button. */
+export function showAlert(region: HTMLElement | null, text: string, retry?: () => void): void {
   if (!region) return;
   region.replaceChildren();
   region.hidden = text === '';
-  if (text) showToast(text, { kind: 'error', region });
+  if (text) {
+    showToast(text, { kind: 'error', region, action: retry && { label: 'Intentar otra vez', run: retry } });
+    region.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 /** Marks a button busy with a temporary label; returns a function that restores it. */
 export function busy(button: HTMLButtonElement, label: string): () => void {
-  const before = button.textContent ?? '';
+  const before = Array.from(button.childNodes);
   button.setAttribute('aria-busy', 'true');
   button.disabled = true;
   button.textContent = label;
   return () => {
     button.removeAttribute('aria-busy');
     button.disabled = false;
-    button.textContent = before;
+    button.replaceChildren(...before);
   };
 }

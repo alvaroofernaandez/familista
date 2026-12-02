@@ -1,6 +1,7 @@
 ---
 import Auth from '../../layouts/Auth.astro';
 import Alert from '../../components/Alert.astro';
+import Confirm from '../../components/Confirm.astro';
 import Icon from '../../components/Icon.astro';
 ---
 
@@ -13,10 +14,12 @@ import Icon from '../../components/Icon.astro';
     <button class="btn btn--danger btn--block" type="button" id="signout-all">Cerrar sesión en todos tus dispositivos</button>
     <p class="text-small text-muted">Sales de Familista en el móvil, el ordenador y cualquier otro sitio donde hayas entrado.</p>
   </div>
+  <Confirm />
 </Auth>
 
 <script>
   import { api, busy, message, showAlert } from '../../scripts/api';
+  import { confirmAction } from '../../scripts/familias';
 
   type Me = { email: string; name: string };
   const alert = document.querySelector<HTMLElement>('#error');
@@ -34,6 +37,7 @@ import Icon from '../../components/Icon.astro';
   ] as const) {
     const button = document.querySelector<HTMLButtonElement>(id)!;
     button.addEventListener('click', async () => {
+      if (path.endsWith('-all') && !(await confirmAction('¿Cerrar sesión en todos?', 'Saldrás de Familista en el móvil, el ordenador y cualquier otro sitio donde hayas entrado.', 'Cerrar sesión', 'salir'))) return;
       showAlert(alert, '');
       const done = busy(button, label);
       const r = await api('POST', path);

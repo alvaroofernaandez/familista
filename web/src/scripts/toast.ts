@@ -10,7 +10,7 @@ export interface ToastOptions {
   icon?: string;
   /** Put the toast in this region instead of #toasts (e.g. an inline region next to a form). */
   region?: HTMLElement;
-  /** Milliseconds on screen; 0 keeps it until dismissed. Default 4000, 0 for an inline region. */
+  /** Milliseconds on screen; 0 keeps it until dismissed. Default 4000, 8000 for errors, 0 for an inline region. */
   ms?: number;
   /** A ghost button inside the toast, e.g. "Deshacer". */
   action?: { label: string; run: () => void };
@@ -75,7 +75,7 @@ export function showToast(text: string, opts: ToastOptions = {}): () => void {
   }
   region.hidden = false;
   region.append(toast);
-  const ms = opts.ms ?? (opts.region ? 0 : 4000);
+  const ms = opts.ms ?? (opts.region ? 0 : kind === 'error' ? 8000 : 4000);
   if (ms > 0) setTimeout(remove, ms);
   return remove;
 }

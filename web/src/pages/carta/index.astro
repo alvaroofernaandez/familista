@@ -18,7 +18,7 @@ import Loading from '../../components/Loading.astro';
     <div class="empty">
       <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
       <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
-      <h3 class="empty__title">No encontramos esta carta</h3>
+      <h2 class="empty__title">No encontramos esta carta</h2>
       <p class="empty__text">Quizá el enlace esté incompleto.</p>
       <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
     </div>
@@ -28,7 +28,7 @@ import Loading from '../../components/Loading.astro';
     <div class="empty">
       <img class="empty__art ill-light" src="/img/sin-conexion.svg" alt="" width="320" height="240" />
       <img class="empty__art ill-dark" src="/img/sin-conexion-dark.svg" alt="" width="320" height="240" />
-      <h3 class="empty__title">Parece que no hay conexión</h3>
+      <h2 class="empty__title">Parece que no hay conexión</h2>
       <p class="empty__text">Cuando vuelva, lo intentamos de nuevo.</p>
       <button class="btn" type="button" id="retry">Intentar otra vez</button>
     </div>
@@ -63,7 +63,7 @@ import Loading from '../../components/Loading.astro';
     <div class="empty">
       <img class="empty__art ill-light" src="/img/sin-deseos.svg" alt="" width="320" height="240" />
       <img class="empty__art ill-dark" src="/img/sin-deseos-dark.svg" alt="" width="320" height="240" />
-      <h3 class="empty__title" id="empty-title"></h3>
+      <h2 class="empty__title" id="empty-title"></h2>
       <p class="empty__text" id="empty-text"></p>
       <a class="btn" id="empty-add" href="/carta/deseo" hidden>
         <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg> Añadir deseo
@@ -75,7 +75,7 @@ import Loading from '../../components/Loading.astro';
     <div class="empty">
       <img class="empty__art ill-light" src="/img/todo-reservado.svg" alt="" width="320" height="240" />
       <img class="empty__art ill-dark" src="/img/todo-reservado-dark.svg" alt="" width="320" height="240" />
-      <h3 class="empty__title" id="none-title"></h3>
+      <h2 class="empty__title" id="none-title"></h2>
       <p class="empty__text" id="none-text"></p>
       <button class="btn btn--secondary" type="button" id="none-all">Ver todos</button>
     </div>
@@ -88,6 +88,7 @@ import Loading from '../../components/Loading.astro';
         <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg>
       </button>
     </div>
+    <Alert id="copy-error" />
     <form class="stack" id="copy-form" novalidate>
       <p class="text-muted" id="copy-none" hidden>No tienes otra carta de la que copiar.</p>
       <div class="field" id="copy-from-field">
@@ -108,7 +109,7 @@ import Loading from '../../components/Loading.astro';
 </App>
 
 <script>
-  import { api, busy, showAlert } from '../../scripts/api';
+  import { api, busy, showAlert, type Result } from '../../scripts/api';
   import { avatar, confirmAction, el, icon, message, badge } from '../../scripts/familias';
   import { showToast } from '../../scripts/toast';
   import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
@@ -146,27 +147,49 @@ import Loading from '../../components/Loading.astro';
     showAlert(alert, message(code));
   }
 
+  // A mutating action failed: a vanished wish refreshes the list, anything else shows beside the page.
+  async function actionFail(code: string, status: number) {
+    if (status === 401) return location.replace('/entrar');
+    if (status === 404) {
+      showToast('Eso ya no existe; hemos actualizado la lista.', { kind: 'error' });
+      return load();
+    }
+    showAlert(alert, message(code));
+  }
+
+  let occasionsLoad: Promise<CartaOccasion[]> | null = null;
+  // Every occasion of the person, fetched once per visit.
+  function ensureOccasions(): Promise<CartaOccasion[]> {
+    occasionsLoad ??= loadOccasions().then((list) => (occasions = list));
+    return occasionsLoad;
+  }
+
   // Without ?ocasion= (an old link) open the next occasion this perfil has a carta in.
-  async function pickOccasion(): Promise<boolean> {
+  // Returns the carta it fetched so load() does not ask for it again.
+  async function pickOccasion(): Promise<Result<Carta> | null> {
     for (const o of cartaCandidates(occasions, perfil)) {
-      const r = await api('GET', `/api/ocasiones/${o.id}/perfiles/${perfil}/carta`);
+      const r = await api<Carta>('GET', `/api/ocasiones/${o.id}/perfiles/${perfil}/carta`);
       if (r.ok) {
         ocasion = o.id;
         history.replaceState(null, '', `/carta?ocasion=${o.id}&perfil=${perfil}`);
-        return true;
+        return r;
       }
     }
-    return false;
+    return null;
   }
 
   async function load() {
+    let fetched: Result<Carta> | null = null;
     if (!Number.isInteger(ocasion) || ocasion <= 0) {
-      occasions = await loadOccasions();
-      if (!(await pickOccasion())) return location.replace('/inicio');
+      await ensureOccasions();
+      fetched = await pickOccasion();
+      if (!fetched) return location.replace('/inicio');
     }
-    const [r, ps] = await Promise.all([
-      api<Carta>('GET', base() + '/carta'),
+    // The reservas ride along; they are dropped below when the carta turns out to be editable.
+    const [r, ps, rr] = await Promise.all([
+      fetched ?? api<Carta>('GET', base() + '/carta'),
       api<{ perfiles: { id: number; propio: boolean }[] }>('GET', '/api/perfiles'),
+      api<{ reservas: { deseo: number; porTi: boolean }[] }>('GET', base() + '/reservas'),
     ]);
     $('#loading').hidden = true;
     if (!r.ok) return fail(r.code, r.status);
@@ -175,7 +198,6 @@ import Loading from '../../components/Loading.astro';
     reservas = new Map();
     // Only people who do not own or manage the carta ever ask for reservations.
     if (!carta.perfil.editable) {
-      const rr = await api<{ reservas: { deseo: number; porTi: boolean }[] }>('GET', base() + '/reservas');
       if (rr.ok) reservas = new Map(rr.data.reservas.map((x) => [x.deseo, x.porTi]));
     }
     only();
@@ -193,7 +215,7 @@ import Loading from '../../components/Loading.astro';
 
   // Close goes back to the occasion's screen once we know its family.
   async function linkBack() {
-    if (occasions.length === 0) occasions = await loadOccasions();
+    await ensureOccasions();
     const here = occasions.find((o) => o.id === ocasion);
     const close = document.querySelector<HTMLAnchorElement>('.topbar a[aria-label="Cerrar"]');
     if (here && close) close.href = `/familia/ocasion?id=${here.familiaId}&ocasion=${ocasion}`;
@@ -258,7 +280,7 @@ import Loading from '../../components/Loading.astro';
     const thumb = el('div', 'wish__thumb');
     thumb.append(icon(editable || mine === undefined ? 'deseo-estrella' : 'regalo'));
     const main = el('div', 'wish__main');
-    main.append(el('h3', 'wish__title', d.titulo));
+    main.append(el('h2', 'wish__title', d.titulo));
     if (d.nota) main.append(el('p', 'wish__note', d.nota));
     head.append(thumb, main);
     if (editable) {
@@ -271,17 +293,19 @@ import Loading from '../../components/Loading.astro';
       del.type = 'button';
       del.setAttribute('aria-label', 'Quitar deseo');
       del.append(icon('borrar'));
-      del.addEventListener('click', () => remove(d));
+      del.addEventListener('click', () => remove(d, del));
       const index = carta.deseos.indexOf(d);
       const up = el('button', 'btn btn--ghost btn--icon');
       up.type = 'button';
       up.setAttribute('aria-label', `Subir ${d.titulo}`);
+      up.dataset.move = `${d.id}:-1`;
       up.disabled = index === 0;
       up.append(icon('subir'));
       up.addEventListener('click', () => move(index, -1, up));
       const down = el('button', 'btn btn--ghost btn--icon');
       down.type = 'button';
       down.setAttribute('aria-label', `Bajar ${d.titulo}`);
+      down.dataset.move = `${d.id}:1`;
       down.disabled = index === carta.deseos.length - 1;
       down.append(icon('bajar'));
       down.addEventListener('click', () => move(index, 1, down));
@@ -334,10 +358,11 @@ import Loading from '../../components/Loading.astro';
     if (!r.ok && r.status !== 409) {
       b.disabled = false;
       b.removeAttribute('aria-busy');
-      return fail(r.code, r.status);
+      return actionFail(r.code, r.status);
     }
     await load();
     if (r.ok) showToast('Reservado. Nadie de la carta lo sabrá, solo tú.', { kind: 'success' });
+    else showToast('Alguien acaba de reservarlo.', { kind: 'info' });
   }
 
   async function release(d: Deseo, b: HTMLButtonElement) {
@@ -350,7 +375,7 @@ import Loading from '../../components/Loading.astro';
     const done = busy(b, 'Cancelando…');
     const r = await api('DELETE', `/api/deseos/${d.id}/reserva`);
     done();
-    if (!r.ok && r.status !== 404) return fail(r.code, r.status);
+    if (!r.ok && r.status !== 404) return actionFail(r.code, r.status);
     await load();
     showToast('Reserva cancelada.', { kind: 'info', icon: 'exito' });
   }
@@ -363,18 +388,24 @@ import Loading from '../../components/Loading.astro';
     const r = await api('PUT', `${base()}/deseos/orden`, { ids });
     if (!r.ok) {
       b.disabled = false;
-      return fail(r.code, r.status);
+      return actionFail(r.code, r.status);
     }
     await load();
     // Keep focus on the same control so keyboard users can keep moving the wish.
-    document.querySelector<HTMLButtonElement>(`[aria-label="${b.getAttribute('aria-label')}"]:not([disabled])`)?.focus();
+    document.querySelector<HTMLButtonElement>(`[data-move="${b.dataset.move}"]:not([disabled])`)?.focus();
   }
 
-  async function remove(d: Deseo) {
+  async function remove(d: Deseo, b: HTMLButtonElement) {
     const ok = await confirmAction('¿Quitar este deseo?', 'Dejará de aparecer en tu carta.', 'Quitar deseo');
     if (!ok) return;
+    b.disabled = true;
+    b.setAttribute('aria-busy', 'true');
     const r = await api('DELETE', `/api/deseos/${d.id}`);
-    if (!r.ok) return fail(r.code, r.status);
+    if (!r.ok) {
+      b.disabled = false;
+      b.removeAttribute('aria-busy');
+      return actionFail(r.code, r.status);
+    }
     await load();
     showToast('Deseo quitado.', { kind: 'success' });
   }
@@ -405,6 +436,9 @@ import Loading from '../../components/Loading.astro';
   const from = $<HTMLSelectElement>('#copy-from');
   const copySubmit = $<HTMLButtonElement>('#copy-submit');
   const copyList = $('#copy-list');
+  const copyOpen = $<HTMLButtonElement>('#copy-open');
+  const copyError = $('#copy-error');
+  let sourceSeq = 0;
   const picked = () => [...copyList.querySelectorAll<HTMLInputElement>('input:checked')];
 
   function syncCopy() {
@@ -414,12 +448,15 @@ import Loading from '../../components/Loading.astro';
   }
 
   async function loadSource() {
+    const seq = ++sourceSeq;
     copyList.replaceChildren();
     $('#copy-wishes').hidden = true;
     $('#copy-empty').hidden = true;
     copySubmit.disabled = true;
     const r = await api<Carta>('GET', `/api/ocasiones/${from.value}/perfiles/${perfil}/carta`);
-    if (!r.ok) return showAlert($('#error'), message(r.code));
+    if (seq !== sourceSeq) return; // a newer choice of source is loading
+    if (!r.ok) return showAlert(copyError, message(r.code));
+    showAlert(copyError, '');
     $('#copy-empty').hidden = r.data.deseos.length > 0;
     $('#copy-wishes').hidden = r.data.deseos.length === 0;
     for (const d of r.data.deseos) {
@@ -435,8 +472,19 @@ import Loading from '../../components/Loading.astro';
     syncCopy();
   }
 
-  $('#copy-open').addEventListener('click', async () => {
-    if (occasions.length === 0) occasions = await loadOccasions();
+  copyOpen.addEventListener('click', async () => {
+    if (sheet.open || copyOpen.disabled) return;
+    copyOpen.disabled = true;
+    try {
+      await openCopy();
+    } finally {
+      copyOpen.disabled = false;
+    }
+  });
+
+  async function openCopy() {
+    await ensureOccasions();
+    showAlert(copyError, '');
     const names = new Map<number, string>();
     const others = occasions.filter((o) => o.id !== ocasion && (o.tipo === 'grupo' || o.perfilId === perfil));
     const known = await Promise.all(
@@ -459,9 +507,9 @@ import Loading from '../../components/Loading.astro';
     $('#copy-from-field').hidden = options.length === 0;
     $('#copy-wishes').hidden = true;
     copySubmit.hidden = options.length === 0;
-    sheet.showModal();
+    if (!sheet.open) sheet.showModal();
     if (options.length > 0) await loadSource();
-  });
+  }
   from.addEventListener('change', loadSource);
   $('#copy-close').addEventListener('click', () => sheet.close());
   $('#copy-form').addEventListener('submit', async (e) => {
@@ -470,8 +518,8 @@ import Loading from '../../components/Loading.astro';
     const done = busy(copySubmit, 'Copiando…');
     const r = await api<{ copiados: number }>('POST', base() + '/deseos/copiar', { desde: Number(from.value), ids });
     done();
+    if (!r.ok) return showAlert(copyError, message(r.code));
     sheet.close();
-    if (!r.ok) return showAlert($('#error'), message(r.code));
     await load();
     const n = r.data.copiados;
     showToast(n === 1 ? 'Copiado 1 deseo.' : `Copiados ${n} deseos.`, { kind: 'success' });

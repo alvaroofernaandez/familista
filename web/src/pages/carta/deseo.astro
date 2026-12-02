@@ -7,11 +7,14 @@ import Loading from '../../components/Loading.astro';
 <App title="Añadir deseo · Familista" heading="Añadir deseo" close="/inicio" current="familia" wallpaper="carta">
   <Loading label="Cargando el deseo" hidden />
 
+  <Alert id="load-error" />
+
   <form class="card" id="form" novalidate>
     <Alert id="error" />
     <div class="field">
       <label class="field__label" for="enlace">Enlace de la tienda <small>(opcional)</small></label>
-      <input class="input" id="enlace" name="enlace" type="url" inputmode="url" maxlength="2048" autocomplete="off" placeholder="Pega aquí el enlace" />
+      <input class="input" id="enlace" name="enlace" type="url" inputmode="url" maxlength="2048" autocomplete="off" placeholder="Pega aquí el enlace" aria-describedby="enlace-error" />
+      <span class="field__error" id="enlace-error" hidden>Ese enlace no parece una dirección web. Pega el de la tienda o déjalo vacío.</span>
     </div>
     <div class="link-card" id="preview" hidden>
       <div class="link-card__media" id="preview-media">
@@ -43,6 +46,7 @@ import Loading from '../../components/Loading.astro';
 <script>
   import { api, showAlert } from '../../scripts/api';
   import { message } from '../../scripts/familias';
+  import { normalizeLink } from '../../lib/enlace';
   import { euros, parseEuros, TOAST_KEY, type Carta, type Deseo } from '../../scripts/cartas';
 
   const params = new URLSearchParams(location.search);
@@ -74,7 +78,7 @@ import Loading from '../../components/Loading.astro';
     const box = $('#preview');
     let host = '';
     try {
-      host = new URL(url).hostname;
+      host = new URL(normalizeLink(url) ?? '').hostname;
     } catch {
       /* not a link yet */
     }
@@ -102,7 +106,11 @@ import Loading from '../../components/Loading.astro';
   }
 
   let existing: Deseo | undefined;
-  enlace.addEventListener('input', () => showPreview(enlace.value.trim(), existing));
+  enlace.addEventListener('input', () => {
+    enlace.removeAttribute('aria-invalid');
+    $('#enlace-error').hidden = true;
+    showPreview(enlace.value.trim(), existing);
+  });
   precio.addEventListener('input', () => showPreview(enlace.value.trim(), existing));
 
   async function init() {
@@ -111,11 +119,12 @@ import Loading from '../../components/Loading.astro';
     $('#form').hidden = true;
     const r = await api<Carta>('GET', `/api/ocasiones/${ocasionId}/perfiles/${perfil}/carta`);
     $('#loading').hidden = true;
-    $('#form').hidden = false;
     if (!r.ok) {
       if (r.status === 401) return location.replace('/entrar');
-      return showAlert(alert, message(r.code));
+      // The form stays hidden: saving an empty form over the wish would wipe it.
+      return showAlert($('#load-error'), message(r.code), init);
     }
+    $('#form').hidden = false;
     const d = r.data.deseos.find((x) => x.id === deseoId);
     if (!r.data.perfil.editable || !d) return location.replace(back);
     existing = d;
@@ -130,10 +139,16 @@ import Loading from '../../components/Loading.astro';
   $('#form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const cents = parseEuros(precio.value);
+    const link = normalizeLink(enlace.value);
+    if (link === undefined) {
+      enlace.setAttribute('aria-invalid', 'true');
+      $('#enlace-error').hidden = false;
+      return enlace.focus();
+    }
     if (titulo.value.trim() === '' || cents === undefined) return showAlert(alert, message('invalid_deseo'));
     const body = {
       titulo: titulo.value,
-      enlace: enlace.value.trim(),
+      enlace: link,
       nota: nota.value,
       precioCents: cents,
       ilusion: ilusion.checked,

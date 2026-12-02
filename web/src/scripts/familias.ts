@@ -52,7 +52,7 @@ const messages: Record<string, string> = {
   admins_only: 'Eso solo lo pueden hacer quienes administran la familia.',
   managed_perfil: 'Un perfil que gestiona otra persona no puede administrar la familia.',
   own_perfil: 'Tu propio perfil no se puede borrar.',
-  invalid_deseo: 'Revisa el deseo: necesita un título, un enlace completo (https://…) y un precio como 19,90.',
+  invalid_deseo: 'Revisa el deseo: necesita un título y, si pones precio, algo como 19,90. El enlace es opcional.',
   carta_full: 'La carta está llena: borra algún deseo antes de añadir más.',
   invalid_occasion: 'Revisa la ocasión: pon un nombre de hasta 60 letras y una fecha válida.',
   not_found: 'No encontramos eso. Puede que ya no exista.',
@@ -149,11 +149,6 @@ export function deseos(n: number): string {
 export function longDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-/** A date like "16 de diciembre". */
-export function day(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 }
 
 /**

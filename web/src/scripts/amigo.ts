@@ -2,7 +2,7 @@
 // bars, the participants and the draw. State comes from GET .../amigo and is
 // refetched whenever the live stream (EventSource) says something changed.
 // Every piece of user content goes in through textContent, never innerHTML.
-import { api } from './api';
+import { api, busy } from './api';
 import { pickBirthday } from './birthday';
 import { avatar, badge, confirmAction, el, icon, longDate, message } from './familias';
 import { showToast } from './toast';
@@ -61,7 +61,6 @@ export function startRoom(hooks: RoomHooks): void {
     showToast(message(code), { kind: 'error' });
   };
   const name = (id: number) => st?.miembros.find((m) => m.perfilId === id)?.nombre ?? '';
-  const mine = (id: number) => st?.misPerfiles.includes(id) ?? false;
 
   // ---- people and presence ----
 
@@ -127,7 +126,7 @@ export function startRoom(hooks: RoomHooks): void {
     const close = el('button', 'btn btn--secondary');
     close.type = 'button';
     close.append(icon('exito'), ' Cerrar votación');
-    close.addEventListener('click', () => closePoll(p));
+    close.addEventListener('click', () => closePoll(p, close));
     if (p.tipo === 'presupuesto') add.append(budgetForm(p));
     else add.append(dateButton(p));
     section.replaceChildren(head, el('p', 'text-small text-muted', p.hint), voters, options, note, add, close);
@@ -202,11 +201,13 @@ export function startRoom(hooks: RoomHooks): void {
     await refresh(false);
   }
 
-  async function closePoll(p: (typeof POLLS)[number]) {
+  async function closePoll(p: (typeof POLLS)[number], button: HTMLButtonElement) {
     const extra = p.tipo === 'fecha' ? ' El día ganador pasa a ser el de la ocasión.' : '';
     const ok = await confirmAction('¿Cerrar la votación?', `Gana la opción con más votos y ya no se podrá votar.${extra}`, 'Cerrar votación', 'exito');
     if (!ok) return;
+    const done = busy(button, 'Cerrando…');
     const r = await api('POST', `${base}/amigo/cerrar`, { tipo: p.tipo });
+    done();
     if (!r.ok) fail(r.code);
     await refresh(false);
   }
@@ -307,7 +308,7 @@ export function startRoom(hooks: RoomHooks): void {
         go.id = 'draw-go';
         go.disabled = !ready;
         go.append(icon('regalo'), ' Sortear');
-        go.addEventListener('click', () => draw(false));
+        go.addEventListener('click', () => draw(false, go));
         nodes.push(go);
       } else {
         nodes.push(el('p', 'text-muted', 'El sorteo lo hace quien administra la familia. Cuando empiece lo verás aquí, en directo.'));
@@ -338,7 +339,7 @@ export function startRoom(hooks: RoomHooks): void {
         const redo = el('button', 'btn btn--secondary');
         redo.type = 'button';
         redo.append(icon('sorpresa'), ' Repetir el sorteo');
-        redo.addEventListener('click', () => draw(true));
+        redo.addEventListener('click', () => draw(true, redo));
         nodes.push(redo);
       }
     }
@@ -350,12 +351,14 @@ export function startRoom(hooks: RoomHooks): void {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  async function draw(redo: boolean) {
+  async function draw(redo: boolean, button: HTMLButtonElement) {
     const ok = redo
       ? await confirmAction('¿Repetir el sorteo?', 'Cambiarán todos los resultados y todo el mundo volverá a verlo en directo.', 'Repetir sorteo', 'sorpresa')
       : await confirmAction('¿Hacer el sorteo?', 'Cada persona verá a quién regala. Después ya no se podrán cambiar participantes ni votaciones.', 'Sortear', 'regalo');
     if (!ok) return;
+    const done = busy(button, 'Sorteando…');
     const r = await api<{ at: number }>('POST', `${base}/amigo/sorteo`, redo ? { rehacer: true } : {});
+    done();
     if (!r.ok) {
       fail(r.code);
       return refresh(false);
@@ -459,6 +462,13 @@ export function startRoom(hooks: RoomHooks): void {
     if (document.visibilityState === 'visible' && st) refresh(true);
   });
   addEventListener('pagehide', () => source?.close());
+  // Back/forward cache restores the page with the stream closed.
+  addEventListener('pageshow', (e) => {
+    if (e.persisted && st && (!source || source.readyState === EventSource.CLOSED)) {
+      refresh(true);
+      connect();
+    }
+  });
 
   refresh(false).then(() => {
     if (st) {

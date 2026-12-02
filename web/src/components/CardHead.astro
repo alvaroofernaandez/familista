@@ -7,13 +7,15 @@ interface Props {
   title: string;
   /** Brand sprite icon (web/static/icons/sprite.svg, without the "i-"). */
   icon?: string;
-  /** id of the <h1>, for scripts that fill the title in. */
+  /** Heading level: h2 inside the app layout (its top bar is the h1). */
+  level?: 'h1' | 'h2';
+  /** id of the heading, for scripts that fill the title in. */
   titleId?: string;
   /** id of the lede <p>, for scripts that fill it in. */
   ledeId?: string;
   hidden?: boolean;
 }
-const { title, icon, titleId, ledeId } = Astro.props;
+const { title, icon, titleId, ledeId, level: Heading = 'h1' } = Astro.props;
 const hasLede = Astro.slots.has('default');
 ---
 
@@ -23,6 +25,6 @@ const hasLede = Astro.slots.has('default');
       {icon && <svg class="card-head__icon icon" aria-hidden="true"><use href={`/icons/sprite.svg#i-${icon}`}></use></svg>}
     </slot>
   </span>
-  <h1 class="title-screen" id={titleId}>{title}</h1>
+  <Heading class="title-screen" id={titleId}>{title}</Heading>
   {(hasLede || ledeId) && <p class="text-muted" id={ledeId}><slot /></p>}
 </header>

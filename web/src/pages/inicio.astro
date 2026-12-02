@@ -16,7 +16,7 @@ import Loading from '../components/Loading.astro';
     <div class="empty">
       <img class="empty__art ill-light" src="/img/sin-familia.svg" alt="" width="320" height="240" />
       <img class="empty__art ill-dark" src="/img/sin-familia-dark.svg" alt="" width="320" height="240" />
-      <h1 class="empty__title">Todavía no estás en ninguna familia</h1>
+      <h2 class="empty__title">Todavía no estás en ninguna familia</h2>
       <p class="empty__text">Crea la tuya o únete con una invitación.</p>
       <a class="btn" href="/familia/nueva">Crear familia</a>
     </div>
@@ -111,7 +111,7 @@ import Loading from '../components/Loading.astro';
     const r = await api<{ familias: Familia[] }>('GET', '/api/familias');
     if (r.status === 401) return location.replace('/entrar');
     document.querySelector<HTMLElement>('#loading')!.hidden = true;
-    if (!r.ok) return showAlert(alert, message(r.code));
+    if (!r.ok) return showAlert(alert, message(r.code), load);
 
     const list = document.querySelector<HTMLUListElement>('#families')!;
     const families = r.data.familias;

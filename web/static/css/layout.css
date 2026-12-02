@@ -2,7 +2,7 @@
    1. --wp-<screen>: the hand-drawn wallpapers per theme (same wiring as brand/components/build wallpapers(),
       plus the desktop art; see brand/wallpapers/README.md). Light by default, dark, hc for contrast more,
       none for dark + contrast more. Use with .wallpaper, --wallpaper, --wallpaper-pos and --top.
-   2. Page glue the reference frames have (.frame__body, toast region above the tabbar, skip link).
+   2. Page glue the reference frames have (toast region above the tabbar, skip link).
    Generated block 1: edit the screens list in the generator, not by hand. */
 
 :root {
@@ -114,7 +114,7 @@
 [data-theme="dark"][data-contrast="more"] { --wp-acceso: none; --wp-inicio: none; --wp-carta: none; --wp-invitacion: none; --wp-ajustes: none; --wp-vacio: none; --wp-familia: none; --wp-perfil: none; --wp-sugerencias: none; --wp-ocasiones: none; }
 @media (prefers-color-scheme: dark) { [data-theme="system"][data-contrast="more"] { --wp-acceso: none; --wp-inicio: none; --wp-carta: none; --wp-invitacion: none; --wp-ajustes: none; --wp-vacio: none; --wp-familia: none; --wp-perfil: none; --wp-sugerencias: none; --wp-ocasiones: none; } }
 
-/* ---------- Page glue (what .frame, .frame__body and the toast region are in the reference) ---------- */
+/* ---------- Page glue (what .frame and the toast region are in the reference) ---------- */
 
 /* The wallpaper is decoration and must never add scroll or move with the content. On the real screens it is a
    fixed layer (inset 0, clipped, no pointer events) painted behind everything: the art stays put on the
@@ -261,3 +261,7 @@ html, body { overflow-x: clip; }
 [data-wp-theme="boda"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-boda) !important; --wallpaper-pos: center top !important; }
 [data-wp-theme="bebe"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-bebe) !important; --wallpaper-pos: center top !important; }
 [data-wp-theme="amigo-invisible"] .wallpaper:not(.wp-page--brand) { --wallpaper: var(--wp-amigo-invisible) !important; --wallpaper-pos: center top !important; }
+
+/* viewport-fit=cover: keep content out of the notch and rounded corners. */
+body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+.brandbar { padding-block-start: calc(var(--space-3) + env(safe-area-inset-top, 0px)); }

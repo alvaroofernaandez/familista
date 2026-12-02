@@ -23,14 +23,6 @@ export type Carta = {
 };
 /** Deseo id -> reserved by the viewer. Absent = free. Never loaded for owners. */
 export type Reservas = Map<number, boolean>;
-export type DeseoInput = {
-  titulo: string;
-  enlace: string;
-  nota: string;
-  precioCents: number | null;
-  ilusion: boolean;
-  ocasion: string;
-};
 
 /** Where a screen shows a toast after navigating (read once by the carta page). */
 export const TOAST_KEY = 'familista.toast';

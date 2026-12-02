@@ -99,6 +99,7 @@ export async function cropPhoto(file: File, spec: Spec): Promise<Blob | null> {
   let last: { x: number; y: number } | null = null;
   frame.addEventListener('pointerdown', (e) => { last = { x: e.clientX, y: e.clientY }; frame.setPointerCapture(e.pointerId); }, on);
   frame.addEventListener('pointerup', () => (last = null), on);
+  frame.addEventListener('pointercancel', () => (last = null), on);
   frame.addEventListener('pointermove', (e) => {
     if (!last) return;
     // Dragging moves the photo, so the window moves the other way; the window spans 1/zoom of the visible side.
