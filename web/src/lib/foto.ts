@@ -5,7 +5,7 @@
 /** Server cap of one photo (internal/fotos.MaxBytes). */
 export const MAX_BYTES = 400 << 10;
 export const AVATAR = { width: 512, height: 512 } as const;
-export const COVER = { width: 1600, height: 600 } as const;
+export const COVER = { width: 1600, height: 900 } as const;
 
 export type Rect = { sx: number; sy: number; sw: number; sh: number };
 

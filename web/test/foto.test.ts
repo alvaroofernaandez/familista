@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addItems, decodeFirst, fotoId, canSetCover, cropRect, encodeUnder, joinItems, maxDay, outputType, splitItems, MAX_BYTES } from '../src/lib/foto.ts';
+import { addItems, AVATAR, COVER, decodeFirst, fotoId, canSetCover, cropRect, encodeUnder, joinItems, maxDay, outputType, splitItems, MAX_BYTES } from '../src/lib/foto.ts';
+
+test('the family cover is a 16:9 photo, taller than the old 8:3 banner', () => {
+  assert.deepEqual({ ...COVER }, { width: 1600, height: 900 });
+  assert.equal(COVER.width / COVER.height, 16 / 9);
+  assert.deepEqual({ ...AVATAR }, { width: 512, height: 512 });
+});
 
 test('cropRect fills the target aspect from the largest centred rectangle', () => {
-  // 4000x3000 photo, 1600x600 cover (aspect 8/3): full width, height 1500.
-  assert.deepEqual(cropRect(4000, 3000, 1600 / 600, 1, 0.5, 0.5), { sx: 0, sy: 750, sw: 4000, sh: 1500 });
+  // 4000x3000 photo, 1600x900 cover (aspect 16/9): full width, height 2250.
+  assert.deepEqual(cropRect(4000, 3000, COVER.width / COVER.height, 1, 0.5, 0.5), { sx: 0, sy: 375, sw: 4000, sh: 2250 });
   // Square avatar from a landscape photo: full height.
   assert.deepEqual(cropRect(4000, 3000, 1, 1, 0.5, 0.5), { sx: 500, sy: 0, sw: 3000, sh: 3000 });
   // Portrait photo, square: full width.
