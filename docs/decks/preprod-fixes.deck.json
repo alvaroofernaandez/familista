@@ -1,0 +1,37 @@
+{
+  "title": "Arreglos de preproducción",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · preprod-fixes", "title": "Cuatro cosas rotas que ya no lo estarán", "lede": "Subir fotos desde el móvil, el logo del correo, el scroll sobrante y la pantalla de carga del perfil.", "note": "Salen de probar preproducción en el móvil y en el ordenador."},
+    {"layout": "cards", "eyebrow": "Lo que se ve", "title": "Cuatro síntomas al probar", "items": [
+      {"title": "Foto: «No hemos podido leer esa foto»", "text": "Sobre todo con fotos del iPhone.", "tone": "warn"},
+      {"title": "Correo sin logo", "text": "En su lugar aparece la palabra «Familista».", "tone": "warn"},
+      {"title": "Scroll de más en el móvil", "text": "La pantalla se mueve aunque no haya nada que ver.", "tone": "warn"},
+      {"title": "Perfil con texto plano", "text": "«Cargando el perfil…» sin animación.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Por qué pasa", "title": "Cada fallo tiene una causa concreta", "items": [
+      {"title": "Fotos", "text": "El navegador no abre el formato HEIC y Safari guarda PNG pesado en vez de WebP."},
+      {"title": "Logo", "text": "El correo pide la imagen a una web protegida por Cloudflare Access."},
+      {"title": "Scroll", "text": "Los dibujos del fondo se salen de la pantalla y ensanchan la página."},
+      {"title": "Carga", "text": "No existe un componente de carga común: cada pantalla pone texto."}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Subir tu foto desde el iPhone, antes y después", "items": [
+      {"tag": "Antes", "title": "Eliges una foto HEIC", "text": "Sale el aviso de que no se puede leer.", "tone": "warn"},
+      {"tag": "Ahora", "title": "Se abre con un segundo método", "text": "La foto se encuadra igual que cualquier otra."},
+      {"tag": "Ahora", "title": "Se guarda como WebP o JPEG ligero", "text": "Por debajo de 400 KB, según lo que sepa hacer el móvil.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se arregla así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Logo dentro del correo (cid)", "Funciona con cualquier servidor, privado o no", "Abrir la web de preproducción al público"],
+      ["Una pieza de carga común", "Todas las pantallas se ven igual", "Arreglar solo el perfil"],
+      ["Recortar el fondo", "Los dibujos no pueden alargar la página", "Quitar los dibujos"],
+      ["JPEG si no hay WebP", "Safari lo entiende siempre", "Exigir WebP"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Cómo se comprueba", "title": "Nada se da por bueno sin verlo", "items": [
+      {"title": "Pruebas de lógica primero", "text": "Fotos y correo tienen test que falla antes de arreglar."},
+      {"title": "Navegador real", "text": "Anchos de 375 y 390 px en seis pantallas, con capturas."},
+      {"title": "Todo en verde", "text": "go vet, go test, make test y make build."},
+      {"title": "Sin verificar", "text": "Un iPhone real y un cliente de correo real: no se pueden probar aquí."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Un commit por arreglo y revisar en preproducción", "lede": "Después del despliegue: probar una foto del iPhone y pedir un correo de entrada."}
+  ]
+}

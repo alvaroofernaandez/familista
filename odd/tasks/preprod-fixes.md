@@ -1,0 +1,43 @@
+# Preprod fixes: photos, email logo, mobile scroll, loader
+
+Goal: fix four bugs the owner found testing preprod on a phone and a desktop.
+Each task is one commit; the plan and its deck are the first commit.
+
+## Findings (before fixing)
+
+- F1 `web/src/scripts/crop.ts` decodes with `createImageBitmap(file)`, which
+  cannot read HEIC on most browsers, and throws; `familia/index.astro` and
+  `perfil/index.astro` turn every throw into "No hemos podido leer esa foto".
+  Safari also ignores `toBlob('image/webp')` and returns PNG, which is 5-10x
+  bigger than the 400 KB cap, so the photo is rejected even when it decodes.
+- F2 The email logo is an `<img src=PUBLIC_URL/email/logo.png>`. Preprod is
+  behind Cloudflare Access, so mail clients get a login page, not an image.
+  Mail goes out over SMTP (Resend), not the HTTP API, so the logo travels as an
+  inline `multipart/related` part with a `Content-ID`, referenced as `cid:`.
+- F3 To be confirmed in a browser at 375 and 390 px.
+- F4 There is no shared loader: every screen shows plain "Cargando…" text. The
+  only animated placeholder is the `.skeleton` shimmer of the link card.
+
+## Tasks
+
+- [ ] F1 Photos: when the browser cannot decode the file, fall back to an
+  `<img>` decode; when WebP is not honoured, encode JPEG and keep walking the
+  quality ladder; sniff the real type on the server for every type the client
+  can send. Pure logic first (node:test, Go sniff test), RED before code.
+- [ ] F2 Email logo: `mail.Message` gets inline parts; the SMTP sender wraps
+  HTML in `multipart/related` with the logo PNG (resized small) under
+  `cid:familista-logo`; templates use the cid; the dev log sender is untouched;
+  the `/email/logo.png` route and `AssetsBaseURL` go away. Go tests first.
+- [ ] F3 Mobile scroll: clip the decorative wallpaper layer so it never widens
+  or lengthens the page. Verify `scrollWidth == clientWidth` at 375 and 390 px
+  on inicio, familia, carta, perfil, entrar, ocasion.
+- [ ] F4 Loader: one `Loading.astro` component (skeleton shimmer, `role=status`,
+  reduced-motion safe) added to the brand components page and used on every
+  screen that showed plain loading text (inicio, familia, personas, invitar,
+  ocasion, carta, deseo, perfil, unirse).
+- [ ] F5 Verify: headless browser run, `go vet ./...`, `go test -race -count=1`
+  (all but /brand/), `make test`, `make build`.
+
+## Not verifiable here
+
+Real iPhone HEIC capture, and a real mail client rendering the inline logo.
