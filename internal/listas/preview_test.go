@@ -1,0 +1,250 @@
+package listas
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"strings"
+	"testing"
+	"time"
+)
+
+// loopbackOK lets httptest servers (on loopback) through while keeping every
+// other address under the production IP policy.
+func loopbackOK(ap netip.AddrPort) bool {
+	return ap.Addr().IsLoopback() || !blockedIP(ap.Addr())
+}
+
+func testFetcher() *fetcher { return newFetcher(loopbackOK, 5*time.Second) }
+
+func serveHTML(srv *httptest.Server, body string) {
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, body)
+	})
+}
+
+func TestBlockedIP(t *testing.T) {
+	blocked := []string{
+		"127.0.0.1", "127.1.2.3", "::1", "10.0.0.1", "172.16.0.1", "172.31.255.255",
+		"192.168.1.1", "169.254.169.254", "169.254.0.1", "0.0.0.0", "::",
+		"224.0.0.1", "239.255.255.250", "ff02::1", "100.64.0.1", "100.127.255.255",
+		"fc00::1", "fd12:3456::1", "fe80::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1",
+		"::ffff:169.254.169.254", "255.255.255.255", "192.0.0.1", "198.18.0.1",
+		"64:ff9b::7f00:1", "2002:7f00:1::1",
+	}
+	for _, s := range blocked {
+		if !blockedIP(netip.MustParseAddr(s)) {
+			t.Errorf("%s must be blocked", s)
+		}
+	}
+	public := []string{"8.8.8.8", "93.184.216.34", "100.63.255.255", "100.128.0.1", "172.32.0.1", "2606:4700:4700::1111"}
+	for _, s := range public {
+		if blockedIP(netip.MustParseAddr(s)) {
+			t.Errorf("%s must be allowed", s)
+		}
+	}
+}
+
+func TestProductionPolicyPorts(t *testing.T) {
+	if productionAllow(netip.MustParseAddrPort("8.8.8.8:8080")) {
+		t.Error("port 8080 must be blocked")
+	}
+	if productionAllow(netip.MustParseAddrPort("127.0.0.1:80")) {
+		t.Error("loopback must be blocked")
+	}
+	if !productionAllow(netip.MustParseAddrPort("8.8.8.8:443")) || !productionAllow(netip.MustParseAddrPort("8.8.8.8:80")) {
+		t.Error("ports 80 and 443 must be allowed")
+	}
+}
+
+func TestProductionFetchBlocksLoopback(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	serveHTML(srv, "<title>x</title>")
+	_, err := FetchPreview(context.Background(), srv.URL)
+	if !errors.Is(err, ErrBlocked) {
+		t.Fatalf("loopback server: got %v, want ErrBlocked", err)
+	}
+}
+
+func TestInvalidURLs(t *testing.T) {
+	for _, u := range []string{
+		"", "ftp://example.com/", "file:///etc/passwd", "javascript:alert(1)",
+		"http://user:pw@example.com/", "http://user@example.com/", "//example.com", "http:///x", "example.com",
+	} {
+		_, err := testFetcher().fetch(context.Background(), u)
+		if !errors.Is(err, ErrInvalidURL) {
+			t.Errorf("%q: got %v, want ErrInvalidURL", u, err)
+		}
+	}
+}
+
+func TestHappyPathWithRelativeImage(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	serveHTML(srv, `<html><head><title>Plain title</title>
+<meta property="og:title" content="  OG   Title&#10;"><meta property="og:image" content="/img/a.png">
+<meta property="og:site_name" content="Shop"></head><body></body></html>`)
+	p, err := testFetcher().fetch(context.Background(), srv.URL+"/p/1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Preview{Title: "OG Title", Image: srv.URL + "/img/a.png", SiteName: "Shop", URL: srv.URL + "/p/1"}
+	if p != want {
+		t.Fatalf("got %+v want %+v", p, want)
+	}
+}
+
+func TestFallbacksTitleAndTwitterImage(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	serveHTML(srv, `<head><title>Just title</title><meta name="twitter:image" content="pic.jpg"></head>`)
+	p, err := testFetcher().fetch(context.Background(), srv.URL+"/a/b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Title != "Just title" || p.Image != srv.URL+"/a/pic.jpg" {
+		t.Fatalf("got %+v", p)
+	}
+}
+
+func TestNonHTTPImageDropped(t *testing.T) {
+	for _, img := range []string{"javascript:alert(1)", "data:image/png;base64,AAAA", "ftp://x/y.png", "file:///etc/passwd"} {
+		srv := httptest.NewServer(nil)
+		serveHTML(srv, `<title>t</title><meta property="og:image" content="`+img+`">`)
+		p, err := testFetcher().fetch(context.Background(), srv.URL)
+		srv.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Image != "" {
+			t.Errorf("%q kept as image %q", img, p.Image)
+		}
+	}
+}
+
+func TestSanitizesAndTrimsTitle(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	serveHTML(srv, "<title>a\x00b\x1b[31m‮c"+strings.Repeat("z", 500)+"</title>")
+	p, err := testFetcher().fetch(context.Background(), srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len([]rune(p.Title)) > 200 {
+		t.Errorf("title not trimmed: %d runes", len([]rune(p.Title)))
+	}
+	for _, r := range p.Title {
+		if r < 0x20 || r == 0x7f || r == 0x202e {
+			t.Errorf("control char %U left in title", r)
+		}
+	}
+	if !strings.HasPrefix(p.Title, "ab[31mc") {
+		t.Errorf("unexpected title start %q", p.Title)
+	}
+}
+
+func TestRedirectToPrivateIPBlocked(t *testing.T) {
+	for _, target := range []string{"http://169.254.169.254/latest/meta-data/", "http://10.0.0.1/", "http://[::ffff:10.0.0.1]/", "http://100.64.0.1/"} {
+		srv := httptest.NewServer(nil)
+		srv.Config.Handler = http.RedirectHandler(target, http.StatusFound)
+		_, err := testFetcher().fetch(context.Background(), srv.URL)
+		srv.Close()
+		if !errors.Is(err, ErrBlocked) {
+			t.Errorf("redirect to %s: got %v, want ErrBlocked", target, err)
+		}
+	}
+}
+
+func TestRedirectToBadSchemeRejected(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	srv.Config.Handler = http.RedirectHandler("ftp://example.com/x", http.StatusFound)
+	_, err := testFetcher().fetch(context.Background(), srv.URL)
+	if !errors.Is(err, ErrInvalidURL) {
+		t.Fatalf("got %v, want ErrInvalidURL", err)
+	}
+}
+
+func TestRedirectLimit(t *testing.T) {
+	for _, tc := range []struct {
+		hops int
+		ok   bool
+	}{{3, true}, {4, false}} {
+		srv := httptest.NewServer(nil)
+		srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var n int
+			fmt.Sscanf(r.URL.Path, "/%d", &n)
+			if n < tc.hops {
+				http.Redirect(w, r, fmt.Sprintf("/%d", n+1), http.StatusFound)
+				return
+			}
+			w.Header().Set("Content-Type", "text/html")
+			fmt.Fprint(w, "<title>end</title>")
+		})
+		p, err := testFetcher().fetch(context.Background(), srv.URL+"/0")
+		srv.Close()
+		if tc.ok && (err != nil || p.Title != "end" || !strings.HasSuffix(p.URL, fmt.Sprintf("/%d", tc.hops))) {
+			t.Errorf("%d hops: got %+v, %v", tc.hops, p, err)
+		}
+		if !tc.ok && !errors.Is(err, ErrTooManyRedirect) {
+			t.Errorf("%d hops: got %v, want ErrTooManyRedirect", tc.hops, err)
+		}
+	}
+}
+
+func TestReadCap(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	serveHTML(srv, "<head><!--"+strings.Repeat("x", maxBody+10)+"--><title>late</title></head>")
+	p, err := testFetcher().fetch(context.Background(), srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Title != "" {
+		t.Fatalf("read beyond cap: title %q", p.Title)
+	}
+}
+
+func TestNonHTMLRejected(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `<title>x</title>`)
+	})
+	if _, err := testFetcher().fetch(context.Background(), srv.URL); !errors.Is(err, ErrNotHTML) {
+		t.Fatalf("got %v, want ErrNotHTML", err)
+	}
+}
+
+func TestBadStatus(t *testing.T) {
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	srv.Config.Handler = http.NotFoundHandler()
+	if _, err := testFetcher().fetch(context.Background(), srv.URL); !errors.Is(err, ErrStatus) {
+		t.Fatalf("got %v, want ErrStatus", err)
+	}
+}
+
+func TestTimeout(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	defer close(release)
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	})
+	f := newFetcher(loopbackOK, 50*time.Millisecond)
+	_, err := f.fetch(context.Background(), srv.URL)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %v, want deadline exceeded", err)
+	}
+}

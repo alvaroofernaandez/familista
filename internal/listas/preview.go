@@ -1,0 +1,282 @@
+// Package listas: link preview.
+//
+// FetchPreview performs a server-side fetch of a user-supplied URL, so every
+// network decision is enforced where it cannot be bypassed: the address policy
+// runs in net.Dialer.Control, after DNS resolution and for every connection,
+// including redirect hops. A pre-resolve check alone would be open to DNS
+// rebinding.
+package listas
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"mime"
+	"net"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"strings"
+	"syscall"
+	"time"
+	"unicode"
+
+	"golang.org/x/net/html"
+)
+
+// Preview is the metadata shown for a product link.
+type Preview struct {
+	Title    string
+	Image    string
+	SiteName string
+	URL      string
+}
+
+var (
+	ErrInvalidURL      = errors.New("listas: invalid preview url")
+	ErrBlocked         = errors.New("listas: address not allowed")
+	ErrTooManyRedirect = errors.New("listas: too many redirects")
+	ErrNotHTML         = errors.New("listas: response is not html")
+	ErrStatus          = errors.New("listas: unexpected status")
+)
+
+const (
+	maxBody        = 512 << 10
+	maxRedirects   = 3
+	fetchTimeout   = 5 * time.Second
+	maxTitleRunes  = 200
+	maxSiteRunes   = 100
+	maxImageLength = 2048
+)
+
+// blockedPrefixes are special-purpose ranges that are not public unicast.
+// Loopback, private, link-local, multicast and unspecified are also covered by
+// netip predicates in blockedIP; they are repeated here only where the
+// predicates do not reach.
+var blockedPrefixes = mustPrefixes(
+	"0.0.0.0/8",       // "this network"
+	"100.64.0.0/10",   // CGNAT
+	"192.0.0.0/24",    // IETF protocol assignments
+	"192.0.2.0/24",    // TEST-NET-1
+	"198.18.0.0/15",   // benchmarking
+	"198.51.100.0/24", // TEST-NET-2
+	"203.0.113.0/24",  // TEST-NET-3
+	"240.0.0.0/4",     // reserved, includes broadcast
+	"64:ff9b::/96",    // NAT64: embeds an arbitrary IPv4
+	"100::/64",        // discard-only
+	"2001:db8::/32",   // documentation
+	"2002::/16",       // 6to4: embeds an arbitrary IPv4
+)
+
+func mustPrefixes(ss ...string) []netip.Prefix {
+	out := make([]netip.Prefix, len(ss))
+	for i, s := range ss {
+		out[i] = netip.MustParsePrefix(s)
+	}
+	return out
+}
+
+// blockedIP reports whether a destination must never be fetched.
+func blockedIP(a netip.Addr) bool {
+	a = a.Unmap().WithZone("")
+	if !a.IsValid() || a.IsLoopback() || a.IsPrivate() || a.IsUnspecified() ||
+		a.IsLinkLocalUnicast() || a.IsLinkLocalMulticast() || a.IsInterfaceLocalMulticast() ||
+		a.IsMulticast() {
+		return true
+	}
+	for _, p := range blockedPrefixes {
+		if p.Contains(a) {
+			return true
+		}
+	}
+	return false
+}
+
+// productionAllow admits only public addresses on ports 80 and 443.
+func productionAllow(ap netip.AddrPort) bool {
+	return (ap.Port() == 80 || ap.Port() == 443) && !blockedIP(ap.Addr())
+}
+
+type fetcher struct {
+	timeout time.Duration
+	client  *http.Client
+}
+
+// newFetcher builds a client whose every connection is vetted by allow.
+func newFetcher(allow func(netip.AddrPort) bool, timeout time.Duration) *fetcher {
+	dialer := &net.Dialer{
+		Timeout: timeout,
+		Control: func(_, address string, _ syscall.RawConn) error {
+			ap, err := netip.ParseAddrPort(address)
+			if err != nil || !allow(netip.AddrPortFrom(ap.Addr().Unmap(), ap.Port())) {
+				return ErrBlocked
+			}
+			return nil
+		},
+	}
+	transport := &http.Transport{
+		Proxy:                 nil,
+		DialContext:           dialer.DialContext,
+		DisableKeepAlives:     true,
+		TLSHandshakeTimeout:   timeout,
+		ResponseHeaderTimeout: timeout,
+	}
+	client := &http.Client{
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) > maxRedirects {
+				return ErrTooManyRedirect
+			}
+			return checkURL(req.URL)
+		},
+	}
+	return &fetcher{timeout: timeout, client: client}
+}
+
+// FetchPreview fetches rawURL safely and extracts its preview.
+func FetchPreview(ctx context.Context, rawURL string) (Preview, error) {
+	return defaultFetcher.fetch(ctx, rawURL)
+}
+
+var defaultFetcher = newFetcher(productionAllow, fetchTimeout)
+
+// checkURL applies the checks that do not need the network.
+func checkURL(u *url.URL) error {
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
+		return ErrInvalidURL
+	}
+	return nil
+}
+
+func (f *fetcher) fetch(ctx context.Context, rawURL string) (Preview, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return Preview{}, fmt.Errorf("%w: %w", ErrInvalidURL, err)
+	}
+	if err := checkURL(u); err != nil {
+		return Preview{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, f.timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return Preview{}, fmt.Errorf("%w: %w", ErrInvalidURL, err)
+	}
+	req.Header.Set("Accept", "text/html,application/xhtml+xml")
+	req.Header.Set("User-Agent", "FamilistaLinkPreview/1.0")
+	resp, err := f.client.Do(req)
+	if err != nil {
+		return Preview{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return Preview{}, fmt.Errorf("%w: %d", ErrStatus, resp.StatusCode)
+	}
+	mt, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	if err != nil || (mt != "text/html" && mt != "application/xhtml+xml") {
+		return Preview{}, ErrNotHTML
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	if err != nil {
+		return Preview{}, err
+	}
+	p := parsePreview(body, resp.Request.URL)
+	p.URL = resp.Request.URL.String()
+	return p, nil
+}
+
+// parsePreview reads the head of an HTML document. Parsing stops at <body>.
+func parsePreview(body []byte, base *url.URL) Preview {
+	var title, ogTitle, ogImage, twImage, site string
+	z := html.NewTokenizer(strings.NewReader(strings.ToValidUTF8(string(body), "")))
+loop:
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			break loop
+		case html.StartTagToken, html.SelfClosingTagToken:
+			name, hasAttr := z.TagName()
+			switch string(name) {
+			case "body":
+				break loop
+			case "title":
+				if title == "" && z.Next() == html.TextToken {
+					title = string(z.Text())
+				}
+			case "meta":
+				attrs := map[string]string{}
+				for hasAttr {
+					var k, v []byte
+					k, v, hasAttr = z.TagAttr()
+					attrs[strings.ToLower(string(k))] = string(v)
+				}
+				key := strings.ToLower(attrs["property"])
+				if key == "" {
+					key = strings.ToLower(attrs["name"])
+				}
+				set := func(dst *string) {
+					if *dst == "" {
+						*dst = attrs["content"]
+					}
+				}
+				switch key {
+				case "og:title":
+					set(&ogTitle)
+				case "og:image":
+					set(&ogImage)
+				case "twitter:image":
+					set(&twImage)
+				case "og:site_name":
+					set(&site)
+				}
+			}
+		}
+	}
+	if ogTitle = clean(ogTitle, maxTitleRunes); ogTitle != "" {
+		title = ogTitle
+	} else {
+		title = clean(title, maxTitleRunes)
+	}
+	img := ogImage
+	if strings.TrimSpace(img) == "" {
+		img = twImage
+	}
+	return Preview{Title: title, Image: resolveImage(img, base), SiteName: clean(site, maxSiteRunes)}
+}
+
+// clean drops control and format characters, collapses whitespace and trims
+// to max runes.
+func clean(s string, max int) string {
+	s = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r):
+			return ' '
+		case unicode.IsControl(r), unicode.Is(unicode.Cf, r), r == unicode.ReplacementChar:
+			return -1
+		}
+		return r
+	}, s)
+	s = strings.Join(strings.Fields(s), " ")
+	if r := []rune(s); len(r) > max {
+		s = strings.TrimSpace(string(r[:max]))
+	}
+	return s
+}
+
+// resolveImage returns an absolute http(s) URL, or "" when raw is unusable.
+func resolveImage(raw string, base *url.URL) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || len(raw) > maxImageLength {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	u = base.ResolveReference(u)
+	if checkURL(u) != nil {
+		return ""
+	}
+	return u.String()
+}
