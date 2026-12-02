@@ -210,3 +210,50 @@ func TestStreamKeepsAliveAndOutlivesTheServerWriteTimeout(t *testing.T) {
 		t.Errorf("8 pings in %v: the test did not outlive the write timeout", time.Since(start))
 	}
 }
+
+func TestStreamsPerAccountAreCapped(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+	oid := e.amigo(t, fam)
+	srv := httptest.NewServer(e.h)
+	t.Cleanup(srv.Close)
+	open := func(cuenta int64) (*http.Response, context.CancelFunc) {
+		ctx, cancel := context.WithCancel(t.Context())
+		req, _ := http.NewRequestWithContext(ctx, "GET", srv.URL+"/api/ocasiones/"+strconv.FormatInt(oid, 10)+"/directo", nil)
+		req.Header.Set(testCuenta, strconv.FormatInt(cuenta, 10))
+		resp, err := srv.Client().Do(req)
+		if err != nil {
+			cancel()
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { cancel(); resp.Body.Close() })
+		return resp, cancel
+	}
+	var cancels []context.CancelFunc
+	for i := 0; i < amigo.MaxStreamsPerCuenta; i++ {
+		resp, cancel := open(ana.cuenta)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("stream %d: status %d", i, resp.StatusCode)
+		}
+		cancels = append(cancels, cancel)
+	}
+	if resp, _ := open(ana.cuenta); resp.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("stream over the cap: status %d, want 429", resp.StatusCode)
+	}
+	if resp, _ := open(ben.cuenta); resp.StatusCode != http.StatusOK {
+		t.Fatalf("another account is capped too: status %d", resp.StatusCode)
+	}
+	cancels[0]()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		resp, _ := open(ana.cuenta)
+		if resp.StatusCode == http.StatusOK {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("closing a stream did not free a slot")
+		}
+		<-time.After(20 * time.Millisecond)
+	}
+}

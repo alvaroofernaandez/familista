@@ -29,6 +29,12 @@ func (s *Service) handleLive(w http.ResponseWriter, r *http.Request, a roomAcces
 		s.fail(w, "live", err)
 		return
 	}
+	sub := s.hub.join(a.oid, a.cuenta, perfil)
+	if sub == nil {
+		writeError(w, http.StatusTooManyRequests, "too_many_streams")
+		return
+	}
+	defer s.hub.leave(a.oid, sub)
 	h := w.Header()
 	h.Set("Content-Type", "text/event-stream")
 	h.Set("Cache-Control", "no-cache")
@@ -37,8 +43,6 @@ func (s *Service) handleLive(w http.ResponseWriter, r *http.Request, a roomAcces
 	fmt.Fprint(w, ": connected\n\n")
 	rc.Flush()
 
-	sub := s.hub.join(a.oid, a.cuenta, perfil)
-	defer s.hub.leave(a.oid, sub)
 	beat := time.NewTicker(s.cfg.Heartbeat)
 	defer beat.Stop()
 	for {

@@ -19,7 +19,7 @@ Skipped on purpose:
 - [x] B6 Migration: indexes `perfiles(foto_id)`, `familias(portada_id)`.
 - [x] S1 `/api/auth/email` verifies Turnstile before spending per-email / per-IP limits (no lock-out of a victim).
 - [x] S2 Metrics record only matched routes and skip 401/404/405/429 (no unbounded `eventos` growth from junk POSTs).
-- [ ] S3 Live stream (`/directo`) capped per account.
+- [x] S3 Live stream (`/directo`) capped per account.
 - [ ] S4 Invitation email: per-recipient limit so the official sender cannot be used to spam one address.
 - [ ] S5 Request log redacts invite codes (`/i/{code}`, `/api/invitaciones/{code}`).
 - [ ] S6 `clientIP` resolves the real client behind Cloudflare: when the proxy-appended XFF hop is a Cloudflare range, use `CF-Connecting-IP`.

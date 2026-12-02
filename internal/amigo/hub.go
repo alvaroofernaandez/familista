@@ -10,6 +10,9 @@ import (
 // dropped; a dropped stream ends and the browser's EventSource reconnects.
 const subBuffer = 16
 
+// MaxStreamsPerCuenta caps the live streams one account may hold open at once.
+const MaxStreamsPerCuenta = 6
+
 type event struct {
 	name string
 	data []byte
@@ -25,15 +28,21 @@ type sub struct {
 type hub struct {
 	mu    sync.Mutex
 	rooms map[int64]map[*sub]struct{}
+	open  map[int64]int // open streams per account
 }
 
-func newHub() *hub { return &hub{rooms: map[int64]map[*sub]struct{}{}} }
+func newHub() *hub { return &hub{rooms: map[int64]map[*sub]struct{}{}, open: map[int64]int{}} }
 
 // join subscribes and tells the room who is present, the newcomer included.
+// It returns nil when the account already holds MaxStreamsPerCuenta streams.
 func (h *hub) join(oid, cuenta, perfil int64) *sub {
-	s := &sub{ch: make(chan event, subBuffer), cuenta: cuenta, perfil: perfil}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if h.open[cuenta] >= MaxStreamsPerCuenta {
+		return nil
+	}
+	h.open[cuenta]++
+	s := &sub{ch: make(chan event, subBuffer), cuenta: cuenta, perfil: perfil}
 	if h.rooms[oid] == nil {
 		h.rooms[oid] = map[*sub]struct{}{}
 	}
@@ -87,6 +96,9 @@ func (h *hub) send(oid int64, e event) {
 
 func (h *hub) drop(oid int64, s *sub) {
 	delete(h.rooms[oid], s)
+	if h.open[s.cuenta]--; h.open[s.cuenta] <= 0 {
+		delete(h.open, s.cuenta)
+	}
 	close(s.ch)
 	if len(h.rooms[oid]) == 0 {
 		delete(h.rooms, oid)
