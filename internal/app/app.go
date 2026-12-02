@@ -101,7 +101,6 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	}
 	defer database.Close()
 
-	email.AssetsBaseURL = cfg.PublicURL + "/email"
 	sender := newSender(cfg, stdout)
 	accounts := cuentas.New(database, sender, cuentas.Config{
 		PublicURL:        cfg.PublicURL,
@@ -160,7 +159,7 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return fmt.Errorf("listen %s: %w", cfg.Addr, err)
 	}
 	srv := &http.Server{
-		Handler:           NewHandlerWrapped(recorder.Middleware, web.Dist(), database.PingContext, log, emailAssets, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, friends.Routes, cartas.Routes, reservations.Routes),
+		Handler:           NewHandlerWrapped(recorder.Middleware, web.Dist(), database.PingContext, log, accounts.Routes, suggestions.Routes, families.Routes, photos.Routes, occasions.Routes, friends.Routes, cartas.Routes, reservations.Routes),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -225,18 +224,11 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 // only, see Config.Validate) it prints every email, links and codes included.
 func newSender(cfg Config, stdout io.Writer) mail.Sender {
 	if cfg.ResendAPIKey != "" {
-		return mail.NewResend(cfg.ResendAPIKey, cfg.MailFrom)
+		r := mail.NewResend(cfg.ResendAPIKey, cfg.MailFrom)
+		r.Inline = []mail.Inline{{CID: email.LogoCID, ContentType: "image/png", Data: email.LogoPNG()}}
+		return r
 	}
 	return mail.NewLog(stdout)
-}
-
-// emailAssets serves the logo that every email links to.
-func emailAssets(mux *http.ServeMux) {
-	mux.HandleFunc("GET /email/logo.png", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "public, max-age=86400")
-		w.Write(email.LogoPNG())
-	})
 }
 
 func openDatabase(ctx context.Context, cfg Config) (*db.DB, error) {

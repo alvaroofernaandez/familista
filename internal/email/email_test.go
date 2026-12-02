@@ -85,6 +85,10 @@ func TestRenderEveryTemplate(t *testing.T) {
 			if !strings.Contains(m.HTML, "<img") || !strings.Contains(m.HTML, `alt="Familista"`) {
 				t.Errorf("html misses the logo")
 			}
+			// The logo travels inside the message: a URL would be unreachable behind a login.
+			if !strings.Contains(m.HTML, `src="cid:`+LogoCID+`"`) || strings.Contains(m.HTML, "logo.png") {
+				t.Errorf("html does not reference the embedded logo by cid")
+			}
 		})
 	}
 }

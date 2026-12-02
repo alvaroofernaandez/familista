@@ -17,19 +17,18 @@ var templateFS embed.FS
 //go:embed assets/logo.png
 var logoPNG []byte
 
-// LogoPNG is the logo shown in the header of every email. The app must serve
-// it at AssetsBaseURL + "/logo.png".
+// LogoPNG is the logo shown in the header of every email (504 px wide, three
+// times its 168 px display size). The sender embeds it under LogoCID.
 func LogoPNG() []byte { return logoPNG }
 
-// AssetsBaseURL is the public folder that serves logo.png, without trailing
-// slash. Set it once at start-up from the app configuration.
-var AssetsBaseURL = "https://familista.app/email"
+// LogoCID is the Content-ID of the logo the HTML references as cid:.
+const LogoCID = "familista-logo"
 
 // view is what every template receives.
 type view struct {
 	Subject string
 	Preview string
-	LogoURL string
+	LogoURL htmltemplate.URL // html/template drops cid: unless it is marked a URL
 	Data    any
 }
 
@@ -97,7 +96,7 @@ func Render(kind Kind, data Data) (Message, error) {
 	if data == nil || data.Kind() != kind {
 		return Message{}, fmt.Errorf("email: data does not match kind %q", kind)
 	}
-	v := view{Data: data, LogoURL: strings.TrimRight(AssetsBaseURL, "/") + "/logo.png"}
+	v := view{Data: data, LogoURL: htmltemplate.URL("cid:" + LogoCID)}
 
 	pick := func(name string) (string, error) {
 		var b bytes.Buffer

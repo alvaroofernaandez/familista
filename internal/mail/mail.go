@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -40,6 +41,15 @@ type Sender interface {
 	Send(ctx context.Context, m Message) error
 }
 
+// Inline is an image embedded in the message and referenced from the HTML as
+// cid:<CID>. Mail clients show it without fetching anything, so it works behind
+// any firewall or login (preprod sits behind Cloudflare Access).
+type Inline struct {
+	CID         string // Content-ID without angle brackets, e.g. "familista-logo"
+	ContentType string // image/png: Gmail and Outlook do not render SVG
+	Data        []byte
+}
+
 // SMTP sends through an SMTP server over implicit TLS with AUTH PLAIN.
 type SMTP struct {
 	Addr      string
@@ -48,6 +58,8 @@ type SMTP struct {
 	From      string // "Name <address>"
 	TLSConfig *tls.Config
 	Timeout   time.Duration
+	// Inline images attached to every HTML message that references them.
+	Inline []Inline
 }
 
 // NewResend returns an SMTP sender for Resend (smtp.resend.com:465).
@@ -65,7 +77,7 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
-	body, err := compose(from, to, m, time.Now())
+	body, err := compose(from, to, m, s.Inline, time.Now())
 	if err != nil {
 		return err
 	}
@@ -131,8 +143,9 @@ func validate(m Message) (*netmail.Address, error) {
 }
 
 // compose builds the RFC 5322 message: multipart/alternative when HTML is set,
-// quoted-printable UTF-8 parts, CRLF line endings.
-func compose(from, to *netmail.Address, m Message, now time.Time) ([]byte, error) {
+// quoted-printable UTF-8 parts, CRLF line endings. Inline images the HTML
+// references as cid: travel with it in a multipart/related part.
+func compose(from, to *netmail.Address, m Message, inline []Inline, now time.Time) ([]byte, error) {
 	var b bytes.Buffer
 	id := make([]byte, 16)
 	rand.Read(id)
@@ -155,22 +168,87 @@ func compose(from, to *netmail.Address, m Message, now time.Time) ([]byte, error
 	mw := multipart.NewWriter(&b)
 	header("Content-Type", "multipart/alternative; boundary="+mw.Boundary())
 	b.WriteString("\r\n")
-	for _, p := range []struct{ ct, body string }{{"text/plain", m.Text}, {"text/html", m.HTML}} {
-		w, err := mw.CreatePart(textproto.MIMEHeader{
-			"Content-Type":              {p.ct + "; charset=utf-8"},
-			"Content-Transfer-Encoding": {"quoted-printable"},
-		})
-		if err != nil {
+	if err := writeTextPart(mw, "text/plain", m.Text); err != nil {
+		return nil, err
+	}
+	if used := referenced(inline, m.HTML); len(used) > 0 {
+		if err := writeRelated(mw, m.HTML, used); err != nil {
 			return nil, err
 		}
-		if err := writeQP(w, p.body); err != nil {
-			return nil, err
-		}
+	} else if err := writeTextPart(mw, "text/html", m.HTML); err != nil {
+		return nil, err
 	}
 	if err := mw.Close(); err != nil {
 		return nil, err
 	}
 	return b.Bytes(), nil
+}
+
+func writeTextPart(mw *multipart.Writer, ct, body string) error {
+	w, err := mw.CreatePart(textproto.MIMEHeader{
+		"Content-Type":              {ct + "; charset=utf-8"},
+		"Content-Transfer-Encoding": {"quoted-printable"},
+	})
+	if err != nil {
+		return err
+	}
+	return writeQP(w, body)
+}
+
+// referenced keeps the inline images the HTML points at with cid:.
+func referenced(inline []Inline, html string) []Inline {
+	var used []Inline
+	for _, in := range inline {
+		if strings.Contains(html, "cid:"+in.CID) {
+			used = append(used, in)
+		}
+	}
+	return used
+}
+
+// writeRelated writes the HTML and its images as one multipart/related part.
+func writeRelated(parent *multipart.Writer, html string, images []Inline) error {
+	var buf bytes.Buffer
+	rw := multipart.NewWriter(&buf)
+	if err := writeTextPart(rw, "text/html", html); err != nil {
+		return err
+	}
+	for _, in := range images {
+		w, err := rw.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {in.ContentType},
+			"Content-Transfer-Encoding": {"base64"},
+			"Content-Id":                {"<" + in.CID + ">"},
+			"Content-Disposition":       {"inline"},
+		})
+		if err != nil {
+			return err
+		}
+		if err := writeBase64(w, in.Data); err != nil {
+			return err
+		}
+	}
+	if err := rw.Close(); err != nil {
+		return err
+	}
+	w, err := parent.CreatePart(textproto.MIMEHeader{"Content-Type": {"multipart/related; type=\"text/html\"; boundary=" + rw.Boundary()}})
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(buf.Bytes())
+	return err
+}
+
+// writeBase64 writes data as base64 in 76-column lines.
+func writeBase64(w io.Writer, data []byte) error {
+	enc := base64.StdEncoding.EncodeToString(data)
+	for len(enc) > 76 {
+		if _, err := io.WriteString(w, enc[:76]+"\r\n"); err != nil {
+			return err
+		}
+		enc = enc[76:]
+	}
+	_, err := io.WriteString(w, enc+"\r\n")
+	return err
 }
 
 func writeQP(w io.Writer, s string) error {

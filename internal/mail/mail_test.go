@@ -225,3 +225,94 @@ func TestLogSenderPrintsRecipientSubjectAndText(t *testing.T) {
 		}
 	}
 }
+
+func TestSMTPEmbedsReferencedInlineImages(t *testing.T) {
+	addr, pool, got := fakeSMTP(t)
+	s := mail.NewResend("re_test_key", "Familista <hola@alvarofernandez.dev>")
+	s.Addr = addr
+	s.TLSConfig = &tls.Config{RootCAs: pool, ServerName: "127.0.0.1"}
+	png := []byte("\x89PNG\r\n\x1a\nfake-logo")
+	s.Inline = []mail.Inline{
+		{CID: "familista-logo", ContentType: "image/png", Data: png},
+		{CID: "unused", ContentType: "image/png", Data: []byte("nope")},
+	}
+	m := sample()
+	m.HTML = `<p><img src="cid:familista-logo" alt="Familista"></p>`
+
+	if err := s.Send(context.Background(), m); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	r := <-got
+	msg, err := netmail.ReadMessage(strings.NewReader(r.data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mt, params, _ := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if mt != "multipart/alternative" {
+		t.Fatalf("top level = %q, want multipart/alternative (text first, then the related html)", mt)
+	}
+	var html string
+	var image []byte
+	var cid string
+	mr := multipart.NewReader(msg.Body, params["boundary"])
+	for {
+		p, err := mr.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		ct, cp, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
+		if ct != "multipart/related" {
+			continue
+		}
+		rr := multipart.NewReader(p, cp["boundary"])
+		for {
+			q, err := rr.NextPart()
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			qt, _, _ := mime.ParseMediaType(q.Header.Get("Content-Type"))
+			b, _ := io.ReadAll(q)
+			switch qt {
+			case "text/html":
+				html = string(b)
+			case "image/png":
+				cid = q.Header.Get("Content-Id")
+				if q.Header.Get("Content-Transfer-Encoding") == "base64" {
+					image, _ = base64.StdEncoding.DecodeString(strings.Join(strings.Fields(string(b)), ""))
+				}
+				if d := q.Header.Get("Content-Disposition"); !strings.HasPrefix(d, "inline") {
+					t.Errorf("disposition = %q, want inline", d)
+				}
+			}
+		}
+	}
+	if !strings.Contains(html, `src="cid:familista-logo"`) {
+		t.Errorf("html part = %q", html)
+	}
+	if cid != "<familista-logo>" || !bytes.Equal(image, png) {
+		t.Errorf("inline part cid=%q bytes ok=%v", cid, bytes.Equal(image, png))
+	}
+	if strings.Contains(r.data, "nope") || strings.Contains(r.data, "<unused>") {
+		t.Error("an image the HTML does not reference was attached")
+	}
+}
+
+func TestSMTPWithoutReferencedImagesStaysPlainAlternative(t *testing.T) {
+	addr, pool, got := fakeSMTP(t)
+	s := mail.NewResend("k", "Familista <hola@alvarofernandez.dev>")
+	s.Addr = addr
+	s.TLSConfig = &tls.Config{RootCAs: pool, ServerName: "127.0.0.1"}
+	s.Inline = []mail.Inline{{CID: "familista-logo", ContentType: "image/png", Data: []byte("x")}}
+	if err := s.Send(context.Background(), sample()); err != nil {
+		t.Fatal(err)
+	}
+	if r := <-got; strings.Contains(r.data, "multipart/related") {
+		t.Error("related part added though the HTML has no cid reference")
+	}
+}
