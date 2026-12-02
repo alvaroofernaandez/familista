@@ -35,6 +35,8 @@ export type Ocasion = {
   nombre: string;
   fecha: string;
   anual: boolean;
+  /** `cumple` is the birthday of `perfilId`; `grupo` gives every member a carta. */
+  tipo: 'grupo' | 'cumple';
   perfilId?: number;
   proxima: string;
   dias: number;

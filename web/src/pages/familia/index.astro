@@ -35,31 +35,63 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
     <input class="file-input" type="file" id="cover-file" accept="image/*" tabindex="-1" aria-label="Portada de la familia" />
   </div>
 
-  <div class="card card--accent" id="countdown" hidden>
-    <span class="badge badge--highlight" style="align-self:flex-start" id="occasion-badge">
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corona"></use></svg>
-      <span id="occasion-name"></span>
-    </span>
-    <h1 class="title-screen" style="color:var(--accent-soft-fg)" id="occasion-date"></h1>
-    <p id="occasion-text"></p>
-  </div>
+  <h2 class="card__title" id="ocasiones-title" hidden>Ocasiones</h2>
+  <ul class="list" id="ocasiones" hidden></ul>
+  <h2 class="card__title" id="past-title" hidden>Pasadas</h2>
+  <ul class="list" id="past" hidden></ul>
 
-  <h2 class="card__title" id="cartas-title" hidden>Cartas de la familia</h2>
-  <ul class="list" id="cartas" hidden></ul>
+  <dialog class="sheet" id="occasion-sheet" aria-labelledby="occasion-title">
+    <div class="sheet__head">
+      <h2 class="sheet__title" id="occasion-title">Añadir una ocasión</h2>
+      <button class="btn btn--ghost btn--icon" type="button" id="occasion-close" aria-label="Cerrar">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg>
+      </button>
+    </div>
+    <form class="stack" id="form" novalidate>
+      <div class="field">
+        <label class="field__label" for="nombre">Nombre</label>
+        <input class="input" id="nombre" maxlength="60" autocomplete="off" required aria-describedby="nombre-error" placeholder="Navidad 2026" />
+        <span class="field__error" id="nombre-error" hidden>Escribe un nombre de hasta 60 letras.</span>
+      </div>
+      <div class="field">
+        <label class="field__label" for="fecha">Fecha</label>
+        <div class="date-wrap">
+          <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" required aria-describedby="fecha-error" />
+        </div>
+        <span class="field__error" id="fecha-error" hidden>Elige una fecha.</span>
+      </div>
+      <fieldset class="field" style="border:0;padding:0;margin:0;min-width:0">
+        <legend class="field__label">Para quién es</legend>
+        <div class="segmented">
+          <label><input type="radio" name="tipo" value="grupo" checked /><span>Para todos</span></label>
+          <label><input type="radio" name="tipo" value="cumple" /><span>Cumpleaños de…</span></label>
+        </div>
+        <span class="field__hint" id="tipo-hint">Cada persona de la familia tiene su carta.</span>
+      </fieldset>
+      <div class="field" id="perfil-field" hidden>
+        <label class="field__label" for="perfil">Cumpleaños de</label>
+        <div class="select-wrap">
+          <select class="select" id="perfil"></select>
+        </div>
+        <span class="field__hint">Solo esa persona tiene carta; el resto la ve y reserva.</span>
+      </div>
+      <button class="btn btn--block" type="submit" id="submit">Guardar</button>
+    </form>
+  </dialog>
   <Confirm />
   <PhotoCrop />
 </App>
 
 <script>
-  import { api, showAlert } from '../../scripts/api';
+  import { api, busy, showAlert } from '../../scripts/api';
   import { canSetCover } from '../../lib/foto';
   import { COVER_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import { showToast } from '../../scripts/toast';
   import {
     avatar,
     confirmAction,
-    deseos,
     el,
+    icon,
     longDate,
     message,
     type Detalle,
@@ -75,12 +107,6 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
     $('#loading').hidden = true;
     $('#missing').hidden = false;
     $('#topbar-title').textContent = 'Tu familia';
-  }
-
-  function sub(m: Miembro): string {
-    if (!m.gestionado || m.yo) return deseos(m.deseos);
-    const who = m.tuyo ? 'lo gestionas tú' : `lo gestiona ${m.gestor ?? 'otra persona'}`;
-    return `${m.nombre} (${who}) · ${deseos(m.deseos)}`;
   }
 
   function renderCover(url: string, admin: boolean) {
@@ -126,33 +152,182 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
   });
   $('#cover-remove').addEventListener('click', removeCover);
 
-  function renderCountdown(next: Ocasion | undefined, admin: boolean) {
-    const card = $('#countdown');
-    card.hidden = false;
-    if (!next) {
-      $('#occasion-badge').hidden = true;
-      $('#occasion-date').textContent = 'Sin ocasión a la vista';
-      $('#occasion-text').textContent = admin
-        ? 'Añade una fecha en las ocasiones de la familia para tener la cuenta atrás.'
-        : 'Quienes administran la familia pueden añadir una fecha.';
-      return;
+  let members: Miembro[] = [];
+  let canEdit = false;
+  let editing: number | null = null;
+  const sheet = $<HTMLDialogElement>('#occasion-sheet');
+  const form = $<HTMLFormElement>('#form');
+  const nameInput = $<HTMLInputElement>('#nombre');
+  const dateInput = $<HTMLInputElement>('#fecha');
+  const perfilSelect = $<HTMLSelectElement>('#perfil');
+  const tipoInput = (v: string) => form.querySelector<HTMLInputElement>(`input[name="tipo"][value="${v}"]`)!;
+  const tipo = () => (tipoInput('cumple').checked ? 'cumple' : 'grupo');
+  const base = `/api/familias/${id}/ocasiones`;
+
+  function when(o: Ocasion): string {
+    if (o.pasada) return `Fue el ${longDate(o.proxima)}`;
+    if (o.dias === 0) return 'Es hoy';
+    if (o.dias === 1) return 'Mañana';
+    return `Dentro de ${o.dias} días · ${longDate(o.proxima)}`;
+  }
+
+  function who(o: Ocasion): string {
+    if (o.tipo !== 'cumple') return 'Para todos';
+    return `Cumpleaños de ${members.find((m) => m.perfilId === o.perfilId)?.nombre ?? 'alguien'}`;
+  }
+
+  function row(o: Ocasion, next: boolean): HTMLElement {
+    const li = el('li', 'row-item');
+    const link = el('a', 'row-item__main');
+    link.href = `/familia/ocasion?id=${id}&ocasion=${o.id}`;
+    const body = el('span', 'row-item__body');
+    const title = el('span', 'row-item__title', o.nombre);
+    body.append(title, el('span', 'row-item__sub', `${when(o)} · ${who(o)}`));
+    const owner = members.find((m) => m.perfilId === o.perfilId);
+    link.append(owner ? avatar(owner.nombre, owner.perfilId, owner.gestionado, '', owner) : avatar(o.nombre, o.id), body);
+    if (next) link.append(el('span', 'badge badge--highlight', 'Próxima'));
+    li.append(link);
+    if (canEdit) {
+      const edit = el('button', 'btn btn--ghost btn--icon');
+      edit.type = 'button';
+      edit.setAttribute('aria-label', `Editar ${o.nombre}`);
+      edit.append(icon('editar'));
+      edit.addEventListener('click', () => openForm(o));
+      const del = el('button', 'btn btn--ghost btn--icon');
+      del.type = 'button';
+      del.setAttribute('aria-label', `Borrar ${o.nombre}`);
+      del.append(icon('borrar'));
+      del.addEventListener('click', () => remove(o));
+      li.append(edit, del);
     }
-    $('#occasion-name').textContent = next.nombre;
-    $('#occasion-date').textContent = longDate(next.proxima);
-    $('#occasion-text').textContent =
-      next.dias === 0
-        ? `Hoy es ${next.nombre}. Quizá quieras mirar las cartas.`
-        : next.dias === 1
-          ? `Falta 1 día para ${next.nombre}. Quizá quieras mirar las cartas.`
-          : `Faltan ${next.dias} días para ${next.nombre}. Quizá quieras mirar las cartas.`;
+    return li;
+  }
+
+  function addTile(): HTMLLIElement {
+    const tile = el('button', 'fam-card fam-card--add');
+    tile.type = 'button';
+    tile.style.width = '100%';
+    tile.append(icon('anadir'), el('span', 'fam-card__title', 'Añadir una ocasión'));
+    tile.addEventListener('click', () => openForm());
+    const item = el('li');
+    item.append(tile);
+    return item;
+  }
+
+  function renderOcasiones(list: Ocasion[]) {
+    const upcoming = list.filter((o) => !o.pasada);
+    const past = list.filter((o) => o.pasada);
+    const ul = $<HTMLUListElement>('#ocasiones');
+    ul.replaceChildren(...upcoming.map((o, i) => row(o, i === 0)));
+    if (canEdit) ul.append(addTile());
+    ul.hidden = ul.childElementCount === 0;
+    $('#ocasiones-title').hidden = false;
+    if (!canEdit && upcoming.length === 0) {
+      const none = el('li');
+      none.append(el('p', 'text-muted', 'Todavía no hay ocasiones. Quienes administran la familia pueden añadirlas.'));
+      ul.append(none);
+      ul.hidden = false;
+    }
+    const pastUl = $<HTMLUListElement>('#past');
+    pastUl.replaceChildren(...past.map((o) => row(o, false)));
+    pastUl.hidden = past.length === 0;
+    $('#past-title').hidden = past.length === 0;
+  }
+
+  async function refresh() {
+    const o = await api<{ ocasiones: Ocasion[] }>('GET', base);
+    if (o.ok) renderOcasiones(o.data.ocasiones);
+    else showAlert(alert, message(o.code));
+  }
+
+  function syncTipo() {
+    const cumple = tipo() === 'cumple';
+    $('#perfil-field').hidden = !cumple;
+    $('#tipo-hint').textContent = cumple ? 'Solo esa persona tiene carta.' : 'Cada persona de la familia tiene su carta.';
+  }
+  form.addEventListener('change', (e) => {
+    if ((e.target as HTMLInputElement).name === 'tipo') syncTipo();
+  });
+
+  function openForm(o?: Ocasion) {
+    editing = o?.id ?? null;
+    form.reset();
+    for (const [input, errorId] of [[nameInput, '#nombre-error'], [dateInput, '#fecha-error']] as const) {
+      input.removeAttribute('aria-invalid');
+      $(errorId).hidden = true;
+    }
+    perfilSelect.replaceChildren(
+      ...members.map((m) => {
+        const opt = document.createElement('option');
+        opt.value = String(m.perfilId);
+        opt.textContent = m.nombre;
+        return opt;
+      }),
+    );
+    $('#occasion-title').textContent = o ? 'Editar la ocasión' : 'Añadir una ocasión';
+    if (o) {
+      nameInput.value = o.nombre;
+      dateInput.value = o.fecha;
+      tipoInput(o.tipo).checked = true;
+      if (o.perfilId) perfilSelect.value = String(o.perfilId);
+    }
+    syncTipo();
+    sheet.showModal();
+    nameInput.focus();
+  }
+  $('#occasion-close').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', (e) => {
+    if (e.target !== sheet) return;
+    const r = sheet.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) sheet.close();
+  });
+  for (const [input, errorId] of [[nameInput, '#nombre-error'], [dateInput, '#fecha-error']] as const) {
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      $(errorId).hidden = true;
+    });
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nombre = nameInput.value.trim();
+    const fecha = dateInput.value;
+    let invalid: HTMLInputElement | null = null;
+    for (const [input, ok, errorId] of [[nameInput, nombre !== '', '#nombre-error'], [dateInput, fecha !== '', '#fecha-error']] as const) {
+      if (ok) input.removeAttribute('aria-invalid');
+      else input.setAttribute('aria-invalid', 'true');
+      $(errorId).hidden = ok;
+      if (!ok && !invalid) invalid = input;
+    }
+    if (invalid) return invalid.focus();
+    const body = { nombre, fecha, tipo: tipo(), perfilId: tipo() === 'cumple' ? Number(perfilSelect.value) : 0 };
+    const restore = busy($<HTMLButtonElement>('#submit'), 'Guardando…');
+    const r = editing === null ? await api('POST', base, body) : await api('PATCH', `${base}/${editing}`, body);
+    restore();
+    if (!r.ok) {
+      sheet.close();
+      return showAlert(alert, message(r.code));
+    }
+    const was = editing !== null;
+    sheet.close();
+    showAlert(alert, '');
+    await refresh();
+    showToast(was ? 'Ocasión actualizada.' : 'Ocasión guardada.', { kind: 'success' });
+  });
+
+  async function remove(o: Ocasion) {
+    const ok = await confirmAction(`¿Borrar ${o.nombre}?`, 'También se borrarán las cartas de esta ocasión y sus reservas.', 'Borrar');
+    if (!ok) return;
+    const r = await api('DELETE', `${base}/${o.id}`);
+    if (!r.ok) return showAlert(alert, message(r.code));
+    await refresh();
+    showToast('Ocasión borrada.', { kind: 'success' });
   }
 
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
-    const [r, o] = await Promise.all([
-      api<Detalle>('GET', `/api/familias/${id}`),
-      api<{ ocasiones: Ocasion[] }>('GET', `/api/familias/${id}/ocasiones`),
-    ]);
+    const [r, o] = await Promise.all([api<Detalle>('GET', `/api/familias/${id}`), api<{ ocasiones: Ocasion[] }>('GET', base)]);
     if (!r.ok) {
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return showMissing();
@@ -160,6 +335,8 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
       return showAlert(alert, message(r.code));
     }
     const family = r.data;
+    members = family.miembros;
+    canEdit = family.rol === 'admin';
     $('#loading').hidden = true;
     document.title = `${family.nombre} · Familista`;
     $('#topbar-title').textContent = family.nombre;
@@ -171,29 +348,15 @@ import PhotoCrop from '../../components/PhotoCrop.astro';
     if (others.length) {
       stack.replaceChildren(...others.slice(0, 3).map((m) => avatar(m.nombre, m.perfilId, m.gestionado, 'sm', m)));
     } else {
-      // Alone in the family: keep the way into people, invites and occasions as an icon.
+      // Alone in the family: keep the way into people and invites as an icon.
       stack.className = 'btn btn--ghost btn--icon';
       stack.innerHTML = '<svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-familia"></use></svg>';
     }
     stack.hidden = false;
 
     renderCover(family.portada, canSetCover(family.rol));
-    renderCountdown(o.ok ? o.data.ocasiones.find((x) => !x.pasada) : undefined, family.rol === 'admin');
-
-    const list = $<HTMLUListElement>('#cartas');
-    list.replaceChildren();
-    for (const m of family.miembros) {
-      const link = el('a', 'row-item');
-      link.href = `/carta?perfil=${m.perfilId}`;
-      const body = el('span', 'row-item__body');
-      body.append(el('span', 'row-item__title', m.yo ? 'Tu carta' : `Carta de ${m.nombre}`), el('span', 'row-item__sub', sub(m)));
-      link.append(avatar(m.nombre, m.perfilId, m.gestionado, '', m), body);
-      const item = el('li');
-      item.append(link);
-      list.append(item);
-    }
-    $('#cartas-title').hidden = false;
-    list.hidden = false;
+    if (o.ok) renderOcasiones(o.data.ocasiones);
+    else showAlert(alert, message(o.code));
   }
 
   load();

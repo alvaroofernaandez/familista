@@ -44,10 +44,6 @@ import Confirm from '../../components/Confirm.astro';
   </form>
 
   <div class="card" id="more" hidden>
-    <a class="btn btn--secondary btn--block" id="occasions-link" href="/familia/ocasiones">
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-ocasion"></use></svg>
-      Ocasiones de la familia
-    </a>
     <button class="btn btn--ghost btn--block" type="button" id="rename-open" hidden>Cambiar nombre de la familia</button>
     <form class="stack" id="rename" hidden novalidate>
       <div class="field">
@@ -127,7 +123,6 @@ import Confirm from '../../components/Confirm.astro';
     document.title = `Personas · ${family.nombre} · Familista`;
     $<HTMLAnchorElement>('#invite').href = `/familia/invitar?id=${id}`;
     $<HTMLAnchorElement>('#invite').hidden = false;
-    $<HTMLAnchorElement>('#occasions-link').href = `/familia/ocasiones?id=${id}`;
     $('#rename-open').hidden = family.rol !== 'admin';
     $('#more').hidden = false;
     $('#members').hidden = false;
