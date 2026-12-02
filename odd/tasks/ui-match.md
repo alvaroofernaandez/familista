@@ -20,5 +20,5 @@ Audit (2026-12-02) found differences in navigation, wallpapers, markup, copy and
 - [x] U-2 Backend for the reference data (U5), RED first per endpoint.
 - [ ] U-3 Familia: crear familia, inicio de la familia (countdown card, "Cartas de la familia"), personas, invitar (standalone screen, email invite), `/inicio`, ocasiones.
 - [ ] U-4 Carta: owner and family views with reference `.wish` markup, `data-reservation`, chips, añadir deseo screen with `link-card`, toasts, empty states.
-- [ ] U-5 Ajustes (four cards, preview) and Sugerencias screen with list and statuses.
+- [x] U-5 Ajustes (four cards, preview) and Sugerencias screen with list and statuses.
 - [ ] U-6 Verify: screenshots at 375 and 1280 against the reference frames, light and dark; `make test`, `make build`.
