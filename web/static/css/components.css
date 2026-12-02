@@ -737,6 +737,18 @@ a.row-item:hover .row-item__sub { color: var(--accent-soft-fg); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .tags .badge { white-space: normal; padding-block: var(--space-1); }
+.tag-input__list { margin-block-end: var(--space-2); }
+.tag-input__chip { min-height: 2.25rem; padding-inline-end: 2px; font-size: var(--fs-small); animation: tag-in var(--dur-fast) var(--ease-out); }
+.tag-input__remove {
+  display: grid; place-items: center; width: 2rem; height: 2rem; margin-block: -2px; border: 0; border-radius: var(--radius-full);
+  background: transparent; color: inherit; cursor: pointer;
+}
+.tag-input__remove .icon { width: 16px; height: 16px; }
+.tag-input__remove:hover { background: var(--accent); color: var(--accent-fg); }
+.tag-input__row { display: flex; gap: var(--space-2); }
+.tag-input__row .input { flex: 1; min-width: 0; }
+@keyframes tag-in { from { opacity: 0; transform: scale(.85); } }
+@media (prefers-reduced-motion: reduce) { .tag-input__chip { animation: none; } }
 .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 
 /* Family cover (1600x600) and the same photo on a family row. */

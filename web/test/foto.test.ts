@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fotoId, canSetCover, cropRect, encodeUnder, joinItems, maxDay, splitItems, MAX_BYTES } from '../src/lib/foto.ts';
+import { addItems, fotoId, canSetCover, cropRect, encodeUnder, joinItems, maxDay, splitItems, MAX_BYTES } from '../src/lib/foto.ts';
 
 test('cropRect fills the target aspect from the largest centred rectangle', () => {
   // 4000x3000 photo, 1600x600 cover (aspect 8/3): full width, height 1500.
@@ -62,4 +62,11 @@ test('fotoId reads the photo id out of its versioned URL', () => {
   assert.equal(fotoId('/api/fotos/7'), 7);
   assert.equal(fotoId(''), null);
   assert.equal(fotoId('/otra/cosa'), null);
+});
+
+test('addItems adds trimmed entries, skips repeats and stops at the cap', () => {
+  assert.deepEqual(addItems(['Libros'], '  Café , libros,\nTé '), ['Libros', 'Café', 'Té']);
+  assert.deepEqual(addItems([], '   '), []);
+  const nine = Array.from({ length: 9 }, (_, i) => `x${i}`);
+  assert.deepEqual(addItems(nine, 'a, b'), [...nine, 'a']);
 });

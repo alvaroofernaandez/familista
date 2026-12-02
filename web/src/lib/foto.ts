@@ -56,6 +56,16 @@ export function joinItems(items: string[]): string {
   return items.join('\n');
 }
 
+/** Typed or pasted text added to a list: trimmed, no repeats (any case), at most `max` entries. */
+export function addItems(items: string[], text: string, max = 10): string[] {
+  const out = [...items];
+  for (const item of splitItems(text)) {
+    if (out.length >= max) break;
+    if (!out.some((o) => o.toLowerCase() === item.toLowerCase())) out.push(item);
+  }
+  return out;
+}
+
 /** Longest day of a month; 29 for February when the year is unknown or leap. */
 export function maxDay(month: number, year?: number): number {
   if (month === 2) {

@@ -118,14 +118,28 @@ const colors: [value: string, label: string][] = [
         <div class="select-wrap"><select class="select" id="talla-calzado"></select></div>
       </div>
       <div class="field">
-        <label class="field__label" for="encanta">Me encanta</label>
-        <textarea class="textarea" id="encanta" aria-describedby="encanta-hint" placeholder="Libros de misterio&#10;Café de especialidad"></textarea>
-        <span class="field__hint" id="encanta-hint">Una cosa por línea, hasta 10.</span>
+        <label class="field__label" for="encanta-new">Me encanta</label>
+        <ul class="tags tag-input__list" id="encanta-list" aria-label="Me encanta" hidden></ul>
+        <div class="tag-input__row">
+          <input class="input" type="text" id="encanta-new" placeholder="Libros de misterio" maxlength="80" enterkeyhint="done" autocomplete="off" aria-describedby="encanta-hint" />
+          <button class="btn btn--secondary btn--icon" type="button" id="encanta-add" aria-label="Añadir a me encanta">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
+          </button>
+        </div>
+        <textarea id="encanta" hidden></textarea>
+        <span class="field__hint" id="encanta-hint">Escribe una cosa y pulsa Enter o +. Hasta 10.</span>
       </div>
       <div class="field">
-        <label class="field__label" for="evitar">Mejor no me regales</label>
-        <textarea class="textarea" id="evitar" aria-describedby="evitar-hint" placeholder="Bufandas&#10;Perfumes"></textarea>
-        <span class="field__hint" id="evitar-hint">Una cosa por línea, hasta 10.</span>
+        <label class="field__label" for="evitar-new">Mejor no me regales</label>
+        <ul class="tags tag-input__list" id="evitar-list" aria-label="Mejor no me regales" hidden></ul>
+        <div class="tag-input__row">
+          <input class="input" type="text" id="evitar-new" placeholder="Bufandas" maxlength="80" enterkeyhint="done" autocomplete="off" aria-describedby="evitar-hint" />
+          <button class="btn btn--secondary btn--icon" type="button" id="evitar-add" aria-label="Añadir a mejor no me regales">
+            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
+          </button>
+        </div>
+        <textarea id="evitar" hidden></textarea>
+        <span class="field__hint" id="evitar-hint">Escribe una cosa y pulsa Enter o +. Hasta 10.</span>
       </div>
     </div>
 
@@ -143,10 +157,6 @@ const colors: [value: string, label: string][] = [
     </div>
 
     <button class="btn btn--block" type="submit" id="save">Guardar perfil</button>
-    <a class="btn btn--ghost btn--block" id="form-carta" href="/inicio">
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-carta"></use></svg>
-      Ver la carta
-    </a>
   </form>
 
   <PhotoCrop />
@@ -159,6 +169,7 @@ const colors: [value: string, label: string][] = [
   import { AVATAR_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import { fotoId, joinItems, splitItems } from '../../lib/foto';
   import { showToast } from '../../scripts/toast';
+  import { tagsInput } from '../../scripts/tags-input';
   import { pickBirthday } from '../../scripts/birthday';
   import { validBirthday } from '../../lib/calendar';
   import { sizeOptions, type SizeKind } from '../../lib/tallas';
@@ -206,10 +217,7 @@ const colors: [value: string, label: string][] = [
     document.title = `${heading} · Familista`;
     const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
     if (close) close.hidden = own;
-    const carta = `/carta?perfil=${profile.perfilId}`;
-    $<HTMLAnchorElement>('#view-carta').href = carta;
-    $<HTMLAnchorElement>('#form-carta').href = carta;
-    $('#form-carta').lastChild!.textContent = own ? ' Ver mi carta' : ` Ver la carta de ${profile.nombre}`;
+    $<HTMLAnchorElement>('#view-carta').href = `/carta?perfil=${profile.perfilId}`;
   }
 
   // --- Read only -------------------------------------------------------------------
@@ -247,6 +255,10 @@ const colors: [value: string, label: string][] = [
   // --- Edit ------------------------------------------------------------------------
 
   const input = (id: string) => $<HTMLInputElement>(`#${id}`);
+  const tagField = (id: string) =>
+    tagsInput($<HTMLTextAreaElement>(`#${id}`), input(`${id}-new`), $<HTMLButtonElement>(`#${id}-add`), $<HTMLUListElement>(`#${id}-list`));
+  const syncLoves = tagField('encanta');
+  const syncAvoid = tagField('evitar');
   const colorInputs = () => Array.from(document.querySelectorAll<HTMLInputElement>('input[name="color"]'));
   const chosenColor = () => colorInputs().find((i) => i.checked)?.value ?? '';
 
@@ -269,6 +281,8 @@ const colors: [value: string, label: string][] = [
     fillSize('talla-calzado', 'calzado', p.tallaCalzado);
     $<HTMLTextAreaElement>('#encanta').value = joinItems(p.meEncanta);
     $<HTMLTextAreaElement>('#evitar').value = joinItems(p.noRegalar);
+    syncLoves();
+    syncAvoid();
     for (const i of colorInputs()) i.checked = i.value === p.color;
     paintAvatar();
     saved = fields();
