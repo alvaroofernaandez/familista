@@ -2,52 +2,233 @@
   "title": "Fondos con más detalle y temáticos",
   "lang": "es",
   "slides": [
-    {"layout": "cover", "eyebrow": "plan · fondos", "title": "Los fondos abrazan el contenido, nunca lo tapan", "lede": "Más dibujo alrededor de cada pantalla y fondos de Navidad, cumpleaños, boda, bebé y amigo invisible que salen solos.", "note": "Qué cambia: más vida en los bordes y fondos de temporada, sin perder legibilidad."},
-    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "La zona segura es el hueco donde va lo importante", "lede": "Textos y tarjetas viven ahí. El dibujo la rodea como un marco irregular y nunca entra."},
-    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy los fondos se quedan cortos", "items": [
-      {"title": "Poco detalle", "text": "Pocos dibujos sueltos; la pantalla se ve vacía.", "tone": "warn"},
-      {"title": "Siempre igual", "text": "En Navidad o en un cumpleaños la app se ve como cualquier día.", "tone": "warn"},
-      {"title": "Riesgo de chocar", "text": "Si se añade dibujo sin regla, pisaría el contenido.", "tone": "warn"}
-    ]},
-    {"layout": "compare", "eyebrow": "La idea", "title": "De dibujos sueltos a un marco que respira", "items": [
-      {"title": "Antes", "text": "Algunos motivos en esquinas, mismo fondo todo el año.", "tone": "muted"},
-      {"title": "Después", "text": "Una banda irregular alrededor del contenido: densa en el borde, ligera cerca de las tarjetas, con huecos. Y temática según la fecha.", "tone": "good"}
-    ]},
-    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "La app elige el fondo en tres preguntas", "items": [
-      {"title": "¿Es entre el 1 de diciembre y el 6 de enero?", "text": "Sale el fondo de Navidad en todas las pantallas."},
-      {"title": "¿La pantalla trata de una ocasión concreta?", "text": "Según su nombre: cumpleaños, boda, bebé o amigo invisible."},
-      {"title": "Si no", "text": "El fondo propio de la pantalla, ahora con más detalle.", "tone": "good"}
-    ]},
-    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Un año en casa de Lucía", "items": [
-      {"tag": "3 dic", "title": "Abre su carta", "text": "Árbol, acebo, nieve y las tres coronas alrededor."},
-      {"tag": "10 mar", "title": "Ocasiones: «Cumple de Pablo» en 5 días", "text": "Tarta, globos y velas rodean la lista."},
-      {"tag": "20 jun", "title": "Ocasiones: «Boda de Marta»", "text": "Anillos, campanas y flores."},
-      {"tag": "15 sep", "title": "Un día normal", "text": "El fondo de cada pantalla, con más detalle.", "tone": "good"}
-    ]},
-    {"layout": "checklist", "eyebrow": "Lo que no cambia", "title": "Lo principal sigue mandando", "items": [
-      {"title": "Nada de dibujo bajo textos y tarjetas", "text": "Una prueba lo comprueba en cada fondo."},
-      {"title": "Alto contraste", "text": "Versión casi apagada; con colores forzados, sin fondo."},
-      {"title": "Mismo trazo y colores de la marca", "text": "Iconos, ilustraciones y fondos siguen siendo una familia."},
-      {"title": "Sin scroll extra", "text": "El fondo nunca agranda la página."}
-    ]},
-    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: cómo se construye", "lede": "El generador en Go dibuja los fondos; la app solo elige cuál."},
-    {"layout": "flow", "eyebrow": "Las piezas", "title": "Tres piezas, una regla", "items": [
-      {"title": "Colocador de marco", "text": "Reparte motivos en una banda irregular alrededor de la zona segura."},
-      {"title": "Escenas", "text": "10 pantallas más 5 temáticas, en claro, oscuro y alto contraste."},
-      {"title": "Selector de tema", "text": "Función pura: fecha y ocasión entran, tema sale."}
-    ]},
-    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
-      ["Tema por fecha y por nombre de la ocasión", "Sale solo, sin pedir nada", "Que la familia lo elija en Ajustes"],
-      ["Sin cambiar la base de datos", "El nombre ya dice qué ocasión es", "Añadir un campo «tipo» a las ocasiones"],
-      ["Un juego por tema para todas las pantallas", "Menos archivos, zona segura prudente", "Un fondo navideño por pantalla (60 archivos más)"],
-      ["Pruebas de tinta en la zona segura", "Que nunca choque con el contenido", "Revisarlo solo a ojo"]
-    ]},
-    {"layout": "steps", "eyebrow": "El camino", "title": "Cuatro pasos", "items": [
-      {"title": "F-1 Marco y detalle", "text": "Primero las pruebas; luego las 10 pantallas más ricas.", "tone": "good"},
-      {"title": "F-2 Temáticas", "text": "Navidad, cumpleaños, boda, bebé, amigo invisible."},
-      {"title": "F-3 La app elige", "text": "Selector probado y conectado a las pantallas."},
-      {"title": "F-4 Comprobar", "text": "Capturas móvil y ordenador, claro y oscuro. Sin verificar hasta entonces.", "tone": "warn"}
-    ]},
-    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por las pruebas del marco", "lede": "Sin ellas no se dibuja nada nuevo."}
+    {
+      "layout": "cover",
+      "eyebrow": "plan · fondos",
+      "title": "Los fondos abrazan el contenido, nunca lo tapan",
+      "lede": "Más dibujo alrededor de cada pantalla y fondos de Navidad, cumpleaños, boda, bebé y amigo invisible que salen solos.",
+      "note": "Qué cambia: más vida en los bordes y fondos de temporada, sin perder legibilidad."
+    },
+    {
+      "layout": "statement",
+      "eyebrow": "Primero, una palabra",
+      "title": "La zona segura es el hueco donde va lo importante",
+      "lede": "Textos y tarjetas viven ahí. El dibujo la rodea como un marco irregular y nunca entra."
+    },
+    {
+      "layout": "cards",
+      "eyebrow": "El problema",
+      "title": "Hoy los fondos se quedan cortos",
+      "items": [
+        {
+          "title": "Poco detalle",
+          "text": "Pocos dibujos sueltos; la pantalla se ve vacía.",
+          "tone": "warn"
+        },
+        {
+          "title": "Siempre igual",
+          "text": "En Navidad o en un cumpleaños la app se ve como cualquier día.",
+          "tone": "warn"
+        },
+        {
+          "title": "Riesgo de chocar",
+          "text": "Si se añade dibujo sin regla, pisaría el contenido.",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "layout": "compare",
+      "eyebrow": "La idea",
+      "title": "De dibujos sueltos a un marco que respira",
+      "items": [
+        {
+          "title": "Antes",
+          "text": "Algunos motivos en esquinas, mismo fondo todo el año.",
+          "tone": "muted"
+        },
+        {
+          "title": "Después",
+          "text": "Una banda irregular alrededor del contenido: densa en el borde, ligera cerca de las tarjetas, con huecos. Y temática según la fecha.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "steps",
+      "eyebrow": "Cómo funciona",
+      "title": "La app elige el fondo en tres preguntas",
+      "items": [
+        {
+          "title": "¿Es entre el 1 de diciembre y el 6 de enero?",
+          "text": "Sale el fondo de Navidad en todas las pantallas."
+        },
+        {
+          "title": "¿La pantalla trata de una ocasión concreta?",
+          "text": "Según su nombre: cumpleaños, boda, bebé o amigo invisible."
+        },
+        {
+          "title": "Si no",
+          "text": "El fondo propio de la pantalla, ahora con más detalle.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "timeline",
+      "eyebrow": "Un ejemplo",
+      "title": "Un año en casa de Lucía",
+      "items": [
+        {
+          "tag": "3 dic",
+          "title": "Abre su carta",
+          "text": "Árbol, acebo, nieve y las tres coronas alrededor."
+        },
+        {
+          "tag": "10 mar",
+          "title": "Ocasiones: «Cumple de Pablo» en 5 días",
+          "text": "Tarta, globos y velas rodean la lista."
+        },
+        {
+          "tag": "20 jun",
+          "title": "Ocasiones: «Boda de Marta»",
+          "text": "Anillos, campanas y flores."
+        },
+        {
+          "tag": "15 sep",
+          "title": "Un día normal",
+          "text": "El fondo de cada pantalla, con más detalle.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "checklist",
+      "eyebrow": "Lo que no cambia",
+      "title": "Lo principal sigue mandando",
+      "items": [
+        {
+          "title": "Nada de dibujo bajo textos y tarjetas",
+          "text": "Una prueba lo comprueba en cada fondo."
+        },
+        {
+          "title": "Alto contraste",
+          "text": "Versión casi apagada; con colores forzados, sin fondo."
+        },
+        {
+          "title": "Mismo trazo y colores de la marca",
+          "text": "Iconos, ilustraciones y fondos siguen siendo una familia."
+        },
+        {
+          "title": "Sin scroll extra",
+          "text": "El fondo nunca agranda la página."
+        }
+      ]
+    },
+    {
+      "layout": "section",
+      "eyebrow": "Parte dos",
+      "title": "Por dentro: cómo se construye",
+      "lede": "El generador en Go dibuja los fondos; la app solo elige cuál."
+    },
+    {
+      "layout": "flow",
+      "eyebrow": "Las piezas",
+      "title": "Tres piezas, una regla",
+      "items": [
+        {
+          "title": "Colocador de marco",
+          "text": "Reparte motivos en una banda irregular alrededor de la zona segura."
+        },
+        {
+          "title": "Escenas",
+          "text": "10 pantallas más 5 temáticas, en claro, oscuro y alto contraste."
+        },
+        {
+          "title": "Selector de tema",
+          "text": "Función pura: fecha y ocasión entran, tema sale."
+        }
+      ]
+    },
+    {
+      "layout": "table",
+      "eyebrow": "Decisiones",
+      "title": "Por qué se hace así",
+      "columns": [
+        "Decidimos",
+        "Porque",
+        "En vez de"
+      ],
+      "rows": [
+        [
+          "Tema por fecha y por nombre de la ocasión",
+          "Sale solo, sin pedir nada",
+          "Que la familia lo elija en Ajustes"
+        ],
+        [
+          "Sin cambiar la base de datos",
+          "El nombre ya dice qué ocasión es",
+          "Añadir un campo «tipo» a las ocasiones"
+        ],
+        [
+          "Un juego por tema para todas las pantallas",
+          "Menos archivos, zona segura prudente",
+          "Un fondo navideño por pantalla (60 archivos más)"
+        ],
+        [
+          "Pruebas de tinta en la zona segura",
+          "Que nunca choque con el contenido",
+          "Revisarlo solo a ojo"
+        ]
+      ]
+    },
+    {
+      "layout": "compare",
+      "eyebrow": "F-5 · Sentido artístico",
+      "title": "De confeti a escenas compuestas",
+      "items": [
+        {
+          "title": "Ahora",
+          "text": "Dibujos repartidos al azar por los bordes, todos del mismo peso.",
+          "tone": "muted"
+        },
+        {
+          "title": "Después",
+          "text": "Un motivo protagonista, pocos secundarios, un recorrido que lleva la vista al contenido y espacios vacíos a propósito.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "steps",
+      "eyebrow": "El camino",
+      "title": "Cuatro pasos",
+      "items": [
+        {
+          "title": "F-1 Marco y detalle",
+          "text": "Primero las pruebas; luego las 10 pantallas más ricas.",
+          "tone": "good"
+        },
+        {
+          "title": "F-2 Temáticas",
+          "text": "Navidad, cumpleaños, boda, bebé, amigo invisible."
+        },
+        {
+          "title": "F-3 La app elige",
+          "text": "Selector probado y conectado a las pantallas."
+        },
+        {
+          "title": "F-4 Comprobar",
+          "text": "Capturas móvil y ordenador, claro y oscuro. Sin verificar hasta entonces.",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "layout": "closing",
+      "eyebrow": "Siguiente paso",
+      "title": "Empezar por las pruebas del marco",
+      "lede": "Sin ellas no se dibuja nada nuevo."
+    }
   ]
 }

@@ -1,0 +1,34 @@
+{
+  "title": "Controles propios con movimiento",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · componentes", "title": "Cada control de la app, con el dibujo de Familista", "lede": "Desplegables, casillas, fechas y fotos hechos a medida, iguales en cualquier móvil y con animaciones suaves.", "note": "Qué cambia: se acaba el aspecto del sistema en los formularios."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy los formularios parecen de otra app", "items": [
+      {"title": "Desplegable del sistema", "text": "Sale una lista gris pequeña, lejos del campo.", "tone": "warn"},
+      {"title": "Distinto en cada móvil", "text": "iPhone, Android y ordenador lo pintan a su manera.", "tone": "warn"},
+      {"title": "Sin vida", "text": "Nada se mueve al abrir, marcar o elegir.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "La idea", "title": "De la lista del sistema a la nuestra", "items": [
+      {"title": "Antes", "text": "Select nativo, casillas y fechas del navegador.", "tone": "muted"},
+      {"title": "Después", "text": "Lista propia que se despliega desde el campo, casillas con trazo dibujado, mismo aspecto en todos los navegadores.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se garantiza", "title": "Bonito y usable con todo", "items": [
+      {"title": "Teclado completo", "text": "Flechas, Intro, Escape y escribir para buscar."},
+      {"title": "Lectores de pantalla", "text": "Patrón ARIA estándar de lista desplegable."},
+      {"title": "Movimiento reducido", "text": "Si lo pides al sistema, sin animaciones."},
+      {"title": "Sin scroll extra", "text": "La lista se abre hacia arriba si abajo no cabe."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Lista propia para el desplegable", "Igual en iPhone y Firefox", "Select nativo estilizado (solo Chrome)"],
+      ["El select original sigue debajo, oculto", "Los formularios siguen funcionando igual", "Reescribir cada formulario"],
+      ["Casillas y radios solo con CSS", "Sin código extra ni riesgos", "Componentes en JavaScript"],
+      ["Calendario del sistema al elegir fecha", "Un calendario propio es mucho trabajo", "Selector de fecha a medida"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Tres pasos", "items": [
+      {"title": "C-1 Desplegable", "text": "Primero las pruebas de teclado y selección.", "tone": "good"},
+      {"title": "C-2 Resto de controles", "text": "Casillas, radios, colores, fecha, foto, números."},
+      {"title": "C-3 Comprobar", "text": "Capturas y recorrido con teclado. Sin verificar hasta entonces.", "tone": "warn"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por el desplegable", "lede": "Es el que más se nota hoy."}
+  ]
+}
