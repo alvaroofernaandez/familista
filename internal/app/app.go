@@ -212,13 +212,17 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 	log.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	if adminSrv != nil {
+	var shutdownErr error
+	if adminSrv != nil { // the public server must be shut down even if this fails
 		if err := adminSrv.Shutdown(shutdownCtx); err != nil {
-			return fmt.Errorf("admin shutdown: %w", err)
+			shutdownErr = fmt.Errorf("admin shutdown: %w", err)
 		}
 	}
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("shutdown: %w", err)
+		shutdownErr = errors.Join(shutdownErr, fmt.Errorf("shutdown: %w", err))
+	}
+	if shutdownErr != nil {
+		return shutdownErr
 	}
 	if err := <-errc; !errors.Is(err, http.ErrServerClosed) {
 		return err
