@@ -82,12 +82,12 @@ import Loading from '../../components/Loading.astro';
     } catch {
       /* not a link yet */
     }
-    box.hidden = host === '';
-    if (!host) return;
+    // The slot opens as soon as the field has text, so the card filling in later moves nothing.
+    box.hidden = url === '';
     $('#preview-title').textContent = d?.preview?.titulo || host;
     const price = parseEuros(precio.value);
     const site = d?.preview?.sitio || host;
-    $('#preview-site').textContent = typeof price === 'number' ? `${site} · ${euros(price)}` : site;
+    $('#preview-site').textContent = typeof price === 'number' && site ? `${site} · ${euros(price)}` : site;
     const media = $('#preview-media');
     const img = d?.preview?.imagen && url === d.enlace ? d.preview.imagen : '';
     media.querySelector('img')?.remove();
