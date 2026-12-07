@@ -128,6 +128,7 @@ export async function uploadPhoto(blob: Blob): Promise<Result<{ id: number; url:
   } catch {
     return { ok: false, status: 0, code: 'offline' };
   }
+  if (res.status === 401) location.replace('/entrar');
   const data = await res.json().catch(() => null);
   if (res.ok) return { ok: true, status: res.status, data };
   return { ok: false, status: res.status, code: typeof data?.error === 'string' ? data.error : 'internal' };
