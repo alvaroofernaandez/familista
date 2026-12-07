@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/alvaroofernaandez/familista/internal/app"
@@ -103,12 +104,20 @@ func TestAdminListenerNeedsATokenEvenInDev(t *testing.T) {
 			t.Errorf("DEV=%q: ADMIN_ADDR without token: err = %v", dev, err)
 		}
 	}
-	c := app.LoadConfig(env(map[string]string{"DEV": "1", "ADMIN_ADDR": ":9090", "METRICS_TOKEN": "t"}))
-	if err := c.Validate(); err != nil || c.MetricsToken != "t" {
+	c := app.LoadConfig(env(map[string]string{"DEV": "1", "ADMIN_ADDR": ":9090", "METRICS_TOKEN": strings.Repeat("t", 32)}))
+	if err := c.Validate(); err != nil || c.MetricsToken != strings.Repeat("t", 32) {
 		t.Errorf("with a token: err = %v, token %q", err, c.MetricsToken)
 	}
 	if c := app.LoadConfig(env(map[string]string{"DEV": "1"})); c.AdminAddr != "" || c.Validate() != nil {
 		t.Errorf("no admin listener by default: %+v", c)
+	}
+}
+
+func TestAdminListenerRefusesAShortToken(t *testing.T) {
+	c := app.LoadConfig(env(map[string]string{"DEV": "1", "ADMIN_ADDR": ":9090", "METRICS_TOKEN": strings.Repeat("t", 31)}))
+	err := c.Validate()
+	if !errors.Is(err, app.ErrMetricsTokenShort) || errors.Is(err, app.ErrMetricsToken) {
+		t.Errorf("31-char token: err = %v", err)
 	}
 }
 

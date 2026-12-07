@@ -9,13 +9,13 @@ changes keep `"schema": 1`, breaking ones bump it.
 | Variable | Meaning |
 |---|---|
 | `ADMIN_ADDR` | Listen address of the admin server, e.g. `:9090` in the container. Empty (default) = no admin listener |
-| `METRICS_TOKEN` | Bearer secret. Required whenever `ADMIN_ADDR` is set, in development too: the process refuses to boot without it |
+| `METRICS_TOKEN` | Bearer secret, at least 32 characters (`openssl rand -hex 32`). Required whenever `ADMIN_ADDR` is set, in development too: the process refuses to boot without it or with a shorter one |
 
 Add both to `.env.example` as commented lines:
 
 ```
 # ADMIN_ADDR=127.0.0.1:9090
-# METRICS_TOKEN=change-me
+# METRICS_TOKEN=<openssl rand -hex 32>, at least 32 characters
 ```
 
 The admin routes live **only** on that second `http.Server`. The public

@@ -39,6 +39,11 @@ type Config struct {
 // ErrMetricsToken is returned by Validate when ADMIN_ADDR has no METRICS_TOKEN.
 var ErrMetricsToken = errors.New("METRICS_TOKEN is required with ADMIN_ADDR")
 
+// ErrMetricsTokenShort is returned by Validate when the token is too short to resist guessing.
+var ErrMetricsTokenShort = errors.New("METRICS_TOKEN must be at least 32 characters")
+
+const minMetricsToken = 32
+
 // Cloudflare's documented always-pass Turnstile test keys (development only).
 const (
 	turnstileTestSiteKey = "1x00000000000000000000AA"
@@ -84,8 +89,12 @@ func (c Config) Validate() error {
 	if c.GoogleClientID != "" && c.GoogleClientSecret == "" {
 		errs = append(errs, errors.New("GOOGLE_CLIENT_SECRET is required with GOOGLE_CLIENT_ID"))
 	}
-	if c.AdminAddr != "" && c.MetricsToken == "" {
-		errs = append(errs, ErrMetricsToken)
+	if c.AdminAddr != "" {
+		if c.MetricsToken == "" {
+			errs = append(errs, ErrMetricsToken)
+		} else if len(c.MetricsToken) < minMetricsToken {
+			errs = append(errs, ErrMetricsTokenShort)
+		}
 	}
 	if !c.Dev {
 		if !strings.HasPrefix(c.PublicURL, "https://") {
