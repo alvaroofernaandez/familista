@@ -85,6 +85,20 @@ export function describePoll(label: string, v: Votacion, format: (valor: string)
   return `${label}: ${format(lead.valor)} va ganando con ${lead.votos} ${lead.votos === 1 ? 'voto' : 'votos'}.`;
 }
 
+/** Badge of a poll: after the draw an unclosed poll takes no more votes, so it is not "Abierta". */
+export function pollBadge(cerrada: boolean, sorteado: boolean): string {
+  if (cerrada) return 'Cerrada';
+  return sorteado ? 'Votos fijados' : 'Abierta';
+}
+
+/** The note under a poll; empty when there is nothing to say. */
+export function pollNote(cerrada: boolean, sorteado: boolean, esAdmin: boolean, puedeVotar: boolean): string {
+  if (!sorteado) return puedeVotar ? '' : 'Solo quienes participan en el sorteo pueden votar.';
+  if (cerrada) return 'El sorteo ya está hecho: las votaciones quedan como están.';
+  const base = 'El sorteo ya está hecho: los votos quedan como están.';
+  return esAdmin ? `${base} Cierra la votación para decidirla.` : `${base} La votación la cierra quien administra la familia.`;
+}
+
 /** The countdown line of the occasion; `format` writes a YYYY-MM-DD day as text. */
 export function whenText(fecha: string, today: Date, format: (iso: string) => string): string {
   if (!fecha) return 'Todavía no hay día: se vota en la sala.';

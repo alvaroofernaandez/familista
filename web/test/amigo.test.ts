@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canDraw, daysUntil, describePoll, pollRows, presenceText, reconnectDelay, routeEvent, whenText, type Votacion } from '../src/lib/amigo.ts';
+import { canDraw, daysUntil, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, whenText, type Votacion } from '../src/lib/amigo.ts';
 
 const poll = (votos: number[], over: Partial<Votacion> = {}): Votacion => ({
   opciones: votos.map((n, i) => ({ id: i + 1, valor: String((i + 1) * 10), votos: n })),
@@ -83,4 +83,25 @@ test('whenText counts down to a chosen day and asks for the vote while there is 
   assert.equal(whenText('2026-12-03', today, day), 'Mañana · el 2026-12-03.');
   assert.equal(whenText('2026-12-25', today, day), 'Faltan 23 días · el 2026-12-25.');
   assert.equal(whenText('2026-11-30', today, day), 'Fue el 2026-11-30.');
+});
+
+test('pollBadge never says "Abierta" once the draw froze the votes', () => {
+  assert.equal(pollBadge(false, false), 'Abierta');
+  assert.equal(pollBadge(true, false), 'Cerrada');
+  assert.equal(pollBadge(true, true), 'Cerrada');
+  assert.equal(pollBadge(false, true), 'Votos fijados');
+});
+
+test('pollNote explains a frozen poll and what is left to do', () => {
+  assert.equal(pollNote(false, false, true, true), '');
+  assert.equal(pollNote(false, false, false, false), 'Solo quienes participan en el sorteo pueden votar.');
+  assert.equal(
+    pollNote(false, true, true, true),
+    'El sorteo ya está hecho: los votos quedan como están. Cierra la votación para decidirla.',
+  );
+  assert.equal(
+    pollNote(false, true, false, true),
+    'El sorteo ya está hecho: los votos quedan como están. La votación la cierra quien administra la familia.',
+  );
+  assert.equal(pollNote(true, true, true, true), 'El sorteo ya está hecho: las votaciones quedan como están.');
 });

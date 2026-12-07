@@ -7,7 +7,7 @@ import { pickBirthday } from './birthday';
 import { avatar, badge, confirmAction, el, icon, longDate, message } from './familias';
 import { showToast } from './toast';
 import { PRUEBA_LABEL } from '../lib/pruebas';
-import { canDraw, describePoll, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
+import { canDraw, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
 
 export type Persona = { perfilId: number; nombre: string; foto: string; prueba?: boolean };
 export type Resultado = { perfilId: number; nombre: string; para: Persona };
@@ -225,7 +225,7 @@ export function startRoom(hooks: RoomHooks): void {
     if (!voters.includes(voter[p.tipo])) voter[p.tipo] = voters[0] ?? 0;
     const active = voter[p.tipo];
 
-    card.head.replaceChildren(card.head.firstElementChild!, v.cerrada ? badge('Cerrada', 'exito', 'success') : badge('Abierta', undefined, 'info'));
+    card.head.replaceChildren(card.head.firstElementChild!, v.cerrada ? badge(pollBadge(true, s.sorteado), 'exito', 'success') : badge(pollBadge(false, s.sorteado), undefined, 'info'));
 
     // With several perfiles to vote for (a child you manage), pick whose vote you are casting.
     if (voters.length > 1) {
@@ -281,11 +281,7 @@ export function startRoom(hooks: RoomHooks): void {
         return li;
       }),
     );
-    card.note.textContent = s.sorteado
-      ? 'El sorteo ya está hecho: las votaciones quedan como están.'
-      : voters.length === 0
-        ? 'Solo quienes participan en el sorteo pueden votar.'
-        : '';
+    card.note.textContent = pollNote(v.cerrada, s.sorteado, s.esAdmin, voters.length > 0);
     card.note.hidden = card.note.textContent === '';
     const editable = !locked && voters.length > 0;
     card.add.hidden = !editable;
