@@ -255,7 +255,7 @@ func writeBase64(w io.Writer, data []byte) error {
 
 func writeQP(w io.Writer, s string) error {
 	qp := quotedprintable.NewWriter(w)
-	if _, err := io.WriteString(qp, strings.ReplaceAll(s, "\n", "\r\n")); err != nil {
+	if _, err := io.WriteString(qp, s); err != nil {
 		return err
 	}
 	return qp.Close()
