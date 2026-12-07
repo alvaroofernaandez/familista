@@ -145,6 +145,9 @@ func (r *Recorder) Middleware(next http.Handler) http.Handler {
 			case http.StatusUnauthorized, http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusTooManyRequests:
 				return
 			}
+			if isWrite && !haveAccount && rw.status >= 400 && rw.status < 500 {
+				return // anonymous junk (failed sign-ins and the like); the KPIs only read events with an account
+			}
 			if !matched || !(isWrite && strings.HasPrefix(req.URL.Path, "/api/") || rw.status >= 500) {
 				return
 			}

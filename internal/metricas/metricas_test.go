@@ -364,3 +364,39 @@ func TestPercentilesOfASlowOutlierReportTheLastBound(t *testing.T) {
 		t.Errorf("p99 = %d, want 5000", x.P99ms)
 	}
 }
+
+func TestAnonymousWritesThatEndIn4xxAreNotEventsButSignedInOnesAre(t *testing.T) {
+	d := openDB(t)
+	mux := apiMux()
+	mux.HandleFunc("POST /api/entrar", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Ok") == "" {
+			w.WriteHeader(400)
+			return
+		}
+		w.WriteHeader(204)
+	})
+	post := func(h http.Handler, ok bool) {
+		req := httptest.NewRequest("POST", "/api/entrar", nil)
+		if ok {
+			req.Header.Set("X-Ok", "1")
+		}
+		h.ServeHTTP(httptest.NewRecorder(), req)
+	}
+	anon := newRecorder(t, d, metricas.Config{Account: account(0)})
+	post(anon.Middleware(mux), false)
+	anon.Sync()
+	if got := rows(t, d); len(got) != 0 {
+		t.Fatalf("a junk anonymous 400 recorded %+v", got)
+	}
+	post(anon.Middleware(mux), true)
+	anon.Sync()
+	if got := rows(t, d); len(got) != 1 {
+		t.Fatalf("a successful sign-in recorded %+v, want 1", got)
+	}
+	known := newRecorder(t, d, metricas.Config{Account: account(1)})
+	post(known.Middleware(mux), false)
+	known.Sync()
+	if got := rows(t, d); len(got) != 2 || got[1].Estado != 400 {
+		t.Errorf("a signed-in 400 should still be recorded: %+v", got)
+	}
+}
