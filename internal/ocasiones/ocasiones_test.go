@@ -784,3 +784,49 @@ func TestUpdateRefusesToStrandWishesOfOtherPerfiles(t *testing.T) {
 		t.Errorf("rename a grupo = %d %v", r.status, r.body)
 	}
 }
+
+// --- Cap of upcoming occasions -------------------------------------------------
+
+func TestUpcomingOccasionCapOnCreateAndUpdate(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	// A hundred past ones do not count: occasions are one-offs and pile up over the years.
+	for i := 0; i < ocasiones.MaxOcasionesProximas; i++ {
+		e.occasion(t, fam, "Vieja", "2025-01-01", false, 0)
+	}
+	create := func(date string) resp {
+		return e.do(t, ana.cuenta, "POST", path(fam), map[string]any{"nombre": "Nueva", "fecha": date})
+	}
+	// Today itself is upcoming.
+	for i := 0; i < ocasiones.MaxOcasionesProximas-1; i++ {
+		e.occasion(t, fam, "Próxima", "2026-12-02", false, 0)
+	}
+	if r := create("2027-01-01"); r.status != http.StatusCreated {
+		t.Fatalf("the 100th upcoming: %d %v", r.status, r.body)
+	}
+	if r := create("2027-01-02"); r.status != http.StatusConflict || r.body["error"] != "too_many_occasions" {
+		t.Fatalf("the 101st upcoming: %d %v", r.status, r.body)
+	}
+	if r := create("2025-06-01"); r.status != http.StatusCreated {
+		t.Fatalf("a past one is not capped: %d %v", r.status, r.body)
+	}
+
+	// An update that makes a past one upcoming is refused; one that stays past or
+	// edits an upcoming one in place is not.
+	past := e.occasion(t, fam, "Pasada", "2025-02-02", false, 0)
+	patch := func(oid int64, date string) resp {
+		return e.do(t, ana.cuenta, "PATCH", path(fam, "/", strconv.FormatInt(oid, 10)), map[string]any{"nombre": "X", "fecha": date})
+	}
+	if r := patch(past, "2027-03-03"); r.status != http.StatusConflict || r.body["error"] != "too_many_occasions" {
+		t.Fatalf("past made upcoming: %d %v", r.status, r.body)
+	}
+	if r := patch(past, "2025-03-03"); r.status != http.StatusOK {
+		t.Fatalf("past stays past: %d %v", r.status, r.body)
+	}
+	var upcoming int64
+	e.db.QueryRow(`SELECT id FROM ocasiones WHERE familia_id = ? AND fecha = '2027-01-01'`, fam).Scan(&upcoming)
+	if r := patch(upcoming, "2027-05-05"); r.status != http.StatusOK {
+		t.Fatalf("an upcoming one moved: %d %v", r.status, r.body)
+	}
+}

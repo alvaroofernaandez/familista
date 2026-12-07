@@ -1089,3 +1089,46 @@ func TestLeavingOrRemovalDeletesTheBirthdaysOfThePerfilesThatLeave(t *testing.T)
 		t.Errorf("%d wishes outlive their cumple", n)
 	}
 }
+
+// --- Caps per account --------------------------------------------------------
+
+func TestFamilyCapOnCreateAndJoin(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	first := e.createFamily(t, ana, "F0")
+	for i := 1; i < familias.MaxFamilias; i++ {
+		e.createFamily(t, ana, "F"+strconv.Itoa(i))
+	}
+	r := e.do(t, ana, "POST", "/api/familias", map[string]string{"nombre": "Una más"})
+	if r.status != http.StatusConflict || r.str("error") != "too_many_families" {
+		t.Fatalf("create over the cap: %d %s", r.status, r.raw)
+	}
+
+	other := e.createFamily(t, bea, "De Bea")
+	code := e.invite(t, bea, other)
+	if r := e.join(t, ana, code); r.status != http.StatusConflict || r.str("error") != "too_many_families" {
+		t.Fatalf("join over the cap: %d %s", r.status, r.raw)
+	}
+
+	// Rejoining a family she is already in is not a new membership.
+	e.mustStatus(t, e.join(t, ana, e.invite(t, ana, first)), http.StatusOK)
+
+	// Leaving one frees a slot.
+	e.mustStatus(t, e.do(t, ana, "POST", famPath(first, "/salir"), nil), http.StatusNoContent)
+	e.mustStatus(t, e.join(t, ana, code), http.StatusOK)
+}
+
+func TestManagedPerfilCap(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	for i := 0; i < familias.MaxPerfilesGestionados; i++ {
+		e.mustStatus(t, e.do(t, ana, "POST", "/api/perfiles", map[string]string{"nombre": "P" + strconv.Itoa(i)}), http.StatusCreated)
+	}
+	r := e.do(t, ana, "POST", "/api/perfiles", map[string]string{"nombre": "Otro"})
+	if r.status != http.StatusConflict || r.str("error") != "too_many_perfiles" {
+		t.Fatalf("create over the cap: %d %s", r.status, r.raw)
+	}
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	e.mustStatus(t, e.do(t, bea, "POST", "/api/perfiles", map[string]string{"nombre": "Suyo"}), http.StatusCreated)
+}

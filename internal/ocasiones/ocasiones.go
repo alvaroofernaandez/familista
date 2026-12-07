@@ -31,6 +31,8 @@ const (
 	minYear = 1900
 	maxYear = 2200
 	dateFmt = "2006-01-02"
+	// MaxOcasionesProximas is how many upcoming occasions one family may hold.
+	MaxOcasionesProximas = 100
 )
 
 // Viewer is the signed-in account, as the composition root resolves it.
@@ -99,6 +101,7 @@ var (
 	errForbidden = errors.New("ocasiones: admins only")
 	errInvalid   = errors.New("ocasiones: invalid input")
 	errHasWishes = errors.New("ocasiones: wishes of other perfiles")
+	errTooMany   = errors.New("ocasiones: too many upcoming occasions")
 )
 
 // queryer is what a *db.DB and a *sql.Tx share, so the checks run on either.
@@ -196,6 +199,23 @@ func (s *Service) checkPerfil(ctx context.Context, q queryer, familiaID int64, i
 		familiaID, in.PerfilID).Scan(&n)
 	if err == nil && n == 0 {
 		err = errInvalid
+	}
+	return err
+}
+
+// checkCap refuses an upcoming date when the family already holds
+// MaxOcasionesProximas upcoming occasions, not counting exceptID (the one being
+// edited). Past dates and undated amigos never count.
+func (s *Service) checkCap(ctx context.Context, q queryer, familiaID, exceptID int64, fecha string) error {
+	today := s.today().Format(dateFmt)
+	if fecha == "" || fecha < today {
+		return nil
+	}
+	var n int
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM ocasiones WHERE familia_id = ? AND fecha >= ? AND id != ?`,
+		familiaID, today, exceptID).Scan(&n)
+	if err == nil && n >= MaxOcasionesProximas {
+		err = errTooMany
 	}
 	return err
 }
@@ -353,6 +373,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 	if err == nil {
 		err = s.checkPerfil(ctx, tx, id, in)
 	}
+	if err == nil {
+		err = s.checkCap(ctx, tx, id, 0, in.Fecha)
+	}
 	if err != nil {
 		s.answer(w, "create occasion", err)
 		return
@@ -432,6 +455,9 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 	}
 	if err == nil {
 		err = s.checkPerfil(ctx, tx, id, in)
+	}
+	if err == nil {
+		err = s.checkCap(ctx, tx, id, oid, in.Fecha)
 	}
 	if err == nil && tipo == tipoCumple {
 		// A cumple shows only its perfil's wishes: those of anyone else would be stranded.
@@ -517,6 +543,8 @@ func (s *Service) answer(w http.ResponseWriter, what string, err error) {
 		writeError(w, http.StatusBadRequest, "invalid_occasion")
 	case errors.Is(err, errHasWishes):
 		writeError(w, http.StatusConflict, "has_wishes")
+	case errors.Is(err, errTooMany):
+		writeError(w, http.StatusConflict, "too_many_occasions")
 	default:
 		s.fail(w, what, err)
 	}

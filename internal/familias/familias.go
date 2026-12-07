@@ -41,6 +41,10 @@ const (
 	// EmailInvitesPerRecipientPerDay bounds the invitation emails any address
 	// may receive, whoever sends them.
 	EmailInvitesPerRecipientPerDay = 3
+	// MaxFamilias is how many families an account's own perfil may belong to.
+	MaxFamilias = 20
+	// MaxPerfilesGestionados is how many managed perfiles one account may have.
+	MaxPerfilesGestionados = 30
 )
 
 // Viewer is the signed-in account, as the composition root resolves it.
@@ -230,6 +234,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		if err != nil {
 			return err
 		}
+		if err := checkFamilyCap(r.Context(), tx, own, 0); err != nil {
+			return err
+		}
 		if err := tx.QueryRowContext(r.Context(), `INSERT INTO familias (nombre, created_at) VALUES (?, ?) RETURNING id`,
 			name, now.Unix()).Scan(&id); err != nil {
 			return err
@@ -239,7 +246,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return err
 	})
 	if err != nil {
-		s.fail(w, "create family", err)
+		s.answer(w, "create family", err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
@@ -543,6 +550,9 @@ func (s *Service) handleJoin(w http.ResponseWriter, r *http.Request, v Viewer) {
 		if err != nil {
 			return err
 		}
+		if err := checkFamilyCap(ctx, tx, own, in.FamiliaID); err != nil {
+			return err
+		}
 		if name, ok := cleanName(body.Nombre); ok {
 			if _, err := tx.ExecContext(ctx, `UPDATE perfiles SET nombre = ? WHERE id = ?`, name, own); err != nil {
 				return err
@@ -571,6 +581,10 @@ func (s *Service) lookupInvite(r *http.Request) (invite, error) {
 func (s *Service) answerInvite(w http.ResponseWriter, err error) {
 	if errors.Is(err, errNotFound) {
 		writeError(w, http.StatusNotFound, "invite_not_found")
+		return
+	}
+	if errors.Is(err, errTooManyFamilias) {
+		writeError(w, http.StatusConflict, "too_many_families")
 		return
 	}
 	s.fail(w, "invite", err)
@@ -697,7 +711,25 @@ func (s *Service) handleSetRole(w http.ResponseWriter, r *http.Request, v Viewer
 	writeJSON(w, http.StatusOK, map[string]string{"rol": in.Rol})
 }
 
-var errBadRole = errors.New("familias: unknown role")
+var (
+	errBadRole         = errors.New("familias: unknown role")
+	errTooManyFamilias = errors.New("familias: too many families")
+	errTooManyPerfiles = errors.New("familias: too many managed perfiles")
+)
+
+// checkFamilyCap refuses a perfil that is in MaxFamilias families already,
+// unless familiaID is one of them: rejoining is not a new membership.
+func checkFamilyCap(ctx context.Context, q querier, perfilID, familiaID int64) error {
+	var n, already int
+	if err := q.QueryRowContext(ctx, `SELECT count(*), coalesce(sum(familia_id = ?), 0) FROM miembros WHERE perfil_id = ?`,
+		familiaID, perfilID).Scan(&n, &already); err != nil {
+		return err
+	}
+	if n >= MaxFamilias && already == 0 {
+		return errTooManyFamilias
+	}
+	return nil
+}
 
 // handleAddPerfil adds a perfil the viewer manages to a family they are in.
 func (s *Service) handleAddPerfil(w http.ResponseWriter, r *http.Request, v Viewer) {
@@ -776,10 +808,20 @@ func (s *Service) handleCreatePerfil(w http.ResponseWriter, r *http.Request, v V
 		return
 	}
 	var id int64
-	if err := s.db.QueryRowContext(r.Context(),
-		`INSERT INTO perfiles (cuenta_id, nombre, propio, created_at) VALUES (?, ?, 0, ?) RETURNING id`,
-		v.CuentaID, name, s.cfg.Now().Unix()).Scan(&id); err != nil {
-		s.fail(w, "create perfil", err)
+	err := s.inTx(r.Context(), func(tx *sql.Tx) error {
+		var n int
+		if err := tx.QueryRowContext(r.Context(), `SELECT count(*) FROM perfiles WHERE cuenta_id = ? AND propio = 0`, v.CuentaID).Scan(&n); err != nil {
+			return err
+		}
+		if n >= MaxPerfilesGestionados {
+			return errTooManyPerfiles
+		}
+		return tx.QueryRowContext(r.Context(),
+			`INSERT INTO perfiles (cuenta_id, nombre, propio, created_at) VALUES (?, ?, 0, ?) RETURNING id`,
+			v.CuentaID, name, s.cfg.Now().Unix()).Scan(&id)
+	})
+	if err != nil {
+		s.answer(w, "create perfil", err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, perfil{ID: id, Nombre: name})
@@ -891,6 +933,10 @@ func (s *Service) answer(w http.ResponseWriter, what string, err error) {
 		writeError(w, http.StatusConflict, "last_admin")
 	case errors.Is(err, errManaged):
 		writeError(w, http.StatusBadRequest, "managed_perfil")
+	case errors.Is(err, errTooManyFamilias):
+		writeError(w, http.StatusConflict, "too_many_families")
+	case errors.Is(err, errTooManyPerfiles):
+		writeError(w, http.StatusConflict, "too_many_perfiles")
 	case errors.Is(err, errBadRole):
 		writeError(w, http.StatusBadRequest, "invalid_role")
 	case errors.Is(err, errBadProfile):
