@@ -286,7 +286,8 @@ export function startRoom(hooks: RoomHooks): void {
     card.note.hidden = card.note.textContent === '';
     const editable = !locked && voters.length > 0;
     card.add.hidden = !editable;
-    card.close.hidden = !(s.esAdmin && !locked);
+    // After the draw the admin can still close an open poll (votes and new options stay locked).
+    card.close.hidden = !(s.esAdmin && !v.cerrada);
   }
 
   // ---- the draw ----
