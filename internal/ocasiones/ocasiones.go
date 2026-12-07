@@ -101,10 +101,15 @@ var (
 	errHasWishes = errors.New("ocasiones: wishes of other perfiles")
 )
 
+// queryer is what a *db.DB and a *sql.Tx share, so the checks run on either.
+type queryer interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
 // role returns the viewer's role in the family, or errNotFound.
-func (s *Service) role(ctx context.Context, familiaID, cuentaID int64) (string, error) {
+func (s *Service) role(ctx context.Context, q queryer, familiaID, cuentaID int64) (string, error) {
 	var rol string
-	err := s.db.QueryRowContext(ctx,
+	err := q.QueryRowContext(ctx,
 		`SELECT m.rol FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
 		 WHERE m.familia_id = ? AND p.cuenta_id = ? AND p.propio = 1`, familiaID, cuentaID).Scan(&rol)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -113,8 +118,8 @@ func (s *Service) role(ctx context.Context, familiaID, cuentaID int64) (string, 
 	return rol, err
 }
 
-func (s *Service) adminRole(ctx context.Context, familiaID, cuentaID int64) error {
-	rol, err := s.role(ctx, familiaID, cuentaID)
+func (s *Service) adminRole(ctx context.Context, q queryer, familiaID, cuentaID int64) error {
+	rol, err := s.role(ctx, q, familiaID, cuentaID)
 	if err == nil && rol != "admin" {
 		err = errForbidden
 	}
@@ -182,12 +187,12 @@ func (in input) perfilArg() any {
 }
 
 // checkPerfil requires the perfil, when given, to be a member of the family.
-func (s *Service) checkPerfil(ctx context.Context, familiaID int64, in input) error {
+func (s *Service) checkPerfil(ctx context.Context, q queryer, familiaID int64, in input) error {
 	if in.PerfilID == 0 {
 		return nil
 	}
 	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM miembros WHERE familia_id = ? AND perfil_id = ?`,
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM miembros WHERE familia_id = ? AND perfil_id = ?`,
 		familiaID, in.PerfilID).Scan(&n)
 	if err == nil && n == 0 {
 		err = errInvalid
@@ -224,7 +229,7 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 		return
 	}
 	ctx := r.Context()
-	rol, err := s.role(ctx, id, v.CuentaID)
+	rol, err := s.role(ctx, s.db, id, v.CuentaID)
 	if err != nil {
 		s.answer(w, "membership", err)
 		return
@@ -277,7 +282,7 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	ctx := r.Context()
-	rol, err := s.role(ctx, id, v.CuentaID)
+	rol, err := s.role(ctx, s.db, id, v.CuentaID)
 	if err != nil {
 		s.answer(w, "membership", err)
 		return
@@ -330,7 +335,13 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	ctx := r.Context()
-	if err := s.adminRole(ctx, id, v.CuentaID); err != nil {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		s.fail(w, "create occasion", err)
+		return
+	}
+	defer tx.Rollback()
+	if err := s.adminRole(ctx, tx, id, v.CuentaID); err != nil {
 		s.answer(w, "create occasion", err)
 		return
 	}
@@ -340,13 +351,16 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 		tipo, err = in.tipo()
 	}
 	if err == nil {
-		err = s.checkPerfil(ctx, id, in)
+		err = s.checkPerfil(ctx, tx, id, in)
 	}
 	if err != nil {
 		s.answer(w, "create occasion", err)
 		return
 	}
-	oid, err := s.insert(ctx, id, name, tipo, in)
+	oid, err := s.insert(ctx, tx, id, name, tipo, in)
+	if err == nil {
+		err = tx.Commit()
+	}
 	if err != nil {
 		s.fail(w, "create occasion", err)
 		return
@@ -355,13 +369,8 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer)
 }
 
 // insert stores the occasion; an amigo also gets every family member as a
-// participant and the suggested budgets, in the same transaction.
-func (s *Service) insert(ctx context.Context, familiaID int64, name, tipo string, in input) (int64, error) {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback()
+// participant and the suggested budgets, in the caller's transaction.
+func (s *Service) insert(ctx context.Context, tx *sql.Tx, familiaID int64, name, tipo string, in input) (int64, error) {
 	now := s.cfg.Now().Unix()
 	var oid int64
 	if err := tx.QueryRowContext(ctx,
@@ -381,7 +390,7 @@ func (s *Service) insert(ctx context.Context, familiaID int64, name, tipo string
 			}
 		}
 	}
-	return oid, tx.Commit()
+	return oid, nil
 }
 
 func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer) {
@@ -398,12 +407,18 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	ctx := r.Context()
-	if err := s.adminRole(ctx, id, v.CuentaID); err != nil {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		s.fail(w, "update occasion", err)
+		return
+	}
+	defer tx.Rollback()
+	if err := s.adminRole(ctx, tx, id, v.CuentaID); err != nil {
 		s.answer(w, "update occasion", err)
 		return
 	}
 	var current string
-	if err := s.db.QueryRowContext(ctx, `SELECT tipo FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id).Scan(&current); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT tipo FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id).Scan(&current); err != nil {
 		s.answer(w, "update occasion", notFound(err))
 		return
 	}
@@ -416,12 +431,12 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 		err = errInvalid // an amigo has participants and polls: it cannot change kind
 	}
 	if err == nil {
-		err = s.checkPerfil(ctx, id, in)
+		err = s.checkPerfil(ctx, tx, id, in)
 	}
 	if err == nil && tipo == tipoCumple {
 		// A cumple shows only its perfil's wishes: those of anyone else would be stranded.
 		var others int
-		err = s.db.QueryRowContext(ctx, `SELECT count(*) FROM deseos WHERE ocasion_id = ? AND perfil_id != ?`, oid, in.PerfilID).Scan(&others)
+		err = tx.QueryRowContext(ctx, `SELECT count(*) FROM deseos WHERE ocasion_id = ? AND perfil_id != ?`, oid, in.PerfilID).Scan(&others)
 		if err == nil && others > 0 {
 			err = errHasWishes
 		}
@@ -430,9 +445,13 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 		s.answer(w, "update occasion", err)
 		return
 	}
-	if _, err := s.db.ExecContext(ctx,
+	if _, err := tx.ExecContext(ctx,
 		`UPDATE ocasiones SET nombre = ?, fecha = ?, perfil_id = ?, tipo = ? WHERE id = ? AND familia_id = ?`,
 		name, in.Fecha, in.perfilArg(), tipo, oid, id); err != nil {
+		s.fail(w, "update occasion", err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
 		s.fail(w, "update occasion", err)
 		return
 	}
@@ -449,11 +468,20 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	ctx := r.Context()
-	if err := s.adminRole(ctx, id, v.CuentaID); err != nil {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		s.fail(w, "delete occasion", err)
+		return
+	}
+	defer tx.Rollback()
+	if err := s.adminRole(ctx, tx, id, v.CuentaID); err != nil {
 		s.answer(w, "delete occasion", err)
 		return
 	}
-	res, err := s.db.ExecContext(ctx, `DELETE FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id)
+	res, err := tx.ExecContext(ctx, `DELETE FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id)
+	if err == nil {
+		err = tx.Commit()
+	}
 	if err != nil {
 		s.fail(w, "delete occasion", err)
 		return
