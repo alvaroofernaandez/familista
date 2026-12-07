@@ -450,3 +450,19 @@ func TestComingSoonRejectsWrites(t *testing.T) {
 		t.Errorf("POST /api/auth/email = %d, want 404 or 405", rec.Code)
 	}
 }
+
+func TestRevalidatedNotFoundPageIsNotAnEmpty404(t *testing.T) {
+	h := app.NewHandler(site(), okPing, nil)
+	res, _ := get(t, h, "/nope")
+	tag := res.Header.Get("ETag")
+	if tag == "" {
+		t.Fatal("the 404 page has no ETag")
+	}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/nope", nil)
+	req.Header.Set("If-None-Match", tag)
+	h.ServeHTTP(rec, req)
+	if rec.Code == http.StatusNotFound && rec.Body.Len() == 0 {
+		t.Errorf("revalidating the 404 page answered an empty 404")
+	}
+}

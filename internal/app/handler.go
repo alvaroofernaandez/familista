@@ -256,7 +256,8 @@ func serveFile(w http.ResponseWriter, r *http.Request, site *staticSite, name st
 	return true
 }
 
-// statusOverride rewrites the 200 that ServeContent emits (used for 404.html).
+// statusOverride rewrites only the 200 that ServeContent emits (used for 404.html);
+// a 304, 206 or 416 passes through.
 type statusOverride struct {
 	http.ResponseWriter
 	status int
@@ -264,7 +265,12 @@ type statusOverride struct {
 
 func (s *statusOverride) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
-func (s *statusOverride) WriteHeader(int) { s.ResponseWriter.WriteHeader(s.status) }
+func (s *statusOverride) WriteHeader(code int) {
+	if code == http.StatusOK {
+		code = s.status
+	}
+	s.ResponseWriter.WriteHeader(code)
+}
 
 // cacheSafe keeps a revision usable inside a JavaScript string and a cache name.
 func cacheSafe(rev string) string {
