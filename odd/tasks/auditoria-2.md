@@ -41,7 +41,7 @@ asked to fix them too (2026-12-07).
 
 ## Former skips — branch main
 
-- [x] E1 `Validate` refuses a `METRICS_TOKEN` under 32 characters whenever `ADMIN_ADDR` is set; docs say how to generate one (`.env.example` still pending: the agent may not read it) (`app/config.go`, `docs/admin-api.md`). The live secret must be checked before the next deploy.
+- [x] E1 `Validate` refuses a `METRICS_TOKEN` under 32 characters whenever `ADMIN_ADDR` is set; docs and `.env.example` say how to generate one (`app/config.go`, `docs/admin-api.md`). The live secret must be checked before the next deploy.
 - [x] E2 Sign-in emails: the per-address cap counts per (address, client /64 or IP) at 5 an hour, plus 20 an hour per address overall, so one attacker cannot lock a person out with 5 requests (`cuentas/cuentas.go`).
 - [x] E3 Occasions create, update and delete check the admin role, the perfil and the stranded wishes inside the write transaction (`ocasiones/ocasiones.go`).
 - [x] E4 Caps answer 409: 20 families per account on create and invite join (`too_many_families`), 30 managed perfiles per account (`too_many_perfiles`), 100 upcoming occasions per family on create and on an update that makes one upcoming (`too_many_occasions`); web messages for the three codes (`familias`, `ocasiones`, `web/src/scripts/familias.ts`).
