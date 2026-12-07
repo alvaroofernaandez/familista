@@ -2,6 +2,7 @@ package amigo
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"strconv"
 	"time"
@@ -53,27 +54,6 @@ func (s *Service) participant(ctx context.Context, oid, cuenta, perfil int64) (b
 	return n > 0, err
 }
 
-// open answers 409 and returns false when the occasion is drawn or the poll closed.
-func (s *Service) open(w http.ResponseWriter, r *http.Request, oid int64, tipo string) bool {
-	if !s.editable(w, r, oid) {
-		return false
-	}
-	return s.pollOpen(w, r, oid, tipo)
-}
-
-// pollOpen answers 409 and returns false when the poll is closed.
-func (s *Service) pollOpen(w http.ResponseWriter, r *http.Request, oid int64, tipo string) bool {
-	var n int
-	if err := s.db.QueryRowContext(r.Context(), `SELECT count(*) FROM amigo_cierres WHERE ocasion_id = ? AND tipo = ?`, oid, tipo).Scan(&n); err != nil {
-		s.fail(w, "poll state", err)
-		return false
-	}
-	if n > 0 {
-		writeError(w, http.StatusConflict, "closed")
-	}
-	return n == 0
-}
-
 type opcionBody struct {
 	Tipo  string `json:"tipo"`
 	Valor string `json:"valor"`
@@ -101,14 +81,15 @@ func (s *Service) handleAddOption(w http.ResponseWriter, r *http.Request, a room
 		writeError(w, http.StatusBadRequest, "invalid_valor")
 		return
 	}
-	if !s.open(w, r, a.oid, in.Tipo) {
-		return
-	}
 	var id int64
-	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO amigo_opciones (ocasion_id, tipo, valor, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
-		a.oid, in.Tipo, valor, s.cfg.Now().Unix()).Scan(&id)
+	code, err := s.guarded(ctx, a.oid, in.Tipo, true, func(tx *sql.Tx) error {
+		return tx.QueryRowContext(ctx,
+			`INSERT INTO amigo_opciones (ocasion_id, tipo, valor, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`,
+			a.oid, in.Tipo, valor, s.cfg.Now().Unix()).Scan(&id)
+	})
 	switch {
+	case code != "":
+		writeError(w, http.StatusConflict, code)
 	case isNoRows(err):
 		writeError(w, http.StatusConflict, "duplicate")
 	case err != nil:
@@ -151,14 +132,19 @@ func (s *Service) handleVote(w http.ResponseWriter, r *http.Request, a roomAcces
 		writeError(w, http.StatusNotFound, "not_found")
 		return
 	}
-	if !s.open(w, r, a.oid, in.Tipo) {
+	code, err := s.guarded(ctx, a.oid, in.Tipo, true, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO amigo_votos (ocasion_id, tipo, perfil_id, opcion_id) VALUES (?, ?, ?, ?)
+			 ON CONFLICT (ocasion_id, tipo, perfil_id) DO UPDATE SET opcion_id = excluded.opcion_id`,
+			a.oid, in.Tipo, in.PerfilID, in.OpcionID)
+		return err
+	})
+	if err != nil {
+		s.fail(w, "vote", err)
 		return
 	}
-	if _, err := s.db.ExecContext(ctx,
-		`INSERT INTO amigo_votos (ocasion_id, tipo, perfil_id, opcion_id) VALUES (?, ?, ?, ?)
-		 ON CONFLICT (ocasion_id, tipo, perfil_id) DO UPDATE SET opcion_id = excluded.opcion_id`,
-		a.oid, in.Tipo, in.PerfilID, in.OpcionID); err != nil {
-		s.fail(w, "vote", err)
+	if code != "" {
+		writeError(w, http.StatusConflict, code)
 		return
 	}
 	s.notify(a.oid, "votos")
@@ -178,9 +164,6 @@ func (s *Service) handleClose(w http.ResponseWriter, r *http.Request, a roomAcce
 		writeError(w, http.StatusBadRequest, "invalid_tipo")
 		return
 	}
-	if !s.pollOpen(w, r, a.oid, in.Tipo) { // closing stays allowed after the draw
-		return
-	}
 	ctx := r.Context()
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -188,6 +171,15 @@ func (s *Service) handleClose(w http.ResponseWriter, r *http.Request, a roomAcce
 		return
 	}
 	defer tx.Rollback()
+	// Closing stays allowed after the draw, so the date can still be settled.
+	if code, err := refusal(ctx, tx, a.oid, in.Tipo, false); err != nil || code != "" {
+		if err != nil {
+			s.fail(w, "close poll", err)
+		} else {
+			writeError(w, http.StatusConflict, code)
+		}
+		return
+	}
 	// Most votes; a tie goes to the lower amount or the earlier day.
 	var win int64
 	var valor string
