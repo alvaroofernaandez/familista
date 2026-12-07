@@ -164,7 +164,10 @@ export function startRoom(hooks: RoomHooks): void {
         error.hidden = false;
         return input.focus();
       }
-      if (await propose(p.tipo, valor)) input.value = '';
+      const done = busy(submit, 'Proponiendo…');
+      const ok = await propose(p.tipo, valor);
+      done();
+      if (ok) input.value = '';
     });
     row.append(input, submit);
     form.append(label, row, error);

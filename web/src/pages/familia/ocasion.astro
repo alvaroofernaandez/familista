@@ -108,8 +108,14 @@ import Loading from '../../components/Loading.astro';
     $('#cartas').hidden = true;
     $('#room').hidden = false;
     document.querySelector('#kind use')!.setAttribute('href', '/icons/sprite.svg#i-sorpresa');
-    const { startRoom } = await import('../../scripts/amigo');
-    const { playReveal } = await import('../../scripts/reveal');
+    let startRoom: typeof import('../../scripts/amigo').startRoom;
+    let playReveal: typeof import('../../scripts/reveal').playReveal;
+    try {
+      ({ startRoom } = await import('../../scripts/amigo'));
+      ({ playReveal } = await import('../../scripts/reveal'));
+    } catch {
+      return showAlert($('#error'), 'No se ha podido abrir la sala. Revisa tu conexión.', () => startAmigo(o));
+    }
     startRoom({
       ocasion,
       onDraw: (st) => playReveal(st, st.resultados),
