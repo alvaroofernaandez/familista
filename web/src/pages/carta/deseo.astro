@@ -158,9 +158,9 @@ import Loading from '../../components/Loading.astro';
     submit.disabled = true;
     submit.setAttribute('aria-busy', 'true');
     const r = deseoId ? await api('PATCH', `/api/deseos/${deseoId}`, body) : await api('POST', `/api/ocasiones/${ocasionId}/perfiles/${perfil}/deseos`, body);
-    submit.disabled = false;
-    submit.removeAttribute('aria-busy');
     if (!r.ok) {
+      submit.disabled = false;
+      submit.removeAttribute('aria-busy');
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return location.replace(back);
       return showAlert(alert, message(r.code));
