@@ -12,9 +12,9 @@ Goal: fix the five small findings before v1.0.0. The prod `METRICS_TOKEN` check 
 
 ## Tasks
 
-- [ ] Q1 `/entrar`: the Turnstile widget no longer pushes the buttons down when it loads (reserve its height before it renders) (`web/src/pages/entrar/index.astro`).
-- [ ] Q2 Add/edit wish: the link preview slot is shown as soon as the link field has text, so the card filling in later does not move the fields below (`web/src/pages/carta/deseo.astro`).
-- [ ] Q3 Invite page: "unirse a la familia Familia QA" says "unirse a la familia QA", with the same rule as `unirse.astro:79`, shared rather than copied (`familia/invitar.astro`, `unirse.astro`).
-- [ ] Q4 Occasion page: your own carta is listed first, then the ones you manage, for every member, not only the creator (`familia/ocasion.astro` or the API order behind it).
-- [ ] Q5 Amigo polls after the draw: no "Abierta" badge and no "Cerrar votación" when the votes can no longer change, or the server and UI otherwise agree (`web/src/scripts/amigo.ts`, server side if needed).
-- [ ] Q6 Verify: `go vet ./...`, `go test -race ./...`, `make test`, `make build`.
+- [x] Q1 `/entrar`: the Turnstile widget no longer pushes the buttons down when it loads (reserve its height before it renders) (`web/src/pages/entrar/index.astro`).
+- [x] Q2 Add/edit wish: the link preview slot is shown as soon as the link field has text, so the card filling in later does not move the fields below (`web/src/pages/carta/deseo.astro`).
+- [x] Q3 Invite page: "unirse a la familia Familia QA" says "unirse a la familia QA", with the same rule as `unirse.astro:79`, shared rather than copied (`familia/invitar.astro`, `unirse.astro`).
+- [x] Q4 Occasion page: your own carta is listed first, then the ones you manage, for every member, not only the creator (`familia/ocasion.astro` or the API order behind it).
+- [x] Q5 Amigo polls after the draw: no "Abierta" badge and no "Cerrar votación" when the votes can no longer change, or the server and UI otherwise agree (`web/src/scripts/amigo.ts`, server side if needed).
+- [x] Q6 Verify: `go vet ./...`, `go test -race ./...`, `make test`, `make build`.
