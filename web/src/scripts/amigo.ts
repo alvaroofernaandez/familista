@@ -7,7 +7,7 @@ import { pickBirthday } from './birthday';
 import { avatar, badge, confirmAction, el, icon, longDate, message } from './familias';
 import { showToast } from './toast';
 import { PRUEBA_LABEL } from '../lib/pruebas';
-import { canDraw, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
+import { canClose, canDraw, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
 
 export type Persona = { perfilId: number; nombre: string; foto: string; prueba?: boolean };
 export type Resultado = { perfilId: number; nombre: string; para: Persona };
@@ -281,12 +281,13 @@ export function startRoom(hooks: RoomHooks): void {
         return li;
       }),
     );
-    card.note.textContent = pollNote(v.cerrada, s.sorteado, s.esAdmin, voters.length > 0);
+    card.options.hidden = v.opciones.length === 0;
+    card.note.textContent = pollNote(v, s.sorteado, s.esAdmin, voters.length > 0);
     card.note.hidden = card.note.textContent === '';
     const editable = !locked && voters.length > 0;
     card.add.hidden = !editable;
     // After the draw the admin can still close an open poll (votes and new options stay locked).
-    card.close.hidden = !(s.esAdmin && !v.cerrada);
+    card.close.hidden = !canClose(v, s.esAdmin);
   }
 
   // ---- the draw ----

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canDraw, daysUntil, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, whenText, type Votacion } from '../src/lib/amigo.ts';
+import { canClose, canDraw, daysUntil, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, whenText, type Votacion } from '../src/lib/amigo.ts';
 
 const poll = (votos: number[], over: Partial<Votacion> = {}): Votacion => ({
   opciones: votos.map((n, i) => ({ id: i + 1, valor: String((i + 1) * 10), votos: n })),
@@ -93,15 +93,29 @@ test('pollBadge never says "Abierta" once the draw froze the votes', () => {
 });
 
 test('pollNote explains a frozen poll and what is left to do', () => {
-  assert.equal(pollNote(false, false, true, true), '');
-  assert.equal(pollNote(false, false, false, false), 'Solo quienes participan en el sorteo pueden votar.');
+  assert.equal(pollNote(poll([1]), false, true, true), '');
+  assert.equal(pollNote(poll([1]), false, false, false), 'Solo quienes participan en el sorteo pueden votar.');
   assert.equal(
-    pollNote(false, true, true, true),
+    pollNote(poll([1]), true, true, true),
     'El sorteo ya está hecho: los votos quedan como están. Cierra la votación para decidirla.',
   );
   assert.equal(
-    pollNote(false, true, false, true),
+    pollNote(poll([1]), true, false, true),
     'El sorteo ya está hecho: los votos quedan como están. La votación la cierra quien administra la familia.',
   );
-  assert.equal(pollNote(true, true, true, true), 'El sorteo ya está hecho: las votaciones quedan como están.');
+  assert.equal(pollNote(poll([1], { cerrada: true, ganadora: 1 }), true, true, true), 'El sorteo ya está hecho: las votaciones quedan como están.');
+});
+
+test('pollNote never asks to close a frozen poll nobody voted in', () => {
+  const nobody = 'El sorteo ya está hecho y nadie votó: esta votación se queda sin decidir.';
+  assert.equal(pollNote(poll([]), true, true, true), nobody);
+  assert.equal(pollNote(poll([0, 0]), true, false, true), nobody);
+});
+
+test('canClose follows the server: an admin closes an open poll only once someone voted', () => {
+  assert.equal(canClose(poll([0, 1]), true), true);
+  assert.equal(canClose(poll([]), true), false);
+  assert.equal(canClose(poll([0, 0]), true), false);
+  assert.equal(canClose(poll([2]), false), false);
+  assert.equal(canClose(poll([2], { cerrada: true, ganadora: 1 }), true), false);
 });

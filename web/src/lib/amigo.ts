@@ -91,10 +91,18 @@ export function pollBadge(cerrada: boolean, sorteado: boolean): string {
   return sorteado ? 'Votos fijados' : 'Abierta';
 }
 
+const hasVotes = (v: Votacion) => v.opciones.some((o) => o.votos > 0);
+
+/** The server refuses to close a poll nobody voted in (409 no_votes). */
+export function canClose(v: Votacion, esAdmin: boolean): boolean {
+  return esAdmin && !v.cerrada && hasVotes(v);
+}
+
 /** The note under a poll; empty when there is nothing to say. */
-export function pollNote(cerrada: boolean, sorteado: boolean, esAdmin: boolean, puedeVotar: boolean): string {
+export function pollNote(v: Votacion, sorteado: boolean, esAdmin: boolean, puedeVotar: boolean): string {
   if (!sorteado) return puedeVotar ? '' : 'Solo quienes participan en el sorteo pueden votar.';
-  if (cerrada) return 'El sorteo ya está hecho: las votaciones quedan como están.';
+  if (v.cerrada) return 'El sorteo ya está hecho: las votaciones quedan como están.';
+  if (!hasVotes(v)) return 'El sorteo ya está hecho y nadie votó: esta votación se queda sin decidir.';
   const base = 'El sorteo ya está hecho: los votos quedan como están.';
   return esAdmin ? `${base} Cierra la votación para decidirla.` : `${base} La votación la cierra quien administra la familia.`;
 }
