@@ -8,6 +8,7 @@
 //    from /api after load), the offline page and the CSS, fonts, scripts, icons and sprite they use.
 //  - Navigations: network first; a good answer refreshes the cache, a failure or an answer that takes
 //    over 3.5 s falls back to the cached page (the network answer still refreshes the cache) (the query string is ignored: /carta?perfil=3 is the same static page) and then to /sin-conexion.
+//  - A 5xx navigation answer counts as a failure (fallback to the cached page) and is never cached.
 //  - Static assets (css, js, fonts, images, icons): stale-while-revalidate.
 // The server replaces __REVISION__ with the build revision when it serves this file, so every deploy installs a new worker and drops the old caches on activate.
 const VERSION = '__REVISION__';
