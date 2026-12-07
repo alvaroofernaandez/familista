@@ -41,6 +41,15 @@ function assetsOf(html) {
   return [...found];
 }
 
+// Local chunks a script imports (from"./x.js", import"./x.js", import("./x.js")), as absolute paths.
+function importsOf(js, from) {
+  const found = new Set();
+  for (const m of js.matchAll(/(?:from\s*|import\s*\(?\s*)["'`](\.\.?\/[^"'`?#]+\.js)["'`]/g)) {
+    found.add(new URL(m[1], new URL(from, self.location.origin)).pathname);
+  }
+  return [...found];
+}
+
 async function precache() {
   const cache = await caches.open(CACHE);
   const assets = new Set(CORE);
@@ -54,13 +63,20 @@ async function precache() {
       } catch (_) {}
     }),
   );
-  await Promise.all(
-    [...assets].map((a) =>
-      fetch(a, { cache: 'reload' })
-        .then((res) => put(cache, a, res))
-        .catch(() => {}),
-    ),
-  );
+  const seen = new Set();
+  // Fetch and cache an asset; for a script also follow the chunks it imports (relative static and dynamic imports).
+  const fetchAsset = async (a) => {
+    if (seen.has(a)) return;
+    seen.add(a);
+    try {
+      const res = await fetch(a, { cache: 'reload' });
+      await put(cache, a, res);
+      if (res.ok && /^\/_astro\/[^?#]+\.js$/.test(a)) {
+        await Promise.all(importsOf(await res.clone().text(), a).map(fetchAsset));
+      }
+    } catch (_) {}
+  };
+  await Promise.all([...assets].map(fetchAsset));
 }
 
 self.addEventListener('install', (event) => {
@@ -81,6 +97,7 @@ const NAV_TIMEOUT_MS = 3500;
 async function navigate(event, request, url) {
   const cache = await caches.open(CACHE);
   const network = fetch(request).then(async (res) => {
+    if (res.status >= 500) throw new Error('server error');
     if (res.ok && !res.redirected) await put(cache, pageKey(url), res);
     return res;
   });
