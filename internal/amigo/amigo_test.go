@@ -608,3 +608,32 @@ func TestStateFlagsTestMembersAndTheyTakePartInTheDraw(t *testing.T) {
 		t.Errorf("para = %v, want prueba true", para)
 	}
 }
+
+func TestRedrawDropsParticipantsWhoLeftTheFamily(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai, dan := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai"), e.person(t, "Dan")
+	fam := e.family(t, ana, ben, cai, dan)
+	oid := e.amigo(t, fam)
+	if r := e.do(t, ana.cuenta, "POST", p(oid, "/sorteo"), map[string]any{}); r.status != 200 {
+		t.Fatal(r.raw)
+	}
+	e.exec(t, `DELETE FROM miembros WHERE familia_id = ? AND perfil_id = ?`, fam, dan.perfil)
+	if r := e.do(t, ana.cuenta, "POST", p(oid, "/sorteo"), map[string]any{"rehacer": true}); r.status != 200 {
+		t.Fatalf("redraw = %d %s", r.status, r.raw)
+	}
+	for _, q := range []string{
+		`SELECT count(*) FROM amigo_parejas WHERE ocasion_id = ? AND ? IN (da_perfil_id, recibe_perfil_id)`,
+		`SELECT count(*) FROM amigo_participantes WHERE ocasion_id = ? AND perfil_id = ?`,
+	} {
+		var n int
+		e.db.QueryRow(q, oid, dan.perfil).Scan(&n)
+		if n != 0 {
+			t.Errorf("%s: %d rows for the perfil that left", q, n)
+		}
+	}
+	var pairs int
+	e.db.QueryRow(`SELECT count(*) FROM amigo_parejas WHERE ocasion_id = ?`, oid).Scan(&pairs)
+	if pairs != 3 {
+		t.Errorf("pairs = %d, want 3", pairs)
+	}
+}

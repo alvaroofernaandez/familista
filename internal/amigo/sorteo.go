@@ -72,6 +72,12 @@ func (s *Service) draw(ctx context.Context, oid int64, redo bool, at int64) (str
 			return "", err
 		}
 	}
+	// A perfil that left the family keeps its participation in a drawn occasion; a redo must not pair it.
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM amigo_participantes WHERE ocasion_id = ? AND perfil_id NOT IN
+		 (SELECT m.perfil_id FROM miembros m JOIN ocasiones o ON o.familia_id = m.familia_id WHERE o.id = ?)`, oid, oid); err != nil {
+		return "", err
+	}
 	rows, err := tx.QueryContext(ctx, `SELECT perfil_id FROM amigo_participantes WHERE ocasion_id = ? ORDER BY perfil_id`, oid)
 	if err != nil {
 		return "", err
