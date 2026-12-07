@@ -291,7 +291,8 @@ type cartaView struct {
 }
 
 // handleDetail returns an occasion with the cartas the viewer can open: every
-// member's for a group occasion, only the honoree's for a birthday.
+// member's for a group occasion, only the honoree's for a birthday. The viewer's
+// own carta comes first, then the perfiles they manage, then the rest by join order.
 func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer) {
 	id, ok := pathID(w, r, "id")
 	if !ok {
@@ -322,8 +323,9 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 		   coalesce((SELECT '/api/fotos/' || f.id || '?v=' || substr(f.sha256, 1, 16) FROM fotos f WHERE f.id = p.foto_id), ''), p.color,
 		   (SELECT count(*) FROM deseos d WHERE d.ocasion_id = ? AND d.perfil_id = p.id), p.cuenta_id = ?
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
-		 WHERE m.familia_id = ? AND ? <> 'amigo' AND (? = 0 OR p.id = ?) ORDER BY m.joined_at, p.id`,
-		o.ID, v.CuentaID, id, o.Tipo, o.PerfilID, o.PerfilID)
+		 WHERE m.familia_id = ? AND ? <> 'amigo' AND (? = 0 OR p.id = ?)
+		 ORDER BY (p.cuenta_id = ? AND p.propio = 1) DESC, (p.cuenta_id = ?) DESC, m.joined_at, p.id`,
+		o.ID, v.CuentaID, id, o.Tipo, o.PerfilID, o.PerfilID, v.CuentaID, v.CuentaID)
 	if err != nil {
 		s.fail(w, "list cartas", err)
 		return

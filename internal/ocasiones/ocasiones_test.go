@@ -608,6 +608,25 @@ func cartaOfPerfil(r resp, perfil int64) map[string]any {
 	return nil
 }
 
+func TestDetailListsTheViewersOwnCartaFirstThenTheOnesTheyManage(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cleo := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cleo")
+	fam := e.family(t, ana, ben, cleo)
+	peque := e.exec(t, `INSERT INTO perfiles (cuenta_id, nombre, propio, created_at) VALUES (?, 'Peque', 0, 0)`, ben.cuenta)
+	e.exec(t, `INSERT INTO miembros (familia_id, perfil_id, joined_at) VALUES (?, ?, 0)`, fam, peque)
+	navidad := e.occasion(t, fam, "Navidad 2026", "2026-12-25", false, 0)
+
+	r := e.do(t, ben.cuenta, "GET", path(fam, "/", strconv.FormatInt(navidad, 10)), nil)
+	var got []int64
+	for _, c := range r.list("cartas") {
+		got = append(got, int64(c["perfilId"].(float64)))
+	}
+	want := []int64{ben.perfil, peque, ana.perfil, cleo.perfil}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("carta order = %v, want own, managed, rest = %v", got, want)
+	}
+}
+
 func TestDetailOfAGroupOccasionListsEveryMembersCartaWithWishCounts(t *testing.T) {
 	e := newEnv(t)
 	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
