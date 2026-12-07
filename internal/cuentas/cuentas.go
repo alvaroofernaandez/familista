@@ -148,7 +148,7 @@ func (s *Service) handleEmail(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "turnstile_failed")
 		return
 	}
-	if !s.limit(w, s.perIP, clientIP(r), now) || !s.limit(w, s.perEmail, addr, now) {
+	if !s.limit(w, s.perIP, rateKey(clientIP(r)), now) || !s.limit(w, s.perEmail, addr, now) {
 		return
 	}
 
@@ -178,7 +178,7 @@ func (s *Service) handleEmail(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) handleLink(w http.ResponseWriter, r *http.Request) {
 	var in struct{ Token string }
-	if !readJSON(w, r, &in) || !s.limit(w, s.verifyPerIP, clientIP(r), s.now()) {
+	if !readJSON(w, r, &in) || !s.limit(w, s.verifyPerIP, rateKey(clientIP(r)), s.now()) {
 		return
 	}
 	addr, err := s.store.consumeLink(r.Context(), hash(in.Token), s.now())
@@ -195,7 +195,7 @@ func (s *Service) handleLink(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) handleCode(w http.ResponseWriter, r *http.Request) {
 	var in struct{ Email, Code string }
-	if !readJSON(w, r, &in) || !s.limit(w, s.verifyPerIP, clientIP(r), s.now()) {
+	if !readJSON(w, r, &in) || !s.limit(w, s.verifyPerIP, rateKey(clientIP(r)), s.now()) {
 		return
 	}
 	addr, ok := normaliseEmail(in.Email)

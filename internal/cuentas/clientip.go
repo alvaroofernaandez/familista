@@ -68,3 +68,19 @@ func clientIP(r *http.Request) string {
 	}
 	return peer.String()
 }
+
+// rateKey is the key per-IP rate limits use: an IPv6 client is keyed on its /64,
+// since one subscriber holds the whole prefix and could rotate through it. The
+// Turnstile remoteip keeps the full address from clientIP.
+func rateKey(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	a = a.Unmap()
+	if a.Is4() {
+		return a.String()
+	}
+	p, _ := a.Prefix(64)
+	return p.String()
+}

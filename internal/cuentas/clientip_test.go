@@ -36,3 +36,31 @@ func TestClientIP(t *testing.T) {
 		})
 	}
 }
+
+func TestRateKeySharesABucketPerIPv6Slash64(t *testing.T) {
+	for _, c := range []struct{ a, b string }{
+		{"2001:db8:1:2::1", "2001:db8:1:2:ffff:ffff:ffff:ffff"},
+		{"198.51.100.1", "198.51.100.1"},
+	} {
+		if rateKey(c.a) != rateKey(c.b) {
+			t.Errorf("rateKey(%s) = %q, rateKey(%s) = %q, want the same", c.a, rateKey(c.a), c.b, rateKey(c.b))
+		}
+	}
+	for _, c := range []struct{ a, b string }{
+		{"2001:db8:1:2::1", "2001:db8:1:3::1"},
+		{"198.51.100.1", "198.51.100.2"},
+	} {
+		if rateKey(c.a) == rateKey(c.b) {
+			t.Errorf("rateKey(%s) and rateKey(%s) share %q", c.a, c.b, rateKey(c.a))
+		}
+	}
+	if got := rateKey("198.51.100.1"); got != "198.51.100.1" {
+		t.Errorf("an IPv4 key changed: %q", got)
+	}
+	if got := rateKey("::ffff:198.51.100.1"); got != "198.51.100.1" {
+		t.Errorf("an IPv4-mapped key = %q, want the IPv4 address", got)
+	}
+	if got := rateKey("nope"); got != "nope" {
+		t.Errorf("an unparsable key changed: %q", got)
+	}
+}

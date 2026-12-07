@@ -47,7 +47,7 @@ func pick(from []string) string {
 // handlePruebaCuenta signs in as a fresh test cuenta: no email, Google or Turnstile.
 func (s *Service) handlePruebaCuenta(w http.ResponseWriter, r *http.Request) {
 	now := s.now()
-	if !s.limit(w, s.perIP, clientIP(r), now) {
+	if !s.limit(w, s.perIP, rateKey(clientIP(r)), now) {
 		return
 	}
 	tx, err := s.store.db.BeginTx(r.Context(), nil)
