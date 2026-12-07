@@ -57,6 +57,9 @@ func (s *Service) handleLive(w http.ResponseWriter, r *http.Request, a roomAcces
 				return
 			}
 		case <-beat.C:
+			if _, err := s.access(r.Context(), a.oid, a.cuenta); err != nil {
+				return // no longer a member (or the check failed): the client reconnects and is refused
+			}
 			if _, err := fmt.Fprint(w, ": ping\n\n"); err != nil {
 				return
 			}

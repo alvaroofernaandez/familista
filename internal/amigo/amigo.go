@@ -112,13 +112,7 @@ func (s *Service) room(adminOnly bool, h roomHandler) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		a := roomAccess{oid: oid, cuenta: v.CuentaID}
-		err := s.db.QueryRowContext(r.Context(),
-			`SELECT o.familia_id, o.nombre, o.fecha, coalesce(max(m.rol = 'admin'), 0)
-			 FROM ocasiones o
-			 JOIN miembros m ON m.familia_id = o.familia_id
-			 JOIN perfiles p ON p.id = m.perfil_id AND p.cuenta_id = ?
-			 WHERE o.id = ? AND o.tipo = 'amigo' GROUP BY o.id`, v.CuentaID, oid).Scan(&a.familia, &a.nombre, &a.fecha, &a.admin)
+		a, err := s.access(r.Context(), oid, v.CuentaID)
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
 			writeError(w, http.StatusNotFound, "not_found")
@@ -130,6 +124,19 @@ func (s *Service) room(adminOnly bool, h roomHandler) http.HandlerFunc {
 			h(w, r, a)
 		}
 	}
+}
+
+// access reads the occasion and the account's standing in its family; it
+// returns sql.ErrNoRows when it is not an amigo occasion or the account is no member.
+func (s *Service) access(ctx context.Context, oid, cuenta int64) (roomAccess, error) {
+	a := roomAccess{oid: oid, cuenta: cuenta}
+	err := s.db.QueryRowContext(ctx,
+		`SELECT o.familia_id, o.nombre, o.fecha, coalesce(max(m.rol = 'admin'), 0)
+		 FROM ocasiones o
+		 JOIN miembros m ON m.familia_id = o.familia_id
+		 JOIN perfiles p ON p.id = m.perfil_id AND p.cuenta_id = ?
+		 WHERE o.id = ? AND o.tipo = 'amigo' GROUP BY o.id`, cuenta, oid).Scan(&a.familia, &a.nombre, &a.fecha, &a.admin)
+	return a, err
 }
 
 func (s *Service) fail(w http.ResponseWriter, what string, err error) {

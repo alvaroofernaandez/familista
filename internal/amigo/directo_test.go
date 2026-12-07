@@ -257,3 +257,34 @@ func TestStreamsPerAccountAreCapped(t *testing.T) {
 		<-time.After(20 * time.Millisecond)
 	}
 }
+
+func TestStreamEndsOnAHeartbeatOnceTheAccountLeftTheFamily(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+	oid := e.amigo(t, fam)
+	e.svc = amigo.New(e.db, func(_ http.ResponseWriter, r *http.Request) (amigo.Viewer, bool) {
+		id, err := strconv.ParseInt(r.Header.Get(testCuenta), 10, 64)
+		return amigo.Viewer{CuentaID: id}, err == nil
+	}, amigo.Config{Heartbeat: 40 * time.Millisecond})
+	mux := http.NewServeMux()
+	e.svc.Routes(mux)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	s := e.connect(t, srv, ben.cuenta, oid)
+	for !strings.HasPrefix(s.line(t), ": ping") {
+	}
+	e.exec(t, `DELETE FROM miembros WHERE familia_id = ? AND perfil_id = ?`, fam, ben.perfil)
+	deadline := time.After(3 * time.Second)
+	for {
+		select {
+		case _, ok := <-s.lines:
+			if !ok {
+				return
+			}
+		case <-deadline:
+			t.Fatal("the stream of an account that left is still open")
+		}
+	}
+}
