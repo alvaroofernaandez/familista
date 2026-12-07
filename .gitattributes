@@ -1,0 +1,5 @@
+# Generated brand pages (manual, components, specimens, email previews):
+# keep them out of GitHub's language bar and collapse their diffs.
+brand/**/*.html linguist-generated
+# Hand-written source of the components page: design docs, not app code.
+brand/components/index.src.html -linguist-generated linguist-documentation
