@@ -2,17 +2,18 @@
   "title": "Auditoría 2",
   "lang": "es",
   "slides": [
-    {"layout": "cover", "eyebrow": "plan · auditoría 2", "title": "Veintitrés bugs menos, ninguno grave", "lede": "Tres revisiones del código encontraron fallos pequeños y medianos. Los arreglamos todos con su prueba, sin tocar lo que ya funciona.", "note": "Ninguna revisión encontró fugas de datos entre familias ni de quién reservó qué."},
+    {"layout": "cover", "eyebrow": "plan · auditoría 2", "title": "Veintiocho bugs menos, ninguno grave", "lede": "Tres revisiones del código encontraron fallos pequeños y medianos. Los arreglamos todos con su prueba, sin tocar lo que ya funciona.", "note": "Ninguna revisión encontró fugas de datos entre familias ni de quién reservó qué."},
     {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Un bug es una diferencia entre lo que la app promete y lo que hace", "lede": "Aquí solo cuentan los que se han seguido en el código hasta el fallo, no las sospechas."},
     {"layout": "cards", "eyebrow": "El problema", "title": "Lo que una familia podría notar hoy", "items": [
       {"title": "Avisos de quien ya no está", "text": "Si alguien sale de la familia, se sigue avisando de su cumpleaños.", "tone": "warn"},
       {"title": "Un regalo caro no se guarda", "text": "Editar un deseo de 10.000 € o más da precio inválido.", "tone": "warn"},
       {"title": "Sorteo con un ausente", "text": "Rehacer el amigo invisible puede emparejar a quien ya salió.", "tone": "warn"}
     ]},
-    {"layout": "groups", "eyebrow": "Qué cubre", "title": "Tres zonas, arregladas en dos ramas", "items": [
-      {"title": "Familia y amigo invisible", "text": "Salidas, sorteos, votaciones, directo.", "chips": ["D1–D6"], "tone": "good"},
-      {"title": "Servidor", "text": "Próximamente, 404, métricas, límites, correos, apagado.", "chips": ["P1–P6"], "tone": "good"},
-      {"title": "Web y modo sin conexión", "text": "Precios, fechas, botones, service worker.", "chips": ["W1–W11"], "tone": "good"}
+    {"layout": "groups", "eyebrow": "Qué cubre", "title": "Cuatro tandas, todas con su prueba", "items": [
+      {"title": "Familia y amigo invisible", "text": "Salidas, sorteos, votos.", "chips": ["D1–D6"], "tone": "good"},
+      {"title": "Servidor", "text": "404, métricas, correos.", "chips": ["P1–P6"], "tone": "good"},
+      {"title": "Web y modo sin conexión", "text": "Precios, fechas, offline.", "chips": ["W1–W11"], "tone": "good"},
+      {"title": "Los aplazados", "text": "Clave, login, topes, avisos.", "chips": ["E1–E5"], "tone": "good"}
     ]},
     {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Lo que cambia para la familia García", "items": [
       {"tag": "1 dic", "title": "Diego sale de la familia", "text": "Hoy: su cumpleaños sigue en la lista y el día 14 llega un aviso.", "tone": "warn"},
@@ -29,8 +30,8 @@
     {"layout": "table", "eyebrow": "Decisiones", "title": "Lo que arreglamos y lo que no", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
       ["Cerrar votación tras el sorteo", "Si no, la fecha queda sin decidir para siempre", "Bloquear el sorteo hasta cerrar"],
       ["409 al cambiar tipo con deseos", "Esos deseos quedarían inaccesibles", "Borrarlos sin avisar"],
-      ["No exigir longitud a METRICS_TOKEN", "No sabemos el secreto actual; podría no arrancar prod", "Validarlo ya"],
-      ["Sin topes de perfiles o familias", "Es una función nueva, no un bug", "Meterlo en esta tanda"]
+      ["METRICS_TOKEN de 32 o más", "Una clave corta se adivina", "Aceptar cualquiera"],
+      ["Topes: 20 familias, 30 perfiles, 100 ocasiones", "Nadie llena la base de datos", "Dejarlo sin límite"]
     ]},
     {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada arreglo", "columns": ["Zona", "Carpetas", "Prueba"], "rows": [
       ["Familia y amigo", "internal/familias, internal/amigo, internal/ocasiones", "go test -race"],
@@ -40,8 +41,9 @@
     {"layout": "steps", "eyebrow": "El camino", "title": "Dos ramas en paralelo y una unión", "items": [
       {"title": "Backend en main", "text": "D1–D6 y P1–P6, prueba roja primero.", "tone": "good"},
       {"title": "Web en una rama aparte", "text": "W1–W11, con build y tests de node."},
+      {"title": "Los aplazados en main", "text": "E1–E5, tras unir la web.", "tone": "good"},
       {"title": "Unir y pasar las puertas", "text": "vet, race, make test, make build."},
-      {"title": "Tú decides subir", "text": "Push y preprod solo si lo pides.", "tone": "warn"}
+      {"title": "Tú decides subir", "text": "Antes, comprueba que METRICS_TOKEN tiene 32 o más.", "tone": "warn"}
     ]},
     {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por el sorteo y las salidas", "lede": "D1 y D2 son los que una familia notaría antes."}
   ]
