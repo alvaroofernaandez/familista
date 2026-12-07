@@ -58,6 +58,11 @@ func (s *Service) open(w http.ResponseWriter, r *http.Request, oid int64, tipo s
 	if !s.editable(w, r, oid) {
 		return false
 	}
+	return s.pollOpen(w, r, oid, tipo)
+}
+
+// pollOpen answers 409 and returns false when the poll is closed.
+func (s *Service) pollOpen(w http.ResponseWriter, r *http.Request, oid int64, tipo string) bool {
 	var n int
 	if err := s.db.QueryRowContext(r.Context(), `SELECT count(*) FROM amigo_cierres WHERE ocasion_id = ? AND tipo = ?`, oid, tipo).Scan(&n); err != nil {
 		s.fail(w, "poll state", err)
@@ -173,7 +178,7 @@ func (s *Service) handleClose(w http.ResponseWriter, r *http.Request, a roomAcce
 		writeError(w, http.StatusBadRequest, "invalid_tipo")
 		return
 	}
-	if !s.open(w, r, a.oid, in.Tipo) {
+	if !s.pollOpen(w, r, a.oid, in.Tipo) { // closing stays allowed after the draw
 		return
 	}
 	ctx := r.Context()

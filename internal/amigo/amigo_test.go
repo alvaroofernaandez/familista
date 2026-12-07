@@ -564,8 +564,53 @@ func TestPollsAreLockedOnceDrawn(t *testing.T) {
 	if r := e.do(t, ben.cuenta, "PUT", vote(oid), map[string]any{"tipo": "presupuesto", "opcionId": b["10"], "perfilId": ben.perfil}); r.status != 409 {
 		t.Errorf("vote after the draw = %d, want 409", r.status)
 	}
-	if r := e.do(t, ana.cuenta, "POST", p(oid, "/cerrar"), map[string]any{"tipo": "presupuesto"}); r.status != 409 {
-		t.Errorf("close after the draw = %d, want 409", r.status)
+}
+
+func TestPollCanBeClosedAfterTheDrawButOnlyOnce(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai")
+	fam := e.family(t, ana, ben, cai)
+	oid := e.amigo(t, fam)
+	day := num(e.do(t, ana.cuenta, "POST", p(oid, "/opciones"), map[string]any{"tipo": "fecha", "valor": "2026-12-24"}).body["id"])
+	e.do(t, ana.cuenta, "PUT", vote(oid), map[string]any{"tipo": "fecha", "opcionId": day, "perfilId": ana.perfil})
+	if r := e.do(t, ana.cuenta, "POST", p(oid, "/sorteo"), map[string]any{}); r.status != 200 {
+		t.Fatal(r.raw)
+	}
+	closeF := func() resp { return e.do(t, ana.cuenta, "POST", p(oid, "/cerrar"), map[string]any{"tipo": "fecha"}) }
+	if r := closeF(); r.status != 200 || num(r.body["ganadora"]) != day {
+		t.Fatalf("close after the draw = %d %s", r.status, r.raw)
+	}
+	var fecha string
+	e.db.QueryRow(`SELECT fecha FROM ocasiones WHERE id = ?`, oid).Scan(&fecha)
+	if fecha != "2026-12-24" {
+		t.Errorf("ocasiones.fecha = %q, want the winning day", fecha)
+	}
+	if r := closeF(); r.status != 409 || r.body["error"] != "closed" {
+		t.Errorf("second close = %d %s, want 409 closed", r.status, r.raw)
+	}
+}
+
+func TestConcurrentClosesAnswerOkAndClosed(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai")
+	fam := e.family(t, ana, ben, cai)
+	oid := e.amigo(t, fam)
+	b := e.options(t, oid, "presupuesto")
+	e.do(t, ana.cuenta, "PUT", vote(oid), map[string]any{"tipo": "presupuesto", "opcionId": b["10"], "perfilId": ana.perfil})
+	const n = 8
+	codes := make(chan string, n)
+	for range n {
+		go func() {
+			r := e.do(t, ana.cuenta, "POST", p(oid, "/cerrar"), map[string]any{"tipo": "presupuesto"})
+			codes <- fmt.Sprint(r.status, " ", r.body["error"])
+		}()
+	}
+	got := map[string]int{}
+	for range n {
+		got[<-codes]++
+	}
+	if got["200 <nil>"] != 1 || got["409 closed"] != n-1 {
+		t.Errorf("concurrent closes = %v, want one 200 and %d 409 closed", got, n-1)
 	}
 }
 
