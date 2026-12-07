@@ -1,5 +1,6 @@
 // Small client for the JSON API, shared by the sign-in pages.
 import { showToast } from './toast';
+import { ownMessage } from '../lib/messages';
 
 /** Where the browser goes once signed in (cuentas.AfterSignInPath). */
 export const AFTER_SIGN_IN = '/inicio';
@@ -43,7 +44,7 @@ const messages: Record<string, string> = {
 };
 
 export function message(code: string): string {
-  return messages[code] ?? 'Algo no ha ido bien. Inténtalo de nuevo en un momento.';
+  return ownMessage(messages, code) ?? 'Algo no ha ido bien. Inténtalo de nuevo en un momento.';
 }
 
 /** Shows text as an error toast in an inline region (see Alert.astro); empty text clears it. `retry` adds an "Intentar otra vez" button. */

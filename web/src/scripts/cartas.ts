@@ -1,4 +1,5 @@
 import { api } from './api';
+import { euros } from '../lib/euros';
 import type { CartaOccasion } from '../lib/cartas-ocasion';
 
 // Types and helpers of the carta page. User content reaches the page through
@@ -27,18 +28,7 @@ export type Reservas = Map<number, boolean>;
 /** Where a screen shows a toast after navigating (read once by the carta page). */
 export const TOAST_KEY = 'familista.toast';
 
-/** 1299 -> "12,99 €". */
-export function euros(cents: number): string {
-  return (cents / 100).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
-}
-
-/** "12,99" or "12.5" -> cents; "" -> null; unusable -> undefined. */
-export function parseEuros(text: string): number | null | undefined {
-  const t = text.trim().replace(/\s|€/g, '');
-  if (t === '') return null;
-  if (!/^\d{1,7}([.,]\d{1,2})?$/.test(t)) return undefined;
-  return Math.round(Number(t.replace(',', '.')) * 100);
-}
+export { euros, eurosField, parseEuros } from '../lib/euros';
 
 /** Every occasion of every family of the person, each tagged with its family. */
 export async function loadOccasions(): Promise<CartaOccasion[]> {

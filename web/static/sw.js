@@ -8,6 +8,7 @@
 //    from /api after load), the offline page and the CSS, fonts, scripts, icons and sprite they use.
 //  - Navigations: network first; a good answer refreshes the cache, a failure or an answer that takes
 //    over 3.5 s falls back to the cached page (the network answer still refreshes the cache) (the query string is ignored: /carta?perfil=3 is the same static page) and then to /sin-conexion.
+//  - A 5xx navigation answer counts as a failure (fallback to the cached page) and is never cached.
 //  - Static assets (css, js, fonts, images, icons): stale-while-revalidate.
 // The server replaces __REVISION__ with the build revision when it serves this file, so every deploy installs a new worker and drops the old caches on activate.
 const VERSION = '__REVISION__';
@@ -41,6 +42,15 @@ function assetsOf(html) {
   return [...found];
 }
 
+// Local chunks a script imports (from"./x.js", import"./x.js", import("./x.js")), as absolute paths.
+function importsOf(js, from) {
+  const found = new Set();
+  for (const m of js.matchAll(/(?:from\s*|import\s*\(?\s*)["'`](\.\.?\/[^"'`?#]+\.js)["'`]/g)) {
+    found.add(new URL(m[1], new URL(from, self.location.origin)).pathname);
+  }
+  return [...found];
+}
+
 async function precache() {
   const cache = await caches.open(CACHE);
   const assets = new Set(CORE);
@@ -54,13 +64,20 @@ async function precache() {
       } catch (_) {}
     }),
   );
-  await Promise.all(
-    [...assets].map((a) =>
-      fetch(a, { cache: 'reload' })
-        .then((res) => put(cache, a, res))
-        .catch(() => {}),
-    ),
-  );
+  const seen = new Set();
+  // Fetch and cache an asset; for a script also follow the chunks it imports (relative static and dynamic imports).
+  const fetchAsset = async (a) => {
+    if (seen.has(a)) return;
+    seen.add(a);
+    try {
+      const res = await fetch(a, { cache: 'reload' });
+      await put(cache, a, res);
+      if (res.ok && /^\/_astro\/[^?#]+\.js$/.test(a)) {
+        await Promise.all(importsOf(await res.clone().text(), a).map(fetchAsset));
+      }
+    } catch (_) {}
+  };
+  await Promise.all([...assets].map(fetchAsset));
 }
 
 self.addEventListener('install', (event) => {
@@ -81,6 +98,7 @@ const NAV_TIMEOUT_MS = 3500;
 async function navigate(event, request, url) {
   const cache = await caches.open(CACHE);
   const network = fetch(request).then(async (res) => {
+    if (res.status >= 500) throw new Error('server error');
     if (res.ok && !res.redirected) await put(cache, pageKey(url), res);
     return res;
   });

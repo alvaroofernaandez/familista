@@ -286,6 +286,8 @@ import Loading from '../../components/Loading.astro';
   $('#managed-open').addEventListener('click', openManaged);
 
   const managedInput = $<HTMLInputElement>('#managed-name');
+  // The perfil already created for the typed name when adding it to the family failed: a retry only repeats the add.
+  let pending: { id: number; nombre: string } | null = null;
   managedInput.addEventListener('input', () => {
     managedInput.removeAttribute('aria-invalid');
     $('#managed-error').hidden = true;
@@ -300,14 +302,18 @@ import Loading from '../../components/Loading.astro';
       return;
     }
     const restore = busy($<HTMLButtonElement>('#managed-submit'), 'Añadiendo…');
-    const created = await api<Perfil>('POST', '/api/perfiles', { nombre });
-    if (!created.ok) {
-      restore();
-      return actionFail(created.code, created.status);
+    if (pending?.nombre !== nombre) {
+      const created = await api<Perfil>('POST', '/api/perfiles', { nombre });
+      if (!created.ok) {
+        restore();
+        return actionFail(created.code, created.status);
+      }
+      pending = { id: created.data.id, nombre };
     }
-    const added = await api('POST', `${base}/perfiles`, { perfilId: created.data.id });
+    const added = await api('POST', `${base}/perfiles`, { perfilId: pending.id });
     restore();
     if (!added.ok) return actionFail(added.code, added.status);
+    pending = null;
     managedInput.value = '';
     await load();
     notify(`${nombre} ya está en la familia.`);

@@ -2,6 +2,7 @@
 // page through textContent or attributes, never through innerHTML.
 
 import { message as baseMessage } from './api';
+import { ownMessage } from '../lib/messages';
 
 /** Invite code kept while the person signs in (the magic link may open in a new tab). */
 export const PENDING_INVITE_KEY = 'familista.invitacion';
@@ -52,6 +53,7 @@ const messages: Record<string, string> = {
   admins_only: 'Eso solo lo pueden hacer quienes administran la familia.',
   managed_perfil: 'Un perfil que gestiona otra persona no puede administrar la familia.',
   own_perfil: 'Tu propio perfil no se puede borrar.',
+  has_wishes: 'Esta ocasión ya tiene deseos de otras personas. No se puede cambiar su tipo ni la persona.',
   invalid_deseo: 'Revisa el deseo: necesita un título y, si pones precio, algo como 19,90. El enlace es opcional.',
   carta_full: 'La carta está llena: borra algún deseo antes de añadir más.',
   invalid_occasion: 'Revisa la ocasión: pon un nombre de hasta 60 letras y una fecha válida.',
@@ -77,7 +79,7 @@ const messages: Record<string, string> = {
 };
 
 export function message(code: string): string {
-  return messages[code] ?? baseMessage(code);
+  return ownMessage(messages, code) ?? baseMessage(code);
 }
 
 /** Creates an element with optional class and text (set as textContent). */

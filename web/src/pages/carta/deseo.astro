@@ -47,7 +47,7 @@ import Loading from '../../components/Loading.astro';
   import { api, showAlert } from '../../scripts/api';
   import { message } from '../../scripts/familias';
   import { normalizeLink } from '../../lib/enlace';
-  import { euros, parseEuros, TOAST_KEY, type Carta, type Deseo } from '../../scripts/cartas';
+  import { euros, eurosField, parseEuros, TOAST_KEY, type Carta, type Deseo } from '../../scripts/cartas';
 
   const params = new URLSearchParams(location.search);
   const perfil = Number(params.get('perfil'));
@@ -131,7 +131,7 @@ import Loading from '../../components/Loading.astro';
     titulo.value = d.titulo;
     enlace.value = d.enlace;
     nota.value = d.nota;
-    precio.value = d.precioCents === null ? '' : euros(d.precioCents);
+    precio.value = d.precioCents === null ? '' : eurosField(d.precioCents);
     ilusion.checked = d.ilusion;
     showPreview(d.enlace, d);
   }
@@ -158,9 +158,9 @@ import Loading from '../../components/Loading.astro';
     submit.disabled = true;
     submit.setAttribute('aria-busy', 'true');
     const r = deseoId ? await api('PATCH', `/api/deseos/${deseoId}`, body) : await api('POST', `/api/ocasiones/${ocasionId}/perfiles/${perfil}/deseos`, body);
-    submit.disabled = false;
-    submit.removeAttribute('aria-busy');
     if (!r.ok) {
+      submit.disabled = false;
+      submit.removeAttribute('aria-busy');
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return location.replace(back);
       return showAlert(alert, message(r.code));

@@ -43,6 +43,7 @@ import CardHead from '../../components/CardHead.astro';
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
   import { message } from '../../scripts/familias';
+  import { nextDate } from '../../lib/occasions';
 
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const form = $<HTMLFormElement>('#form');
@@ -69,22 +70,14 @@ import CardHead from '../../components/CardHead.astro';
     $('#fecha-error').hidden = true;
   });
 
-  const pad = (n: number) => String(n).padStart(2, '0');
-
-  /** The next day-and-month on or after today, as YYYY-MM-DD. */
-  function nextDate(month: number, day: number): string {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const year = new Date(now.getFullYear(), month - 1, day) < today ? now.getFullYear() + 1 : now.getFullYear();
-    return `${year}-${pad(month)}-${pad(day)}`;
-  }
-
   // One occasion per year: the year is part of the name (O3), so next year gets its own cartas.
   function firstOccasion(): { nombre: string; fecha: string } | null {
     const named = (nombre: string, fecha: string) => ({ nombre: `${nombre} ${fecha.slice(0, 4)}`, fecha });
-    if (occasion.value === 'reyes') return named('Reyes Magos', nextDate(1, 6));
-    if (occasion.value === 'navidad') return named('Navidad', nextDate(12, 25));
-    return named('Cumpleaños', date.value);
+    if (occasion.value === 'reyes') return named('Reyes Magos', nextDate(1, 6, new Date()));
+    if (occasion.value === 'navidad') return named('Navidad', nextDate(12, 25, new Date()));
+    // The input holds a birth date: only its day and month count, the occasion is the next birthday.
+    const [, month, day] = date.value.split('-').map(Number);
+    return named('Cumpleaños', nextDate(month, day, new Date()));
   }
 
   // Where to go once the family exists; set when only the first occasion failed.

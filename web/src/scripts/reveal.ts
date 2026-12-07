@@ -75,19 +75,21 @@ export function playReveal(st: Estado, results: Resultado[]): Promise<void> {
   dialog.showModal();
   show(0);
   return new Promise((resolve) => {
-    stop = () => {
+    const finish = () => {
       clearTimeout(timer);
-      stop = null;
+      dialog.removeEventListener('close', onClose);
+      if (stop === halt) stop = null;
+      resolve();
+    };
+    // The `close` of a previous run arrives asynchronously, after this run reopened the dialog: ignore it.
+    const onClose = () => {
+      if (!dialog.open) finish();
+    };
+    const halt = () => {
+      finish();
       if (dialog.open) dialog.close();
     };
-    dialog.addEventListener(
-      'close',
-      () => {
-        clearTimeout(timer);
-        stop = null;
-        resolve();
-      },
-      { once: true },
-    );
+    stop = halt;
+    dialog.addEventListener('close', onClose);
   });
 }
