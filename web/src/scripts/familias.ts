@@ -54,6 +54,7 @@ const messages: Record<string, string> = {
   managed_perfil: 'Un perfil que gestiona otra persona no puede administrar la familia.',
   own_perfil: 'Tu propio perfil no se puede borrar.',
   has_wishes: 'Esta ocasión ya tiene deseos de otras personas. No se puede cambiar su tipo ni la persona.',
+  has_wishes: 'Esta ocasión ya tiene deseos de otras personas. No se puede cambiar su tipo ni la persona.',
   invalid_deseo: 'Revisa el deseo: necesita un título y, si pones precio, algo como 19,90. El enlace es opcional.',
   carta_full: 'La carta está llena: borra algún deseo antes de añadir más.',
   invalid_occasion: 'Revisa la ocasión: pon un nombre de hasta 60 letras y una fecha válida.',
