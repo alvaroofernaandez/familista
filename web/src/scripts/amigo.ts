@@ -409,6 +409,7 @@ export function startRoom(hooks: RoomHooks): void {
         const before = st;
         const r = await api<Estado>('GET', `${base}/amigo`);
         if (!r.ok) {
+          if (r.status === 401 || r.status === 404) stopped = true;
           if (r.status === 401) return location.replace('/entrar');
           if (r.status === 404) return hooks.onGone();
           return hooks.onError(message(r.code));
@@ -430,7 +431,12 @@ export function startRoom(hooks: RoomHooks): void {
   let attempt = 0;
   let opened = false;
   let source: EventSource | null = null;
+  let timer = 0;
+  // The room is gone or the session expired: no more reconnecting.
+  let stopped = false;
   function connect() {
+    clearTimeout(timer);
+    source?.close();
     const es = new EventSource(`${base}/directo`);
     source = es;
     es.addEventListener('open', () => {
@@ -444,7 +450,11 @@ export function startRoom(hooks: RoomHooks): void {
       if (st) renderPresence();
       if (es.readyState !== EventSource.CLOSED) return; // the browser retries by itself
       es.close();
-      setTimeout(connect, reconnectDelay(attempt++));
+      timer = window.setTimeout(async () => {
+        // EventSource cannot read the status: ask the state endpoint first (401 signs in again, 404 ends the room).
+        await refresh(false);
+        if (!stopped) connect();
+      }, reconnectDelay(attempt++));
     });
     for (const event of ['presencia', 'cambio', 'sorteo']) {
       es.addEventListener(event, (e) => {
@@ -462,10 +472,13 @@ export function startRoom(hooks: RoomHooks): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && st) refresh(true);
   });
-  addEventListener('pagehide', () => source?.close());
+  addEventListener('pagehide', () => {
+    clearTimeout(timer);
+    source?.close();
+  });
   // Back/forward cache restores the page with the stream closed.
   addEventListener('pageshow', (e) => {
-    if (e.persisted && st && (!source || source.readyState === EventSource.CLOSED)) {
+    if (e.persisted && st && !stopped && (!source || source.readyState === EventSource.CLOSED)) {
       refresh(true);
       connect();
     }
