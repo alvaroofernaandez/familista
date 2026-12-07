@@ -141,7 +141,9 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		c, ok := accounts.Authenticate(w, r)
 		return ocasiones.Viewer{CuentaID: c.ID}, ok
 	}, sender, ocasiones.Config{PublicURL: cfg.PublicURL, Location: reminderLocation(), SendHour: reminderHour, Log: log})
-	defer startReminders(ctx, occasions, time.Hour)()
+	if !cfg.Proximamente { // the notice mode has no users to remind
+		defer startReminders(ctx, occasions, time.Hour)()
+	}
 
 	friends := amigo.New(database, func(w http.ResponseWriter, r *http.Request) (amigo.Viewer, bool) {
 		c, ok := accounts.Authenticate(w, r)
