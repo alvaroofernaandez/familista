@@ -395,26 +395,45 @@ func TestInvalidEmailIsRejected(t *testing.T) {
 	}
 }
 
-func TestRateLimitPerEmail(t *testing.T) {
+func TestRateLimitPerEmailIsPerClient(t *testing.T) {
 	e := newEnv(t)
 	send := func(ip string) *http.Response {
 		return e.do(t, req{method: "POST", path: "/api/auth/email", ip: ip, body: map[string]string{"email": "lucia@ejemplo.es", "turnstile": "pass"}})
 	}
 	for i := 0; i < cuentas.EmailRequestsPerEmail; i++ {
-		if res := send("198.51.100." + string(rune('1'+i))); res.StatusCode != 202 {
+		if res := send("198.51.100.1"); res.StatusCode != 202 {
 			t.Fatalf("request %d: %d", i, res.StatusCode)
 		}
 	}
-	res := send("203.0.113.9") // a fresh IP does not help
+	res := send("198.51.100.1")
 	if res.StatusCode != 429 || errorCode(t, res) != "rate_limited" || res.Header.Get("Retry-After") == "" {
-		t.Fatalf("over the per-email limit: %d %v", res.StatusCode, res.Header)
+		t.Fatalf("over the per-client limit: %d %v", res.StatusCode, res.Header)
 	}
-	if e.mail.count() != cuentas.EmailRequestsPerEmail {
-		t.Fatalf("mails = %d", e.mail.count())
+	if res := send("203.0.113.9"); res.StatusCode != 202 {
+		t.Fatalf("another client is locked out by the first: %d", res.StatusCode)
 	}
 	e.clock.Advance(time.Hour + time.Second)
-	if res := send("203.0.113.9"); res.StatusCode != 202 {
+	if res := send("198.51.100.1"); res.StatusCode != 202 {
 		t.Fatalf("after the window: %d", res.StatusCode)
+	}
+}
+
+func TestRateLimitPerAddressOverall(t *testing.T) {
+	e := newEnv(t)
+	send := func(i int) *http.Response {
+		return e.do(t, req{method: "POST", path: "/api/auth/email", ip: "198.51.100." + strconv.Itoa(i+1), body: map[string]string{"email": "lucia@ejemplo.es", "turnstile": "pass"}})
+	}
+	for i := 0; i < cuentas.EmailRequestsPerAddress; i++ {
+		if res := send(i); res.StatusCode != 202 {
+			t.Fatalf("request %d: %d", i, res.StatusCode)
+		}
+	}
+	res := send(cuentas.EmailRequestsPerAddress)
+	if res.StatusCode != 429 || errorCode(t, res) != "rate_limited" {
+		t.Fatalf("over the per-address limit: %d", res.StatusCode)
+	}
+	if e.mail.count() != cuentas.EmailRequestsPerAddress {
+		t.Fatalf("mails = %d", e.mail.count())
 	}
 }
 

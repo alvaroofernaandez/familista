@@ -26,10 +26,11 @@ import (
 
 // Limits. Exported so tests read the same numbers.
 const (
-	MaxCodeAttempts       = 5  // per sign-in email
-	EmailRequestsPerEmail = 5  // sign-in emails per address per hour
-	EmailRequestsPerIP    = 20 // sign-in emails per client IP per hour
-	VerifyAttemptsPerIP   = 30 // link or code checks per client IP per 15 min
+	MaxCodeAttempts         = 5  // per sign-in email
+	EmailRequestsPerEmail   = 5  // sign-in emails per address and client per hour
+	EmailRequestsPerAddress = 20 // sign-in emails per address per hour, from any client
+	EmailRequestsPerIP      = 20 // sign-in emails per client IP per hour
+	VerifyAttemptsPerIP     = 30 // link or code checks per client IP per 15 min
 )
 
 const (
@@ -68,7 +69,7 @@ type Service struct {
 	client *http.Client
 	google *google
 
-	perEmail, perIP, verifyPerIP *ratelimit.Limiter
+	perEmail, perAddress, perIP, verifyPerIP *ratelimit.Limiter
 }
 
 // New builds the service. log may be nil.
@@ -89,6 +90,7 @@ func New(d *db.DB, sender mail.Sender, cfg Config, log *slog.Logger) *Service {
 	s := &Service{
 		cfg: cfg, store: store{d}, mail: sender, log: log, now: cfg.Now, client: cfg.HTTPClient,
 		perEmail:    ratelimit.New(EmailRequestsPerEmail, time.Hour),
+		perAddress:  ratelimit.New(EmailRequestsPerAddress, time.Hour),
 		perIP:       ratelimit.New(EmailRequestsPerIP, time.Hour),
 		verifyPerIP: ratelimit.New(VerifyAttemptsPerIP, 15*time.Minute),
 	}
@@ -148,7 +150,10 @@ func (s *Service) handleEmail(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "turnstile_failed")
 		return
 	}
-	if !s.limit(w, s.perIP, rateKey(clientIP(r)), now) || !s.limit(w, s.perEmail, addr, now) {
+	client := rateKey(clientIP(r))
+	// A bucket per (address, client) keeps one client from locking a person out;
+	// the per-address bucket still caps the mail that reaches a mailbox.
+	if !s.limit(w, s.perIP, client, now) || !s.limit(w, s.perEmail, addr+"|"+client, now) || !s.limit(w, s.perAddress, addr, now) {
 		return
 	}
 
