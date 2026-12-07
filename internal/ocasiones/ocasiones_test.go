@@ -830,3 +830,83 @@ func TestUpcomingOccasionCapOnCreateAndUpdate(t *testing.T) {
 		t.Fatalf("an upcoming one moved: %d %v", r.status, r.body)
 	}
 }
+
+// --- Catch-up of missed reminders ----------------------------------------------
+
+func (e *env) occasionCreatedAt(t *testing.T, fam int64, date string, at time.Time) {
+	t.Helper()
+	e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, anual, tipo, created_at) VALUES (?, 'Fiesta', ?, 0, 'grupo', ?)`,
+		fam, date, at.Unix())
+}
+
+func TestMissedReminderGoesOutLateWithTheRealDaysLeft(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Fiesta", "2026-12-16", false, 0) // 14 days left was yesterday
+	e.clock.Set(day(2026, 12, 3, 10))
+	e.tick(t)
+	e.tick(t)
+	got := e.out.to(ana.email)
+	if len(got) != 1 || !strings.Contains(got[0].Subject, "13 días") {
+		t.Fatalf("emails = %+v, want one saying 13 days", got)
+	}
+	var dias int
+	e.db.QueryRow(`SELECT dias FROM recordatorios_enviados WHERE fecha = '2026-12-16'`).Scan(&dias)
+	if dias != 14 {
+		t.Errorf("claim dias = %d, want the offset 14", dias)
+	}
+}
+
+func TestReminderMissedForTooLongIsLost(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	e.occasion(t, e.family(t, ana), "Fiesta", "2026-12-16", false, 0)
+	e.clock.Set(day(2026, 12, 5, 10)) // the 14-day reminder was due 3 days ago
+	e.tick(t)
+	if n := e.out.count(); n != 0 {
+		t.Fatalf("sent %d emails, want 0", n)
+	}
+}
+
+func TestLateReminderNeedsTheOccasionToExistOnTheDueDay(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.clock.Set(day(2026, 12, 3, 10))
+	e.occasionCreatedAt(t, fam, "2026-12-16", e.clock.Now()) // created today, 13 days ahead
+	e.tick(t)
+	if n := e.out.count(); n != 0 {
+		t.Fatalf("sent %d emails for an occasion created after the due day", n)
+	}
+	e.occasionCreatedAt(t, fam, "2026-12-16", day(2026, 12, 2, 23)) // late on the due day itself
+	e.tick(t)
+	if n := e.out.count(); n != 1 {
+		t.Fatalf("sent %d emails for one created on the due day, want 1", n)
+	}
+}
+
+func TestThreeDayReminderLateByTwoDaysSaysOneDay(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	e.occasion(t, e.family(t, ana), "Fiesta", "2026-12-16", false, 0)
+	e.clock.Set(day(2026, 12, 15, 10))
+	e.tick(t)
+	got := e.out.to(ana.email)
+	if len(got) != 1 || !strings.Contains(got[0].Subject, "1 día") {
+		t.Fatalf("emails = %+v, want one saying 1 day", got)
+	}
+}
+
+func TestCatchUpNeverRemindsOfTodayOrThePast(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam := e.family(t, ana)
+	e.occasion(t, fam, "Hoy", "2026-12-16", false, 0)
+	e.occasion(t, fam, "Ayer", "2026-12-15", false, 0)
+	e.clock.Set(day(2026, 12, 16, 10))
+	e.tick(t)
+	if n := e.out.count(); n != 0 {
+		t.Fatalf("sent %d emails about today or the past", n)
+	}
+}

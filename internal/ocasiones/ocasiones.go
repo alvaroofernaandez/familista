@@ -307,7 +307,7 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 		s.answer(w, "membership", err)
 		return
 	}
-	occs, err := s.query(ctx, `SELECT id, familia_id, nombre, fecha, anual, tipo, coalesce(perfil_id, 0) FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id)
+	occs, err := s.query(ctx, `SELECT `+occasionCols+` FROM ocasiones WHERE id = ? AND familia_id = ?`, oid, id)
 	if err != nil {
 		s.fail(w, "read occasion", err)
 		return

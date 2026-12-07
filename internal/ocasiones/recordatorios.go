@@ -13,6 +13,12 @@ import (
 // reminder: a fortnight ahead to plan a gift, and three days ahead as a nudge.
 var ReminderOffsets = []int{14, 3}
 
+// CatchUpDays is how many days late a reminder still goes out, so a process
+// that was down from SendHour to midnight does not lose it.
+const CatchUpDays = 2
+
+const occasionCols = `id, familia_id, nombre, fecha, anual, tipo, coalesce(perfil_id, 0), created_at`
+
 // occasion is a row of ocasiones.
 type occasion struct {
 	ID        int64
@@ -22,10 +28,11 @@ type occasion struct {
 	Anual     bool
 	Tipo      string
 	PerfilID  int64
+	CreatedAt int64 // unix seconds
 }
 
 func (s *Service) load(ctx context.Context, familiaID int64) ([]occasion, error) {
-	return s.query(ctx, `SELECT id, familia_id, nombre, fecha, anual, tipo, coalesce(perfil_id, 0) FROM ocasiones WHERE familia_id = ?`, familiaID)
+	return s.query(ctx, `SELECT `+occasionCols+` FROM ocasiones WHERE familia_id = ?`, familiaID)
 }
 
 func (s *Service) query(ctx context.Context, q string, args ...any) ([]occasion, error) {
@@ -38,7 +45,7 @@ func (s *Service) query(ctx context.Context, q string, args ...any) ([]occasion,
 	for rows.Next() {
 		var o occasion
 		var fecha string
-		if err := rows.Scan(&o.ID, &o.FamiliaID, &o.Nombre, &fecha, &o.Anual, &o.Tipo, &o.PerfilID); err != nil {
+		if err := rows.Scan(&o.ID, &o.FamiliaID, &o.Nombre, &fecha, &o.Anual, &o.Tipo, &o.PerfilID, &o.CreatedAt); err != nil {
 			return nil, err
 		}
 		if fecha != "" { // an amigo invisible has no day until the vote closes
@@ -83,7 +90,8 @@ func (o occasion) happensOn(day time.Time) bool {
 	return !day.Before(o.Fecha) && o.onYear(day.Year()).Equal(day)
 }
 
-// Tick sends the reminders due today. It is idempotent: every email is
+// Tick sends the reminders due today, and those of the last CatchUpDays days
+// that were missed, for occasions that already existed on the day they were due. It is idempotent: every email is
 // claimed in recordatorios_enviados before it is sent, so a second tick on the
 // same day (or after a restart) sends nothing; a failed send releases its
 // claim so the next tick retries. Before SendHour it does nothing.
@@ -93,19 +101,27 @@ func (s *Service) Tick(ctx context.Context) error {
 		return nil
 	}
 	today := s.today()
-	occs, err := s.query(ctx, `SELECT id, familia_id, nombre, fecha, anual, tipo, coalesce(perfil_id, 0) FROM ocasiones`)
+	occs, err := s.query(ctx, `SELECT `+occasionCols+` FROM ocasiones`)
 	if err != nil {
 		return err
 	}
 	var firstErr error
 	for _, days := range ReminderOffsets {
-		target := today.AddDate(0, 0, days)
-		for _, o := range occs {
-			if !o.happensOn(target) {
-				continue
+		for late := 0; late <= CatchUpDays; late++ {
+			left := days - late
+			if left < 1 {
+				continue // never remind about today or a past day
 			}
-			if err := s.remind(ctx, o, target, days); err != nil && firstErr == nil {
-				firstErr = err
+			target := today.AddDate(0, 0, left)
+			due := today.AddDate(0, 0, -late)
+			endOfDue := time.Date(due.Year(), due.Month(), due.Day()+1, 0, 0, 0, 0, s.cfg.Location).Unix()
+			for _, o := range occs {
+				if !o.happensOn(target) || (late > 0 && o.CreatedAt >= endOfDue) {
+					continue
+				}
+				if err := s.remind(ctx, o, target, days, left); err != nil && firstErr == nil {
+					firstErr = err
+				}
 			}
 		}
 	}
@@ -119,8 +135,8 @@ type recipient struct {
 }
 
 // remind emails the members of the occasion's family once for (occasion, day,
-// offset). The person a birthday is about is left out: it is not for them.
-func (s *Service) remind(ctx context.Context, o occasion, target time.Time, days int) error {
+// offset); left is the real days left, which is less than the offset when late. The person a birthday is about is left out: it is not for them.
+func (s *Service) remind(ctx context.Context, o occasion, target time.Time, days, left int) error {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.cuenta_id, p.nombre, c.email
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id JOIN cuentas c ON c.id = p.cuenta_id
@@ -144,7 +160,7 @@ func (s *Service) remind(ctx context.Context, o occasion, target time.Time, days
 	}
 	var firstErr error
 	for _, r := range to {
-		if err := s.remindOne(ctx, o, r, target, days); err != nil {
+		if err := s.remindOne(ctx, o, r, target, days, left); err != nil {
 			s.log.Error("reminder", "occasion", o.ID, "err", err)
 			if firstErr == nil {
 				firstErr = err
@@ -154,7 +170,7 @@ func (s *Service) remind(ctx context.Context, o occasion, target time.Time, days
 	return firstErr
 }
 
-func (s *Service) remindOne(ctx context.Context, o occasion, r recipient, target time.Time, days int) error {
+func (s *Service) remindOne(ctx context.Context, o occasion, r recipient, target time.Time, days, left int) error {
 	fecha := target.Format(dateFmt)
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO recordatorios_enviados (ocasion_id, fecha, dias, cuenta_id, sent_at) VALUES (?, ?, ?, ?, ?)
@@ -171,7 +187,7 @@ func (s *Service) remindOne(ctx context.Context, o occasion, r recipient, target
 			o.ID, fecha, days, r.cuenta)
 	}
 	msg, err := email.Render(email.KindOccasionReminder, email.OccasionReminder{
-		Name: r.name, OccasionName: o.Nombre, OccasionDate: target, DaysLeft: days,
+		Name: r.name, OccasionName: o.Nombre, OccasionDate: target, DaysLeft: left,
 		FamilyURL: fmt.Sprintf("%s/familia?id=%d", s.cfg.PublicURL, o.FamiliaID),
 	})
 	if err != nil {
