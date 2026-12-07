@@ -71,6 +71,7 @@ import Loading from '../../components/Loading.astro';
   import { api, busy, showAlert } from '../../scripts/api';
   import { showToast } from '../../scripts/toast';
   import { confirmAction, message, type Detalle } from '../../scripts/familias';
+  import { aLaFamilia } from '../../lib/familia';
 
   const id = Number(new URLSearchParams(location.search).get('id'));
   const base = `/api/familias/${id}`;
@@ -112,7 +113,7 @@ import Loading from '../../components/Loading.astro';
   function render() {
     const admin = family.rol === 'admin';
     const inv = family.invitacion;
-    $('#intro').textContent = `Quien abra el enlace podrá unirse a la familia ${family.nombre}.`;
+    $('#intro').textContent = `Quien abra el enlace podrá unirse ${aLaFamilia(family.nombre)}.`;
     $('#link-block').hidden = inv === null;
     $('#invite-create').hidden = admin ? inv !== null : true;
     $('#admin-links').hidden = !(admin && inv);

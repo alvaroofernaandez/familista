@@ -47,6 +47,7 @@ import Loading from '../components/Loading.astro';
 <script>
   import { api, busy, showAlert } from '../scripts/api';
   import { message, PENDING_INVITE_KEY } from '../scripts/familias';
+  import { aLaFamilia } from '../lib/familia';
 
   type Preview = { familia: string; invitadoPor: string; miembros: number };
   type Me = { email: string; name: string };
@@ -74,9 +75,7 @@ import Loading from '../components/Loading.astro';
     const p = preview.data;
     $('#loading').hidden = true;
     $('#invite').hidden = false;
-    // "Familia Ruiz" reads "la familia Ruiz" in the sentence.
-    const name = p.familia.replace(/^familia\s+/i, '');
-    const family = name === p.familia ? `a ${p.familia}` : `a la familia ${name}`;
+    const family = aLaFamilia(p.familia);
     $('#title').textContent = p.invitadoPor ? `${p.invitadoPor} te ha invitado ${family}` : `Te han invitado ${family}`;
     const inviter = $('#inviter');
     inviter.textContent = Array.from((p.invitadoPor || p.familia).trim())[0]?.toLocaleUpperCase('es') ?? '?';
