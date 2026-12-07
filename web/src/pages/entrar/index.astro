@@ -25,7 +25,8 @@ import Icon from '../../components/Icon.astro';
       <span class="field__hint" id="email-hint">Te mandamos un enlace para entrar, sin contraseña.</span>
       <span class="field__error" id="email-error" hidden><Icon name="peligro" /> Escribe tu correo para continuar.</span>
     </div>
-    <div id="turnstile"></div>
+    <!-- The default "normal" widget is 65px tall: reserve it so the buttons below do not jump when it renders. -->
+    <div id="turnstile" style="min-height:65px"></div>
     <button class="btn btn--block" type="submit" id="submit">Crear cuenta</button>
   </form>
   <a class="btn btn--secondary btn--block" id="google" href="/api/auth/google/start" hidden>Seguir con Google</a>
