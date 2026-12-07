@@ -1,0 +1,37 @@
+{
+  "title": "Pulido QA",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · pulido QA", "title": "Cinco tropiezos menos antes de la 1.0", "lede": "La prueba en preprod no encontró nada roto, pero sí cinco cosas que confunden o hacen fallar un clic. Las arreglamos todas.", "note": "Todos los flujos principales funcionaron; esto es pulido, no rescate."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Lo que una persona notaría hoy", "items": [
+      {"title": "El botón se mueve", "text": "Al entrar, el control anti-bots aparece tarde y empuja los botones: el clic cae en otro.", "tone": "warn"},
+      {"title": "Familia Familia", "text": "Invitar dice «unirse a la familia Familia QA».", "tone": "warn"},
+      {"title": "Votación que no cuadra", "text": "Tras el sorteo pone «Abierta» y ofrece cerrar, pero ya no se puede votar.", "tone": "warn"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Javier se une a la familia QA", "items": [
+      {"tag": "hoy", "title": "Su carta sale la última", "text": "Elena, que creó la familia, ve la suya la primera; Javier no.", "tone": "warn"},
+      {"tag": "con el plan", "title": "Cada uno ve la suya arriba", "text": "Primero la propia, luego las que gestiona, luego el resto.", "tone": "good"},
+      {"tag": "tras el sorteo", "title": "La votación dice lo que pasa", "text": "Sin «Abierta» ni botones que ya no sirven.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "Qué se arregla", "title": "Cinco arreglos, uno por commit", "items": [
+      {"title": "Q1 Entrar sin saltos", "text": "Se reserva el hueco del control anti-bots."},
+      {"title": "Q2 Deseo sin saltos", "text": "La vista previa del enlace ocupa su sitio desde la primera letra."},
+      {"title": "Q3 Invitar bien dicho", "text": "La misma regla que ya usa la página de unirse."},
+      {"title": "Q4 Tu carta primero", "text": "Para todos los miembros, no solo para quien creó la familia."},
+      {"title": "Q5 Votación coherente", "text": "Lo que muestra la web coincide con lo que acepta el servidor."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Cómo lo arreglamos y qué descartamos", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Reservar el espacio antes", "Nada se mueve bajo el dedo", "Mover el contenido después"],
+      ["Reutilizar la regla de unirse", "Una sola forma de nombrar la familia", "Copiarla en invitar"],
+      ["Propia, gestionadas, resto", "Lo tuyo arriba, siempre", "Orden por fecha de entrada"],
+      ["El cambio más pequeño que cuadre", "Web y servidor dicen lo mismo", "Rediseñar las votaciones"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Seguridad", "title": "Lo que se comprueba y lo que no", "items": [
+      {"title": "Puertas", "text": "go vet, go test -race, make test, make build."},
+      {"title": "Lógica con prueba", "text": "El orden de cartas y la votación llevan test que falla antes."},
+      {"title": "Sin verificar en móvil", "text": "La prueba en navegador fue solo en escritorio.", "tone": "warn"},
+      {"title": "METRICS_TOKEN de prod", "text": "Lo compruebas tú en OpenBao; no es parte de este plan.", "tone": "warn"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por Entrar", "lede": "Q1 es la primera pantalla de cualquier familia nueva."}
+  ]
+}
