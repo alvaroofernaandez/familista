@@ -1038,3 +1038,54 @@ func TestRemovingManagedPerfilDropsUndrawnParticipation(t *testing.T) {
 		t.Fatal("a perfil taken out of the family still participates in the undrawn occasion")
 	}
 }
+
+// seedCumple inserts a birthday occasion about perfil, with a wish on it.
+func (e *env) seedCumple(t *testing.T, familia, perfil int64) int64 {
+	t.Helper()
+	res, err := e.db.Exec(`INSERT INTO ocasiones (familia_id, nombre, fecha, anual, perfil_id, created_at, tipo) VALUES (?, 'Cumple', '2027-01-01', 1, ?, 0, 'cumple')`, familia, perfil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oid, _ := res.LastInsertId()
+	if _, err := e.db.Exec(`INSERT INTO deseos (perfil_id, ocasion_id, titulo, posicion, created_at, updated_at) VALUES (?, ?, 'Libro', 0, 0, 0)`, perfil, oid); err != nil {
+		t.Fatal(err)
+	}
+	return oid
+}
+
+func TestLeavingOrRemovalDeletesTheBirthdaysOfThePerfilesThatLeave(t *testing.T) {
+	e := newEnv(t)
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	bea := e.cuenta(t, "bea@x.es", "Bea")
+	cris := e.cuenta(t, "cris@x.es", "Cris")
+	id := e.createFamily(t, ana, "Ruiz")
+	code := e.invite(t, ana, id)
+	e.mustStatus(t, e.join(t, bea, code), http.StatusOK)
+	e.mustStatus(t, e.join(t, cris, code), http.StatusOK)
+	kid := e.mustStatus(t, e.do(t, bea, "POST", "/api/perfiles", map[string]string{"nombre": "Pilar"}), http.StatusCreated).num("id")
+	e.mustStatus(t, e.do(t, bea, "POST", famPath(id, "/perfiles"), map[string]int64{"perfilId": kid}), http.StatusOK)
+	anaBday := e.seedCumple(t, id, e.ownPerfil(t, ana))
+	beaBday := e.seedCumple(t, id, e.ownPerfil(t, bea))
+	kidBday := e.seedCumple(t, id, kid)
+	crisBday := e.seedCumple(t, id, e.ownPerfil(t, cris))
+	exists := func(oid int64) bool { return e.count(t, `SELECT count(*) FROM ocasiones WHERE id = ?`, oid) == 1 }
+
+	e.mustStatus(t, e.do(t, bea, "DELETE", famPath(id, "/miembros/"+strconv.FormatInt(kid, 10)), nil), http.StatusNoContent)
+	if exists(kidBday) || !exists(beaBday) {
+		t.Errorf("removing a managed perfil: its cumple exists = %v, its manager's = %v", exists(kidBday), exists(beaBday))
+	}
+	e.mustStatus(t, e.do(t, bea, "POST", famPath(id, "/salir"), nil), http.StatusNoContent)
+	if exists(beaBday) {
+		t.Error("the cumple of an account that left is still there")
+	}
+	e.mustStatus(t, e.do(t, ana, "DELETE", famPath(id, "/miembros/"+strconv.FormatInt(e.ownPerfil(t, cris), 10)), nil), http.StatusNoContent)
+	if exists(crisBday) {
+		t.Error("the cumple of a removed account is still there")
+	}
+	if !exists(anaBday) {
+		t.Error("the cumple of a remaining member was deleted")
+	}
+	if n := e.count(t, `SELECT count(*) FROM deseos WHERE ocasion_id IN (?, ?, ?)`, beaBday, kidBday, crisBday); n != 0 {
+		t.Errorf("%d wishes outlive their cumple", n)
+	}
+}

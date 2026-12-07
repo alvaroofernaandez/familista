@@ -140,10 +140,12 @@ func leave(ctx context.Context, tx *sql.Tx, m membership, cuentaID int64) error 
 }
 
 // removeAccount deletes from a family every perfil the account owns or manages,
-// plus what ties them to its occasions: participation in amigo draws not yet
-// made and the account's reservations on the family's wishes.
+// plus what ties them to its occasions: their birthday occasions, participation
+// in amigo draws not yet made and the account's reservations on the family's wishes.
 func removeAccount(ctx context.Context, tx *sql.Tx, familiaID, cuentaID int64) error {
 	for _, q := range []string{
+		`DELETE FROM ocasiones
+		 WHERE familia_id = ?2 AND tipo = 'cumple' AND perfil_id IN (SELECT id FROM perfiles WHERE cuenta_id = ?1)`,
 		`DELETE FROM amigo_participantes
 		 WHERE perfil_id IN (SELECT id FROM perfiles WHERE cuenta_id = ?1)
 		   AND ocasion_id IN (SELECT id FROM ocasiones WHERE familia_id = ?2)
