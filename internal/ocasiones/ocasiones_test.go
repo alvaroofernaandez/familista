@@ -752,3 +752,35 @@ func TestAmigoOccasionNeedsNoDateAndSeedsParticipantsAndBudgets(t *testing.T) {
 		}
 	}
 }
+
+func TestUpdateRefusesToStrandWishesOfOtherPerfiles(t *testing.T) {
+	e := newEnv(t)
+	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
+	fam := e.family(t, ana, ben)
+	one := func(id int64) string { return path(fam, "/", strconv.FormatInt(id, 10)) }
+	create := func(body map[string]any) int64 {
+		r := e.do(t, ana.cuenta, "POST", path(fam), body)
+		if r.status != 201 {
+			t.Fatalf("create = %d %v", r.status, r.body)
+		}
+		return int64(r.body["id"].(float64))
+	}
+	grupo := create(map[string]any{"nombre": "Cena", "fecha": "2027-05-05", "tipo": "grupo"})
+	cumple := create(map[string]any{"nombre": "Cumple Ben", "fecha": "2027-05-06", "tipo": "cumple", "perfilId": ben.perfil})
+	e.wish(t, grupo, ana.perfil, "Libro")
+	e.wish(t, grupo, ben.perfil, "Disco")
+	e.wish(t, cumple, ben.perfil, "Gorra")
+
+	if r := e.do(t, ana.cuenta, "PATCH", one(grupo), map[string]any{"nombre": "Cena", "fecha": "2027-05-05", "tipo": "cumple", "perfilId": ana.perfil}); r.status != 409 || r.body["error"] != "has_wishes" {
+		t.Errorf("grupo with wishes of others to cumple = %d %v, want 409 has_wishes", r.status, r.body)
+	}
+	if r := e.do(t, ana.cuenta, "PATCH", one(cumple), map[string]any{"nombre": "Cumple Ben", "fecha": "2027-05-06", "tipo": "cumple", "perfilId": ana.perfil}); r.status != 409 || r.body["error"] != "has_wishes" {
+		t.Errorf("cumple to another perfil with wishes = %d %v, want 409 has_wishes", r.status, r.body)
+	}
+	if r := e.do(t, ana.cuenta, "PATCH", one(cumple), map[string]any{"nombre": "Cumple de Ben", "fecha": "2027-06-06", "tipo": "cumple", "perfilId": ben.perfil}); r.status != 200 {
+		t.Errorf("rename a cumple keeping its perfil = %d %v", r.status, r.body)
+	}
+	if r := e.do(t, ana.cuenta, "PATCH", one(grupo), map[string]any{"nombre": "Fiesta", "fecha": "2027-05-05", "tipo": "grupo"}); r.status != 200 {
+		t.Errorf("rename a grupo = %d %v", r.status, r.body)
+	}
+}

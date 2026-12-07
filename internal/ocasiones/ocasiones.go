@@ -98,6 +98,7 @@ var (
 	errNotFound  = errors.New("ocasiones: not found")
 	errForbidden = errors.New("ocasiones: admins only")
 	errInvalid   = errors.New("ocasiones: invalid input")
+	errHasWishes = errors.New("ocasiones: wishes of other perfiles")
 )
 
 // role returns the viewer's role in the family, or errNotFound.
@@ -417,6 +418,14 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 	if err == nil {
 		err = s.checkPerfil(ctx, id, in)
 	}
+	if err == nil && tipo == tipoCumple {
+		// A cumple shows only its perfil's wishes: those of anyone else would be stranded.
+		var others int
+		err = s.db.QueryRowContext(ctx, `SELECT count(*) FROM deseos WHERE ocasion_id = ? AND perfil_id != ?`, oid, in.PerfilID).Scan(&others)
+		if err == nil && others > 0 {
+			err = errHasWishes
+		}
+	}
 	if err != nil {
 		s.answer(w, "update occasion", err)
 		return
@@ -478,6 +487,8 @@ func (s *Service) answer(w http.ResponseWriter, what string, err error) {
 		writeError(w, http.StatusForbidden, "admins_only")
 	case errors.Is(err, errInvalid):
 		writeError(w, http.StatusBadRequest, "invalid_occasion")
+	case errors.Is(err, errHasWishes):
+		writeError(w, http.StatusConflict, "has_wishes")
 	default:
 		s.fail(w, what, err)
 	}
