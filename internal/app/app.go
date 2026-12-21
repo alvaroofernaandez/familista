@@ -28,12 +28,21 @@ import (
 	"github.com/alvaroofernaandez/familista/web"
 )
 
-// Run executes the program: `healthcheck` probes a running server, anything
-// else starts the server and blocks until ctx is cancelled.
+// Run executes the program: `healthcheck` probes a running server,
+// `sugerencias` triages the suggestions (see sugerencias.Triaje), anything else
+// starts the server and blocks until ctx is cancelled.
 func Run(ctx context.Context, args []string, getenv func(string) string, stdout io.Writer) error {
 	cfg := LoadConfig(getenv)
 	if len(args) > 0 && args[0] == "healthcheck" {
 		return Healthcheck(ctx, healthURL(cfg.Addr))
+	}
+	if len(args) > 0 && args[0] == "sugerencias" {
+		database, err := db.Open(cfg.DatabasePath) // no migrations: the running server owns them
+		if err != nil {
+			return fmt.Errorf("open database: %w", err)
+		}
+		defer database.Close()
+		return sugerencias.Triaje(ctx, database, time.Now(), args[1:], stdout)
 	}
 	return serve(ctx, cfg, stdout)
 }
