@@ -40,3 +40,18 @@ export function birthdayOccasion(nombre: string, cumple: Day | null, today: Date
   const fecha = nextDate(cumple.mes, cumple.dia, today);
   return { nombre: `Cumple ${nombre} ${fecha.slice(0, 4)}`, fecha };
 }
+
+export type FirstKind = 'reyes' | 'navidad' | 'cumple' | 'amigo' | 'otra';
+
+/**
+ * The occasion a new family starts with. Reyes, Navidad and cumple carry the year in their name (O3),
+ * so next year gets its own cartas; for cumple, `fecha` is a birth date and only its day and month count.
+ */
+export function firstOccasion(kind: FirstKind, nombre: string, fecha: string, today: Date): { nombre: string; fecha: string; tipo: Preset['tipo'] } {
+  if (kind === 'amigo' || kind === 'otra') return { nombre: nombre.trim(), fecha, tipo: kind === 'amigo' ? 'amigo' : 'grupo' };
+  const named = (label: string, next: string) => ({ nombre: `${label} ${next.slice(0, 4)}`, fecha: next, tipo: 'grupo' as const });
+  if (kind === 'reyes') return named('Reyes Magos', nextDate(1, 6, today));
+  if (kind === 'navidad') return named('Navidad', nextDate(12, 25, today));
+  const [, month, day] = fecha.split('-').map(Number);
+  return named('Cumpleaños', nextDate(month, day, today));
+}

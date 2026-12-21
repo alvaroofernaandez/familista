@@ -21,14 +21,23 @@ import CardHead from '../../components/CardHead.astro';
             <option value="reyes">Reyes Magos</option>
             <option value="navidad">Navidad</option>
             <option value="cumple">Cumpleaños</option>
+            <option value="amigo">Amigo invisible</option>
+            <option value="otra">Otra ocasión</option>
           </select>
         </div>
+        <span class="field__hint" id="amigo-hint" hidden>Un sorteo secreto: cada persona regala a otra. Cuando se una tu familia, añade a los participantes desde la sala.</span>
+      </div>
+      <div class="field" id="nombre-ocasion-field" hidden>
+        <label class="field__label" for="nombre-ocasion">Nombre de la ocasión</label>
+        <input class="input" id="nombre-ocasion" maxlength="60" placeholder="Bodas de oro de los abuelos" autocomplete="off" aria-describedby="nombre-ocasion-error" />
+        <span class="field__error" id="nombre-ocasion-error" hidden>Escribe cómo se llama la ocasión.</span>
       </div>
       <div class="field" id="fecha-field" hidden>
-        <label class="field__label" for="fecha">Fecha del cumpleaños</label>
+        <label class="field__label" for="fecha" id="fecha-label">Fecha del cumpleaños</label>
         <div class="date-wrap">
-          <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" aria-describedby="fecha-error" />
+          <input class="input" id="fecha" type="date" min="1900-01-01" max="2200-12-31" aria-describedby="fecha-hint fecha-error" />
         </div>
+        <span class="field__hint" id="fecha-hint" hidden>Puedes dejarla sin elegir: el día se vota en la sala.</span>
         <span class="field__error" id="fecha-error" hidden>Elige una fecha.</span>
       </div>
       <label class="check">
@@ -43,13 +52,14 @@ import CardHead from '../../components/CardHead.astro';
 <script>
   import { api, busy, showAlert } from '../../scripts/api';
   import { message } from '../../scripts/familias';
-  import { nextDate } from '../../lib/occasions';
+  import { firstOccasion, nextDate, type FirstKind } from '../../lib/occasions';
 
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const form = $<HTMLFormElement>('#form');
   const input = $<HTMLInputElement>('#nombre');
   const fieldError = $('#nombre-error');
   const occasion = $<HTMLSelectElement>('#ocasion');
+  const occasionName = $<HTMLInputElement>('#nombre-ocasion');
   const date = $<HTMLInputElement>('#fecha');
   const alert = $('#error');
   const submit = $<HTMLButtonElement>('#submit');
@@ -62,23 +72,39 @@ import CardHead from '../../components/CardHead.astro';
     input.removeAttribute('aria-invalid');
     fieldError.hidden = true;
   });
-  occasion.addEventListener('change', () => {
-    $('#fecha-field').hidden = occasion.value !== 'cumple';
-  });
-  date.addEventListener('input', () => {
+  const clearNameError = () => {
+    occasionName.removeAttribute('aria-invalid');
+    $('#nombre-ocasion-error').hidden = true;
+  };
+  const clearDateError = () => {
     date.removeAttribute('aria-invalid');
     $('#fecha-error').hidden = true;
-  });
+  };
+  occasionName.addEventListener('input', clearNameError);
+  date.addEventListener('input', clearDateError);
 
-  // One occasion per year: the year is part of the name (O3), so next year gets its own cartas.
-  function firstOccasion(): { nombre: string; fecha: string } | null {
-    const named = (nombre: string, fecha: string) => ({ nombre: `${nombre} ${fecha.slice(0, 4)}`, fecha });
-    if (occasion.value === 'reyes') return named('Reyes Magos', nextDate(1, 6, new Date()));
-    if (occasion.value === 'navidad') return named('Navidad', nextDate(12, 25, new Date()));
-    // The input holds a birth date: only its day and month count, the occasion is the next birthday.
-    const [, month, day] = date.value.split('-').map(Number);
-    return named('Cumpleaños', nextDate(month, day, new Date()));
+  const kind = () => occasion.value as FirstKind;
+  const isOwn = () => kind() === 'amigo' || kind() === 'otra';
+
+  // Shows the fields the chosen kind needs. The date starts empty each time: a birth date is no use as an occasion day.
+  function syncKind() {
+    const now = new Date();
+    const cumple = kind() === 'cumple';
+    $('#amigo-hint').hidden = kind() !== 'amigo';
+    $('#nombre-ocasion-field').hidden = !isOwn();
+    occasionName.value = kind() === 'amigo' ? 'Amigo invisible' : '';
+    $('#fecha-field').hidden = !cumple && !isOwn();
+    $('#fecha-label').textContent = cumple ? 'Fecha del cumpleaños' : 'Fecha de la ocasión';
+    $('#fecha-hint').hidden = kind() !== 'amigo';
+    $('#fecha-error').textContent = cumple ? 'Elige una fecha.' : 'Elige una fecha a partir de hoy.';
+    date.value = '';
+    date.min = cumple ? '1900-01-01' : nextDate(now.getMonth() + 1, now.getDate(), now);
+    date.required = cumple || kind() === 'otra';
+    clearNameError();
+    clearDateError();
   }
+  occasion.addEventListener('change', syncKind);
+  syncKind();
 
   // Where to go once the family exists; set when only the first occasion failed.
   let created = '';
@@ -93,7 +119,13 @@ import CardHead from '../../components/CardHead.astro';
       input.focus();
       return;
     }
-    if (occasion.value === 'cumple' && !date.value) {
+    if (isOwn() && !occasionName.value.trim()) {
+      occasionName.setAttribute('aria-invalid', 'true');
+      $('#nombre-ocasion-error').hidden = false;
+      occasionName.focus();
+      return;
+    }
+    if ((kind() === 'cumple' || isOwn()) && !date.checkValidity()) {
       date.setAttribute('aria-invalid', 'true');
       $('#fecha-error').hidden = false;
       date.focus();
@@ -106,11 +138,11 @@ import CardHead from '../../components/CardHead.astro';
       if (r.status === 401) return location.replace('/entrar');
       return showAlert(alert, message(r.code));
     }
-    const first = firstOccasion();
-    const o = first ? await api('POST', `/api/familias/${r.data.id}/ocasiones`, { ...first, tipo: 'grupo', perfilId: 0 }) : null;
+    const first = firstOccasion(kind(), occasionName.value, date.value, new Date());
+    const o = await api('POST', `/api/familias/${r.data.id}/ocasiones`, { ...first, perfilId: 0 });
     const withoutAccount = $<HTMLInputElement>('#sin-cuenta').checked;
     created = withoutAccount ? `/familia/personas?id=${r.data.id}&sin-cuenta=1` : `/familia?id=${r.data.id}`;
-    if (o && !o.ok) {
+    if (!o.ok) {
       // The family exists; say what failed and let the next press continue to it.
       done();
       submit.textContent = 'Seguir a la familia';
