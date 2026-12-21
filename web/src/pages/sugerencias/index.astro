@@ -20,7 +20,8 @@ import CardHead from '../../components/CardHead.astro';
     </CardHead>
     <div class="field">
       <label class="field__label" for="idea">Tu idea</label>
-      <textarea class="textarea" id="idea" name="idea" placeholder="Me gustaría poder…" maxlength="2000" required></textarea>
+      <textarea class="textarea" id="idea" name="idea" placeholder="Me gustaría poder…" maxlength="2000" aria-describedby="idea-hint" required></textarea>
+      <span class="field__hint" id="idea-hint">No pongas nombres ni datos de otras personas. Leemos cada idea con ayuda de una IA y podemos publicarla en GitHub, reescrita y sin datos personales. <a href="/privacidad">Más información</a>.</span>
     </div>
     <button class="btn btn--block" type="submit" id="idea-send">Enviar sugerencia</button>
   </form>
