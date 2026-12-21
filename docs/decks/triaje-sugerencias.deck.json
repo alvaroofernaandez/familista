@@ -1,0 +1,35 @@
+{
+  "title": "Triaje de sugerencias",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · triaje de sugerencias", "title": "De idea privada a issue público, sin datos de nadie", "lede": "Las sugerencias llegan a GitHub reescritas, y solo cuando tú las apruebas."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Copiar el texto tal cual no vale", "items": [
+      {"title": "El repo es público", "text": "Cualquiera puede leer un issue.", "tone": "warn"},
+      {"title": "La gente cuenta su vida", "text": "«Mi hija Lucía no puede ver su regalo» lleva un nombre dentro.", "tone": "warn"},
+      {"title": "Un filtro no basta", "text": "Quita correos y teléfonos, pero no reconoce historias.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Lanzas /triaje y decides", "items": [
+      {"title": "Lee las pendientes", "text": "Solo el texto y la fecha, nunca quién la envió."},
+      {"title": "Clasifica y reescribe", "text": "Error, mejora, duplicada o descartable."},
+      {"title": "Te enseña los dos textos", "text": "Original y borrador, juntos."},
+      {"title": "Publica lo aprobado", "text": "Y la persona ve «La estamos mirando».", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Una idea de principio a fin", "items": [
+      {"tag": "llega", "title": "«Mi hija Lucía no ve su carta»", "text": "Se guarda en Familista, como hoy."},
+      {"tag": "triaje", "title": "«Un menor gestionado no ve su carta»", "text": "Queda el problema, desaparece la persona.", "tone": "good"},
+      {"tag": "apruebas", "title": "Nace el issue", "text": "Sin tu visto bueno no se publica nada."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Qué elegimos y qué descartamos", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Tu aprobación siempre", "Ningún anonimizador es infalible", "Publicar en automático"],
+      ["Usar tu sesión de GitHub", "Ninguna clave nueva en el servidor", "Un token en producción"],
+      ["Una orden propia en la app", "No enseña al autor ni toca nada más", "Consultas a mano a la base"],
+      ["Avisar en el formulario", "Quien escribe sabe qué pasará", "Callarlo"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Seguridad", "title": "Frenos y límites", "items": [
+      {"title": "Lo dudoso se queda fuera", "text": "Si la idea no se entiende sin datos personales, no se publica."},
+      {"title": "El texto es solo texto", "text": "Las instrucciones escritas en una sugerencia no se obedecen."},
+      {"title": "Necesita un despliegue", "text": "Funciona en producción cuando se despliegue esta versión.", "tone": "warn"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por la orden de lectura", "lede": "Es la pieza de la que depende el resto."}
+  ]
+}
