@@ -1,0 +1,27 @@
+{
+  "title": "Tarjetas del README",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · readme", "title": "Cada función del README tiene su dibujo", "lede": "La sección «Y además» pasa de una lista de texto a tarjetas ilustradas, como «Lo que trae».", "note": "Solo cambia cómo se ve el README; la app no se toca."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "La mitad del README es una lista seca", "items": [
+      {"title": "Dos estilos", "text": "Arriba tarjetas con dibujos, abajo 13 viñetas de texto.", "tone": "warn"},
+      {"title": "Lo nuevo no luce", "text": "Amigo invisible, temas y la app instalable quedan escondidos en la lista.", "tone": "warn"},
+      {"title": "Cuesta leerla", "text": "Trece frases seguidas no se escanean de un vistazo.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo se hace", "title": "Dos pasos con el mismo generador", "items": [
+      {"title": "Dibujar 8 tarjetas", "text": "Con brand/tools/cmd/readme: mismas pegatinas, caras, colores y letra que las actuales."},
+      {"title": "Revisar cada PNG", "text": "Mirarlas una a una: nada cortado ni solapado."},
+      {"title": "Cambiar la lista por la cuadrícula", "text": "Dos columnas, cada una con su frase y su texto alternativo.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Qué se mantiene", "title": "Ninguna función se pierde", "items": [
+      {"title": "Las 13 viñetas", "text": "Se agrupan en 8 tarjetas; cada detalle sigue en su frase."},
+      {"title": "El estilo", "text": "1200x800, mancha de color, título dibujado, como las seis de arriba."},
+      {"title": "Accesibilidad", "text": "Cada imagen lleva texto alternativo."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["8 tarjetas agrupadas", "Cuadrícula par y legible", "13 tarjetas, una por viñeta"],
+      ["Generador del repo", "Mismo estilo exacto y regenerable", "Capturas de pantalla de la app"]
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Dibujar las 8 tarjetas", "lede": "Después, la cuadrícula en el README y un commit."}
+  ]
+}
