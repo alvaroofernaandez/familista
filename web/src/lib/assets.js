@@ -4,5 +4,6 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const versioned = (path: string): string =>
+/** @param {string} path @returns {string} */
+export const versioned = (path) =>
   `${path}?v=${createHash('sha256').update(readFileSync(join(process.cwd(), 'static', path))).digest('hex').slice(0, 10)}`;
