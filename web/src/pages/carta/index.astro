@@ -82,9 +82,10 @@ import Loading from '../../components/Loading.astro';
   </div>
 
   <dialog class="sheet" id="copy-sheet" aria-labelledby="copy-title">
-    <div class="sheet__head">
+    <div class="sheet__grip" data-drag aria-hidden="true"></div>
+    <div class="sheet__head" data-drag>
       <h2 class="sheet__title" id="copy-title">Copiar deseos</h2>
-      <button class="btn btn--ghost btn--icon" type="button" id="copy-close" aria-label="Cerrar">
+      <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Cerrar">
         <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg>
       </button>
     </div>
@@ -111,6 +112,7 @@ import Loading from '../../components/Loading.astro';
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
   import { avatar, confirmAction, el, icon, message, badge } from '../../scripts/familias';
+  import '../../scripts/sheet';
   import { showToast } from '../../scripts/toast';
   import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
   import { cartaCandidates, type CartaOccasion } from '../../lib/cartas-ocasion';
@@ -511,7 +513,6 @@ import Loading from '../../components/Loading.astro';
     if (options.length > 0) await loadSource();
   }
   from.addEventListener('change', loadSource);
-  $('#copy-close').addEventListener('click', () => sheet.close());
   $('#copy-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const ids = picked().map((i) => Number(i.value));

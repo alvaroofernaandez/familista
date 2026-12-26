@@ -16,6 +16,9 @@ export interface ToastOptions {
   action?: { label: string; run: () => void };
 }
 
+/** Removes a leaving toast when its animation never ends (none with reduced motion). */
+const LEAVE_FALLBACK_MS = 400;
+
 const defaultIcon: Record<ToastKind, string> = {
   info: 'enlace',
   success: 'exito',
@@ -58,9 +61,15 @@ export function showToast(text: string, opts: ToastOptions = {}): () => void {
   message.className = 'toast__text';
   message.textContent = text;
   toast.append(sprite(opts.icon ?? defaultIcon[kind]), message);
-  const remove = () => {
+  const drop = () => {
     toast.remove();
     if (opts.region && !opts.region.children.length) opts.region.hidden = true;
+  };
+  const remove = () => {
+    if (toast.hasAttribute('data-leaving')) return;
+    toast.setAttribute('data-leaving', '');
+    toast.addEventListener('animationend', drop);
+    setTimeout(drop, LEAVE_FALLBACK_MS);
   };
   if (opts.action) {
     const button = document.createElement('button');

@@ -3,6 +3,7 @@
 // when the sheet is dismissed (Escape, backdrop, close button or dragging it down).
 import { monthGrid, moveDay, type Day } from '../lib/calendar';
 import { maxDay } from '../lib/foto';
+import './sheet';
 
 const MIN_YEAR = 1900;
 
@@ -14,10 +15,6 @@ export interface PickOptions {
   minYear?: number;
   maxYear?: number;
 }
-/** Dragging the sheet down further than this closes it. */
-const CLOSE_DRAG_PX = 96;
-/** Upper bound for the closing animation when animationend never comes. */
-const CLOSE_FALLBACK_MS = 600;
 const GRID_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
 
 const monthName = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString('es-ES', { month: 'long' });
@@ -91,22 +88,9 @@ export function pickBirthday(initial: Day | null, trigger: HTMLElement, opts: Pi
       if (done) return;
       done = true;
       ac.abort();
-      let closed = false;
-      const closing = new AbortController();
-      const end = () => {
-        if (closed) return;
-        closed = true;
-        closing.abort();
-        sheet.removeAttribute('data-closing');
-        sheet.style.transform = '';
-        sheet.close();
-        trigger.focus();
-        resolve(value);
-      };
-      sheet.style.transition = '';
-      sheet.setAttribute('data-closing', '');
-      sheet.addEventListener('animationend', (e) => e.target === sheet && end(), { signal: closing.signal });
-      setTimeout(end, CLOSE_FALLBACK_MS);
+      if (sheet.open) sheet.close();
+      trigger.focus();
+      resolve(value);
     };
 
     days.addEventListener('keydown', (e) => {
@@ -131,8 +115,9 @@ export function pickBirthday(initial: Day | null, trigger: HTMLElement, opts: Pi
       render(false);
     }, on);
     q('#cal-clear').addEventListener('click', () => finish(null), on);
-    q('[data-close]').addEventListener('click', () => finish(undefined), on);
-    sheet.addEventListener('cancel', (e) => { e.preventDefault(); finish(undefined); }, on);
+    // Escape, "Cerrar", a tap outside and dragging down (scripts/sheet.ts) all end here. The `close` of a previous
+    // pick arrives after the sheet opened again: ignore it.
+    sheet.addEventListener('close', () => { if (!sheet.open) finish(undefined); }, on);
     // Focus trap: Tab wraps inside the sheet instead of leaving for the browser chrome.
     sheet.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
@@ -147,40 +132,6 @@ export function pickBirthday(initial: Day | null, trigger: HTMLElement, opts: Pi
         first.focus();
       }
     }, on);
-    // A click on the backdrop lands on the dialog itself, outside its box.
-    sheet.addEventListener('click', (e) => {
-      if (e.target !== sheet) return;
-      const r = sheet.getBoundingClientRect();
-      if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) finish(undefined);
-    }, on);
-
-    // Drag the grip or the title down to dismiss.
-    let startY: number | null = null;
-    let dy = 0;
-    for (const handle of sheet.querySelectorAll<HTMLElement>('[data-drag]')) {
-      handle.addEventListener('pointerdown', (e) => {
-        if ((e.target as Element).closest('button')) return;
-        startY = e.clientY;
-        dy = 0;
-        handle.setPointerCapture(e.pointerId);
-        sheet.style.transition = 'none';
-      }, on);
-      handle.addEventListener('pointermove', (e) => {
-        if (startY === null) return;
-        dy = Math.max(0, e.clientY - startY);
-        sheet.style.transform = `translateY(${dy}px)`;
-      }, on);
-      const release = () => {
-        if (startY === null) return;
-        startY = null;
-        if (dy > CLOSE_DRAG_PX) return finish(undefined);
-        sheet.style.transition = 'transform var(--dur-base) var(--ease-out)';
-        sheet.style.transform = '';
-      };
-      handle.addEventListener('pointerup', release, on);
-      handle.addEventListener('pointercancel', release, on);
-    }
-
     shown = '';
     render(false);
     sheet.showModal();

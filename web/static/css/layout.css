@@ -265,3 +265,27 @@ html, body { overflow-x: clip; }
 /* viewport-fit=cover: keep content out of the notch and rounded corners. */
 body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 .brandbar { padding-block-start: calc(var(--space-3) + env(safe-area-inset-top, 0px)); }
+
+/* ---------- From page to page ----------
+   The browser cross-fades two pages of the site; the bars are named, so they stay still while the screen changes,
+   and the mark slides to the new tab. nav.js adds the direction. Never longer than 240 ms: taps wait for it. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+.brandbar { view-transition-name: brandbar; }
+.app-head > .topbar { view-transition-name: topbar; }
+.app-shell > .sidebar { view-transition-name: sidebar; }
+.app-shell > .tabbar { view-transition-name: tabbar; }
+.tabbar__mark { view-transition-name: tab-mark; }
+::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: var(--ease-out); }
+/* The old page stays opaque underneath while the new one fades in on top: no dip to the bare canvas in between. */
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: page-in 240ms var(--ease-out) both; mix-blend-mode: normal; }
+html:active-view-transition-type(forward)::view-transition-new(root) { --page-from: 28px; }
+html:active-view-transition-type(back)::view-transition-new(root) { --page-from: -28px; }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--page-from, 0)); } }
+[data-motion="reduce"]::view-transition-group(*), [data-motion="reduce"]::view-transition-old(*), [data-motion="reduce"]::view-transition-new(*) { animation: none; }
+
+/* What was hidden until its data came rises into place. Only on the way from hidden to shown: painting it again does not replay it. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .app-content > :not(.loading, dialog, .sr-only, .toast-region) { animation: rise-in var(--dur-slow) var(--ease-out) backwards; }
+}
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }

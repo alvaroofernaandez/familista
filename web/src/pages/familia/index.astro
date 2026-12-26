@@ -58,9 +58,10 @@ import Loading from '../../components/Loading.astro';
   <ul class="list" id="past" hidden></ul>
 
   <dialog class="sheet" id="occasion-sheet" aria-labelledby="occasion-title">
-    <div class="sheet__head">
+    <div class="sheet__grip" data-drag aria-hidden="true"></div>
+    <div class="sheet__head" data-drag>
       <h2 class="sheet__title" id="occasion-title">Añadir una ocasión</h2>
-      <button class="btn btn--ghost btn--icon" type="button" id="occasion-close" aria-label="Cerrar">
+      <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Cerrar">
         <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg>
       </button>
     </div>
@@ -111,6 +112,7 @@ import Loading from '../../components/Loading.astro';
   import { api, busy, showAlert } from '../../scripts/api';
   import { canSetCover } from '../../lib/foto';
   import { COVER_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
+  import '../../scripts/sheet';
   import { showToast } from '../../scripts/toast';
   import { pickBirthday } from '../../scripts/birthday';
   import { birthdayOccasion, occasionPresets } from '../../lib/occasions';
@@ -400,13 +402,6 @@ import Loading from '../../components/Loading.astro';
     sheet.showModal();
     nameInput.focus();
   }
-  $('#occasion-close').addEventListener('click', () => sheet.close());
-  sheet.addEventListener('click', (e) => {
-    if (e.target !== sheet) return;
-    const r = sheet.getBoundingClientRect();
-    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    if (!inside) sheet.close();
-  });
   for (const [input, errorId] of [[nameInput, '#nombre-error']] as const) {
     input.addEventListener('input', () => {
       input.removeAttribute('aria-invalid');

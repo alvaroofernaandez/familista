@@ -70,14 +70,32 @@ export function showAlert(region: HTMLElement | null, text: string, retry?: () =
   }
 }
 
-/** Marks a button busy with a temporary label; returns a function that restores it. */
+/** An answer faster than this changes nothing on the button: a label that flashes reads as a glitch. */
+const BUSY_DELAY_MS = 180;
+
+/**
+ * Marks a button busy with a temporary label; returns a function that restores it.
+ * The button keeps its width: when the label and the ring do not fit, only the ring shows.
+ */
 export function busy(button: HTMLButtonElement, label: string): () => void {
   const before = Array.from(button.childNodes);
-  button.setAttribute('aria-busy', 'true');
+  const width = button.style.width;
   button.disabled = true;
-  button.textContent = label;
+  button.setAttribute('data-waiting', '');
+  const timer = setTimeout(() => {
+    button.style.width = `${button.offsetWidth}px`;
+    button.removeAttribute('data-waiting');
+    button.setAttribute('aria-busy', 'true');
+    const text = document.createElement('span');
+    text.textContent = label;
+    button.replaceChildren(text);
+    if (button.scrollWidth > button.clientWidth) text.className = 'sr-only';
+  }, BUSY_DELAY_MS);
   return () => {
+    clearTimeout(timer);
+    button.removeAttribute('data-waiting');
     button.removeAttribute('aria-busy');
+    button.style.width = width;
     button.disabled = false;
     button.replaceChildren(...before);
   };
