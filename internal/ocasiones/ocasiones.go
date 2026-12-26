@@ -259,7 +259,11 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 		s.fail(w, "list occasions", err)
 		return
 	}
-	today := s.today()
+	writeJSON(w, http.StatusOK, map[string]any{"ocasiones": views(occs, s.today()), "puedeEditar": rol == "admin"})
+}
+
+// views are the occasions in screen order: upcoming by date, then past ones from the latest, then undated.
+func views(occs []occasion, today time.Time) []view {
 	out := make([]view, 0, len(occs))
 	for _, o := range occs {
 		out = append(out, o.view(today))
@@ -276,7 +280,20 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 		}
 		return out[i].Proxima < out[j].Proxima
 	})
-	writeJSON(w, http.StatusOK, map[string]any{"ocasiones": out, "puedeEditar": rol == "admin"})
+	return out
+}
+
+// Proxima is the family's nearest upcoming occasion as its screens show it, or nil. It checks no
+// membership: the composition root gives it to the family list, which already did.
+func (s *Service) Proxima(ctx context.Context, familiaID int64) (any, error) {
+	occs, err := s.load(ctx, familiaID)
+	if err != nil {
+		return nil, err
+	}
+	if out := views(occs, s.today()); len(out) > 0 && out[0].Fecha != "" && !out[0].Pasada {
+		return out[0], nil
+	}
+	return nil, nil
 }
 
 // cartaView is one perfil's carta in an occasion, as the family sees it: who,

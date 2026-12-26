@@ -206,11 +206,10 @@ import Scene from '../../components/Scene.astro';
       render();
       dress();
     }
-    // The reservas ride along; they are dropped below when the carta turns out to be editable.
-    const [r, ps, rr] = await Promise.all([
+    // The reservas ride along, unless the carta is already known to be one they are never shown in.
+    const [r, rr] = await Promise.all([
       fetched ?? api<Carta>('GET', base() + '/carta'),
-      api<{ perfiles: { id: number; propio: boolean }[] }>('GET', '/api/perfiles'),
-      api<{ reservas: { deseo: number; porTi: boolean }[] }>('GET', base() + '/reservas'),
+      propia || kept?.perfil.editable ? null : api<{ reservas: { deseo: number; porTi: boolean }[] }>('GET', base() + '/reservas'),
     ]);
     $('#loading').hidden = true;
     if (!r.ok) return fail(r.code, r.status);
@@ -219,11 +218,11 @@ import Scene from '../../components/Scene.astro';
     confirmed = carta.deseos.map((d) => d.id);
     keep();
     const was = propia;
-    propia = ps.ok && ps.data.perfiles.some((p) => p.id === perfil && p.propio);
+    propia = carta.perfil.propio;
     reservas = new Map();
     // Only people who do not own or manage the carta ever ask for reservations.
     if (!carta.perfil.editable) {
-      if (rr.ok) reservas = new Map(rr.data.reservas.map((x) => [x.deseo, x.porTi]));
+      if (rr?.ok) reservas = new Map(rr.data.reservas.map((x) => [x.deseo, x.porTi]));
     }
     only();
     showAlert(alert, '');
@@ -242,12 +241,10 @@ import Scene from '../../components/Scene.astro';
     if (theme) document.documentElement.setAttribute('data-wp-theme', theme);
   }
 
-  // Close goes back to the occasion's screen once we know its family.
-  async function linkBack() {
-    await ensureOccasions();
-    const here = occasions.find((o) => o.id === ocasion);
+  // Close goes back to the occasion's screen.
+  function linkBack() {
     const close = document.querySelector<HTMLAnchorElement>('#topbar-back');
-    if (here && close) close.href = `/familia/ocasion?id=${here.familiaId}&ocasion=${ocasion}`;
+    if (close) close.href = `/familia/ocasion?id=${carta.ocasion.familiaId}&ocasion=${ocasion}`;
   }
 
   function render() {

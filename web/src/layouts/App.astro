@@ -49,8 +49,8 @@ const items = [
   <div class="app-shell wallpaper" style={wallpaperStyle(wallpaper, top)}>
     <nav class="sidebar" aria-label="Principal (escritorio)">
       <div class="sidebar__brand">
-        <img class="ill-light" src="/img/horizontal.svg" alt="Familista" width="138" height="36" />
-        <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="Familista" width="138" height="36" />
+        <img class="ill-light" src="/img/horizontal.svg" alt="Familista" width="138" height="36" loading="lazy" />
+        <img class="ill-dark" src="/img/horizontal-reversed.svg" alt="Familista" width="138" height="36" loading="lazy" />
       </div>
       {items.map((i) => (
         <a class="sidebar__item" href={i.href} data-nav={i.key} aria-current={current === i.key ? 'page' : undefined}>

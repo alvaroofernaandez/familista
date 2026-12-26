@@ -28,7 +28,7 @@ prod). Baseline taken the same day on a local build: 20 screens, 390x844 and 128
 
 ## Tasks
 
-- [ ] T1 Speed: Gluten subset, no sidebar logos on phones, no wasted requests on cartas, next occasion inside `/api/familias`.
+- [x] T1 Speed: Gluten subset, no sidebar logos on phones, no wasted requests on cartas, next occasion inside `/api/familias`.
 - [ ] T2 Shared pieces: new icons, date leaf, countdown, "Más opciones" menu, card grammar in CSS, buttons that wrap.
 - [ ] T3 Inicio and Familia: family card with what comes next, occasion cards, grid on desktop.
 - [ ] T4 Ocasión and Personas: hero with countdown, cartas full/empty, person cards.

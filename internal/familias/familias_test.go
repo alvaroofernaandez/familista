@@ -1132,3 +1132,18 @@ func TestManagedPerfilCap(t *testing.T) {
 	bea := e.cuenta(t, "bea@x.es", "Bea")
 	e.mustStatus(t, e.do(t, bea, "POST", "/api/perfiles", map[string]string{"nombre": "Suyo"}), http.StatusCreated)
 }
+
+func TestFamilyListCarriesTheNextOccasion(t *testing.T) {
+	e := newEnv(t, func(c *familias.Config) {
+		c.Proxima = func(_ context.Context, familiaID int64) (any, error) {
+			return map[string]any{"nombre": "Reyes", "familia": familiaID}, nil
+		}
+	})
+	ana := e.cuenta(t, "ana@x.es", "Ana")
+	id := e.createFamily(t, ana, "Familia Ruiz")
+	fam := e.mustStatus(t, e.do(t, ana, "GET", "/api/familias", nil), http.StatusOK).list("familias")[0]
+	next, _ := fam["proxima"].(map[string]any)
+	if next["nombre"] != "Reyes" || next["familia"] != float64(id) {
+		t.Errorf("proxima = %v", fam["proxima"])
+	}
+}

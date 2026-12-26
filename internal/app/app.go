@@ -125,10 +125,15 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return sugerencias.Author{ID: c.ID, Email: c.Email, Name: c.Name}, ok
 	}, log)
 
+	occasions := ocasiones.New(database, func(w http.ResponseWriter, r *http.Request) (ocasiones.Viewer, bool) {
+		c, ok := accounts.Authenticate(w, r)
+		return ocasiones.Viewer{CuentaID: c.ID}, ok
+	}, sender, ocasiones.Config{PublicURL: cfg.PublicURL, Location: reminderLocation(), SendHour: reminderHour, Log: log})
+
 	families := familias.New(database, func(w http.ResponseWriter, r *http.Request) (familias.Viewer, bool) {
 		c, ok := accounts.Authenticate(w, r)
 		return familias.Viewer{CuentaID: c.ID, Name: c.Name, Email: c.Email}, ok
-	}, familias.Config{PublicURL: cfg.PublicURL, Site: web.Dist(), Log: log, Mail: sender, NewPrueba: newPrueba(cfg)})
+	}, familias.Config{PublicURL: cfg.PublicURL, Site: web.Dist(), Log: log, Mail: sender, Proxima: occasions.Proxima, NewPrueba: newPrueba(cfg)})
 
 	photos := fotos.New(database, func(w http.ResponseWriter, r *http.Request) (fotos.Viewer, bool) {
 		c, ok := accounts.Authenticate(w, r)
@@ -146,10 +151,6 @@ func serve(ctx context.Context, cfg Config, stdout io.Writer) error {
 		return listas.Viewer{CuentaID: c.ID}, ok
 	}, listas.Config{Log: log, WillDelete: reservations.WillDeleteDeseo})
 
-	occasions := ocasiones.New(database, func(w http.ResponseWriter, r *http.Request) (ocasiones.Viewer, bool) {
-		c, ok := accounts.Authenticate(w, r)
-		return ocasiones.Viewer{CuentaID: c.ID}, ok
-	}, sender, ocasiones.Config{PublicURL: cfg.PublicURL, Location: reminderLocation(), SendHour: reminderHour, Log: log})
 	if !cfg.Proximamente { // the notice mode has no users to remind
 		defer startReminders(ctx, occasions, time.Hour)()
 	}

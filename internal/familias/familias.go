@@ -64,6 +64,8 @@ type Config struct {
 	Now       func() time.Time // default time.Now
 	Log       *slog.Logger     // default: discard
 	Mail      mail.Sender      // sends invitation emails; nil disables them
+	// Proxima returns the next occasion of a family for its card, nil when there is none.
+	Proxima func(ctx context.Context, familiaID int64) (any, error)
 	// NewPrueba creates a test cuenta inside tx. Non-nil only on preprod
 	// (PRUEBAS=true); it enables POST /api/familias/{id}/pruebas.
 	NewPrueba func(ctx context.Context, tx *sql.Tx, now time.Time) (id int64, email, name string, err error)
@@ -149,6 +151,7 @@ type familySummary struct {
 	Portada  string `json:"portada"` // URL of the cover photo, "" when none
 	// Personas are the first members, for the avatar stack on the family card.
 	Personas []stackPerson `json:"personas"`
+	Proxima  any           `json:"proxima"` // the next occasion (see Config.Proxima), null when none
 }
 
 // maxStack is how many members a family card shows as avatars.
@@ -211,6 +214,13 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request, v Viewer) {
 		var err error
 		if out[i].Personas, err = s.stackOf(r.Context(), out[i].ID); err != nil {
 			s.fail(w, "list family members", err)
+			return
+		}
+		if s.cfg.Proxima == nil {
+			continue
+		}
+		if out[i].Proxima, err = s.cfg.Proxima(r.Context(), out[i].ID); err != nil {
+			s.fail(w, "next occasion", err)
 			return
 		}
 	}

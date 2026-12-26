@@ -15,10 +15,10 @@ export type Deseo = {
   ocasion: string;
   preview: Preview | null;
 };
-export type OcasionRef = { id: number; nombre: string; tipo: 'grupo' | 'cumple' };
+export type OcasionRef = { id: number; nombre: string; tipo: 'grupo' | 'cumple'; familiaId: number };
 export type Carta = {
   ocasion: OcasionRef;
-  perfil: { id: number; nombre: string; editable: boolean; foto: string; color: string };
+  perfil: { id: number; nombre: string; editable: boolean; propio: boolean; foto: string; color: string };
   deseos: Deseo[];
 };
 /** Deseo id -> reserved by the viewer. Absent = free. Never loaded for owners. */

@@ -929,3 +929,29 @@ func TestCatchUpNeverRemindsOfTodayOrThePast(t *testing.T) {
 		t.Fatalf("sent %d emails about today or the past", n)
 	}
 }
+
+func TestProximaIsTheNearestUpcomingOccasion(t *testing.T) {
+	e := newEnv(t)
+	ana := e.person(t, "Ana")
+	fam, quiet := e.family(t, ana), e.family(t, ana)
+	e.occasion(t, fam, "Boda", "2026-11-30", false, 0) // already passed
+	e.occasion(t, fam, "Reyes", "2027-01-06", false, 0)
+	e.occasion(t, fam, "Cumple de Ana", "1990-12-12", true, ana.perfil)
+	e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, 'Amigo sin día', '', 'amigo', 0)`, fam)
+	e.occasion(t, quiet, "Pasada", "2026-11-30", false, 0)
+
+	next := func(id int64) string {
+		got, err := e.svc.Proxima(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := json.Marshal(got)
+		return string(b)
+	}
+	if got := next(fam); !strings.Contains(got, `"nombre":"Cumple de Ana"`) || !strings.Contains(got, `"proxima":"2026-12-12"`) || !strings.Contains(got, `"dias":10`) {
+		t.Errorf("proxima = %s", got)
+	}
+	if got := next(quiet); got != "null" {
+		t.Errorf("a family with nothing ahead = %s, want null", got)
+	}
+}

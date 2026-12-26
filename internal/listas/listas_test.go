@@ -577,3 +577,21 @@ func TestCartaPerfilCarriesAvatar(t *testing.T) {
 		t.Errorf("perfil without avatar = %v", perfil)
 	}
 }
+
+func TestCartaSaysItsFamilyAndIfItIsYours(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	fam := e.fam(t, w.anaP, w.beaP, w.abuelaP)
+	navidad := e.grupo(t, fam, "Navidad 2026")
+	for _, c := range []struct {
+		perfil int64
+		propio bool
+	}{{w.anaP, true}, {w.abuelaP, false}, {w.beaP, false}} {
+		r := e.do(t, w.ana, "GET", cartaIn(navidad, c.perfil), nil)
+		oc, _ := r.body["ocasion"].(map[string]any)
+		p, _ := r.body["perfil"].(map[string]any)
+		if oc["familiaId"] != float64(fam) || p["propio"] != c.propio {
+			t.Errorf("perfil %d: ocasion = %v, perfil = %v", c.perfil, oc, p)
+		}
+	}
+}

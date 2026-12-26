@@ -125,11 +125,13 @@ type carta struct {
 	OcasionID     int64
 	OcasionNombre string
 	OcasionTipo   string
+	FamiliaID     int64
 	PerfilID      int64
 	Nombre        string
 	Foto          string // URL of the avatar photo, "" when none
 	Color         string // avatar colour, "" when none
 	Editable      bool
+	Propio        bool // the viewer's own perfil, not one they manage
 }
 
 // cartaOf resolves a carta for a viewer. A carta exists when the perfil is a
@@ -141,16 +143,16 @@ type carta struct {
 func cartaOf(ctx context.Context, q querier, ocasionID, perfilID, cuentaID int64) (carta, error) {
 	c := carta{OcasionID: ocasionID, PerfilID: perfilID}
 	var owner int64
-	var shared bool
+	var shared, propio bool
 	err := q.QueryRowContext(ctx,
-		`SELECT o.nombre, o.tipo, p.nombre, p.cuenta_id,
+		`SELECT o.nombre, o.tipo, o.familia_id, p.nombre, p.cuenta_id, p.propio,
 		   coalesce((SELECT '/api/fotos/' || f.id || '?v=' || substr(f.sha256, 1, 16) FROM fotos f WHERE f.id = p.foto_id), ''), p.color, EXISTS (
 		   SELECT 1 FROM miembros m JOIN perfiles me ON me.id = m.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
 		   WHERE m.familia_id = o.familia_id)
 		 FROM ocasiones o JOIN miembros t ON t.familia_id = o.familia_id AND t.perfil_id = ?
 		 JOIN perfiles p ON p.id = t.perfil_id
 		 WHERE o.id = ? AND (o.tipo = 'grupo' OR o.perfil_id = p.id)`,
-		cuentaID, perfilID, ocasionID).Scan(&c.OcasionNombre, &c.OcasionTipo, &c.Nombre, &owner, &c.Foto, &c.Color, &shared)
+		cuentaID, perfilID, ocasionID).Scan(&c.OcasionNombre, &c.OcasionTipo, &c.FamiliaID, &c.Nombre, &owner, &propio, &c.Foto, &c.Color, &shared)
 	if errors.Is(err, sql.ErrNoRows) {
 		return carta{}, errNotFound
 	}
@@ -158,6 +160,7 @@ func cartaOf(ctx context.Context, q querier, ocasionID, perfilID, cuentaID int64
 		return carta{}, err
 	}
 	c.Editable = owner == cuentaID
+	c.Propio = propio && c.Editable
 	if !c.Editable && !shared {
 		return carta{}, errNotFound
 	}
@@ -261,8 +264,8 @@ func (s *Service) handleCarta(w http.ResponseWriter, r *http.Request, v Viewer, 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ocasion": map[string]any{"id": c.OcasionID, "nombre": c.OcasionNombre, "tipo": c.OcasionTipo},
-		"perfil":  map[string]any{"id": c.PerfilID, "nombre": c.Nombre, "editable": c.Editable, "foto": c.Foto, "color": c.Color},
+		"ocasion": map[string]any{"id": c.OcasionID, "nombre": c.OcasionNombre, "tipo": c.OcasionTipo, "familiaId": c.FamiliaID},
+		"perfil":  map[string]any{"id": c.PerfilID, "nombre": c.Nombre, "editable": c.Editable, "propio": c.Propio, "foto": c.Foto, "color": c.Color},
 		"deseos":  out,
 	})
 }
