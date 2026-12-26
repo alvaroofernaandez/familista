@@ -27,10 +27,11 @@ profile, and faster. Seventh round, from looking at the 17 screens at 390 and 12
 
 ## Tasks
 
-- [ ] T1 Shop link: price, name and photo from JSON-LD and microdata; stop reading when all is known. RED first.
-- [ ] T2 Occasion: how many are left and how many you give; cartas with wishes first. RED first, secrecy included.
-- [ ] T3 Profile: the person's cartas, straight to each one; an honest text when there is nothing.
-- [ ] T4 Wish without a photo: a gift in its own colour. Amigo room: shorter rows, centred draw.
-- [ ] T5 Speed: measure before and after, the opening of a carta from a profile included.
-- [ ] T6 Brand reference; check phone, computer, dark, high contrast, very large text, 320 px, WebKit and Firefox.
+- [x] T1 Shop link: price, name and photo from JSON-LD and microdata; stop reading when all is known. RED first.
+- [x] T2 Occasion: how many are left and how many you give; cartas with wishes first. RED first, secrecy included.
+- [x] T3 Profile: the person's cartas, straight to each one; an honest text when there is nothing.
+- [x] T4 Wish without a photo: a gift in its own colour. Amigo room: shorter rows, centred draw.
+- [x] T5 Speed: measure before and after, the opening of a carta from a profile included.
+  Slow phone, median of 3: a carta opened without its occasion 1.72 s → 1.39 s; occasion and profile unchanged (1.2 s).
+- [x] T6 Brand reference; check phone, computer, dark, high contrast, very large text, 320 px, WebKit and Firefox.
 - [ ] T7 Prod.
