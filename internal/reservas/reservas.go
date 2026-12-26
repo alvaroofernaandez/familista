@@ -7,8 +7,8 @@
 //
 // Privacy (D23): the owner of a carta, and the cuenta that manages it, must
 // never learn whether or by whom a deseo is reserved. Every endpoint here
-// answers them 403 before touching the reservas table, so no response of
-// theirs can depend on a reservation; no email goes to them either. The one
+// answers them 403 before touching the reservas table, or leaves their cartas
+// out of the query, so no response of theirs can depend on a reservation; no email goes to them either. The one
 // reservation per deseo is the primary key of the table, so it holds under
 // concurrent requests.
 package reservas
@@ -66,6 +66,7 @@ func New(d *db.DB, auth Authenticator, sender mail.Sender, cfg Config) *Service 
 // Routes registers the reservas API on mux.
 func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/ocasiones/{ocasion}/perfiles/{perfil}/reservas", s.signedIn(s.handleList))
+	mux.HandleFunc("GET /api/ocasiones/{ocasion}/reservas", s.signedIn(s.handleLeft))
 	mux.HandleFunc("POST /api/deseos/{id}/reserva", s.signedIn(s.handleReserve))
 	mux.HandleFunc("DELETE /api/deseos/{id}/reserva", s.signedIn(s.handleRelease))
 }
@@ -185,6 +186,61 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request, v Viewer, ocasion
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"reservas": out})
+}
+
+// handleLeft says how many wishes of each carta of an occasion are still free,
+// and how many the viewer gives. A carta the viewer owns or manages is left out
+// by the query itself: its owner gets the same answer whatever is reserved.
+func (s *Service) handleLeft(w http.ResponseWriter, r *http.Request, v Viewer) {
+	ocasion, ok := pathID(w, r, "ocasion")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	var member bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM ocasiones o JOIN miembros m ON m.familia_id = o.familia_id
+		   JOIN perfiles me ON me.id = m.perfil_id AND me.propio = 1 AND me.cuenta_id = ?
+		 WHERE o.id = ? AND o.tipo <> 'amigo')`, v.CuentaID, ocasion).Scan(&member)
+	if err == nil && !member {
+		err = errNotFound
+	}
+	if err != nil {
+		s.answer(w, "left", err)
+		return
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT p.id, count(*) - count(r.deseo_id), count(CASE WHEN r.cuenta_id = ? THEN 1 END)
+		 FROM ocasiones o JOIN miembros m ON m.familia_id = o.familia_id
+		 JOIN perfiles p ON p.id = m.perfil_id AND p.cuenta_id <> ?
+		 JOIN deseos d ON d.ocasion_id = o.id AND d.perfil_id = p.id
+		 LEFT JOIN reservas r ON r.deseo_id = d.id
+		 WHERE o.id = ? AND (o.tipo = 'grupo' OR o.perfil_id = p.id)
+		 GROUP BY p.id ORDER BY p.id`, v.CuentaID, v.CuentaID, ocasion)
+	if err != nil {
+		s.fail(w, "left", err)
+		return
+	}
+	defer rows.Close()
+	type carta struct {
+		Perfil int64 `json:"perfil"`
+		Libres int   `json:"libres"`
+		PorTi  int   `json:"porTi"`
+	}
+	out := []carta{}
+	for rows.Next() {
+		var c carta
+		if err := rows.Scan(&c.Perfil, &c.Libres, &c.PorTi); err != nil {
+			s.fail(w, "left", err)
+			return
+		}
+		out = append(out, c)
+	}
+	if err := rows.Err(); err != nil {
+		s.fail(w, "left", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"cartas": out})
 }
 
 func (s *Service) handleReserve(w http.ResponseWriter, r *http.Request, v Viewer) {

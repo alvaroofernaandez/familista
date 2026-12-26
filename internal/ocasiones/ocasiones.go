@@ -78,6 +78,7 @@ func New(d *db.DB, auth Authenticator, sender mail.Sender, cfg Config) *Service 
 func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/familias/{id}/ocasiones", s.signedIn(s.handleList))
 	mux.HandleFunc("GET /api/familias/{id}/ocasiones/{oid}", s.signedIn(s.handleDetail))
+	mux.HandleFunc("GET /api/perfiles/{perfil}/cartas", s.signedIn(s.handleCartas))
 	mux.HandleFunc("POST /api/familias/{id}/ocasiones", s.signedIn(s.handleCreate))
 	mux.HandleFunc("PATCH /api/familias/{id}/ocasiones/{oid}", s.signedIn(s.handleUpdate))
 	mux.HandleFunc("DELETE /api/familias/{id}/ocasiones/{oid}", s.signedIn(s.handleDelete))
@@ -310,7 +311,8 @@ type cartaView struct {
 
 // handleDetail returns an occasion with the cartas the viewer can open: every
 // member's for a group occasion, only the honoree's for a birthday. The viewer's
-// own carta comes first, then the perfiles they manage, then the rest by join order.
+// own carta comes first, then the perfiles they manage, then those with wishes, then the
+// empty ones, each by join order.
 func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer) {
 	id, ok := pathID(w, r, "id")
 	if !ok {
@@ -342,8 +344,9 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 		   (SELECT count(*) FROM deseos d WHERE d.ocasion_id = ? AND d.perfil_id = p.id), p.cuenta_id = ?, p.cuenta_id = ? AND p.propio = 1
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
 		 WHERE m.familia_id = ? AND ? <> 'amigo' AND (? = 0 OR p.id = ?)
-		 ORDER BY (p.cuenta_id = ? AND p.propio = 1) DESC, (p.cuenta_id = ?) DESC, m.joined_at, p.id`,
-		o.ID, v.CuentaID, v.CuentaID, id, o.Tipo, o.PerfilID, o.PerfilID, v.CuentaID, v.CuentaID)
+		 ORDER BY (p.cuenta_id = ? AND p.propio = 1) DESC, (p.cuenta_id = ?) DESC,
+		   EXISTS (SELECT 1 FROM deseos d WHERE d.ocasion_id = ? AND d.perfil_id = p.id) DESC, m.joined_at, p.id`,
+		o.ID, v.CuentaID, v.CuentaID, id, o.Tipo, o.PerfilID, o.PerfilID, v.CuentaID, v.CuentaID, o.ID)
 	if err != nil {
 		s.fail(w, "list cartas", err)
 		return
@@ -363,6 +366,67 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ocasion": o.view(s.today()), "cartas": cartas, "puedeEditar": rol == "admin"})
+}
+
+// maxCartasPerfil is how many cartas the page of a person shows.
+const maxCartasPerfil = 6
+
+// handleCartas lists the next cartas of a perfil in the families it shares with
+// the viewer (all of its families for whoever owns or manages it), with how many
+// wishes each one has. Never anything about reservations.
+func (s *Service) handleCartas(w http.ResponseWriter, r *http.Request, v Viewer) {
+	perfil, ok := pathID(w, r, "perfil")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	const shared = ` FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
+		 WHERE p.id = ? AND (p.cuenta_id = ? OR EXISTS (
+		   SELECT 1 FROM miembros me JOIN perfiles y ON y.id = me.perfil_id AND y.propio = 1
+		   WHERE me.familia_id = m.familia_id AND y.cuenta_id = ?))`
+	var visible bool
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM perfiles WHERE id = ? AND cuenta_id = ?) OR EXISTS (SELECT 1`+shared+`)`,
+		perfil, v.CuentaID, perfil, v.CuentaID, v.CuentaID).Scan(&visible); err != nil {
+		s.fail(w, "read perfil", err)
+		return
+	}
+	if !visible {
+		s.answer(w, "list cartas", errNotFound)
+		return
+	}
+	occs, err := s.query(ctx, `SELECT `+occasionCols+` FROM ocasiones
+		 WHERE fecha <> '' AND (tipo = 'grupo' OR (tipo = 'cumple' AND perfil_id = ?)) AND familia_id IN (SELECT m.familia_id`+shared+`)`,
+		perfil, perfil, v.CuentaID, v.CuentaID)
+	if err != nil {
+		s.fail(w, "list cartas", err)
+		return
+	}
+	familias := map[int64]int64{}
+	for _, o := range occs {
+		familias[o.ID] = o.FamiliaID
+	}
+	type carta struct {
+		view
+		FamiliaID int64  `json:"familiaId"`
+		Familia   string `json:"familia"`
+		Deseos    int    `json:"deseos"`
+	}
+	out := []carta{}
+	for _, o := range views(occs, s.today()) {
+		if o.Pasada || len(out) == maxCartasPerfil {
+			break
+		}
+		c := carta{view: o, FamiliaID: familias[o.ID]}
+		if err := s.db.QueryRowContext(ctx,
+			`SELECT nombre, (SELECT count(*) FROM deseos WHERE ocasion_id = ? AND perfil_id = ?) FROM familias WHERE id = ?`,
+			o.ID, perfil, c.FamiliaID).Scan(&c.Familia, &c.Deseos); err != nil {
+			s.fail(w, "count wishes", err)
+			return
+		}
+		out = append(out, c)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"cartas": out})
 }
 
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer) {

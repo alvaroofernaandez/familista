@@ -599,3 +599,59 @@ func TestAmigoOccasionHasNoReservations(t *testing.T) {
 		}
 	}
 }
+
+func leftPath(o int64) string { return "/api/ocasiones/" + id(o) + "/reservas" }
+
+func TestLeftToGivePerCartaOfAnOccasion(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	oc := e.general(t, w.anaP)
+	e.deseo(t, w.anaP, "Libro")
+	e.deseo(t, w.anaP, "Taza")
+	if r := e.do(t, w.bea, "GET", leftPath(oc)); r.status != 200 || strings.TrimSpace(r.raw) != `{"cartas":[{"perfil":`+id(w.anaP)+`,"libres":3,"porTi":0},{"perfil":`+id(w.abuelaP)+`,"libres":1,"porTi":0}]}` {
+		t.Fatalf("nothing reserved = %d %s", r.status, r.raw)
+	}
+	e.do(t, w.bea, "POST", reservaPath(w.deseoAna))
+	e.do(t, w.cai, "POST", reservaPath(w.deseoAbuela))
+	want := `{"cartas":[{"perfil":` + id(w.anaP) + `,"libres":2,"porTi":1},{"perfil":` + id(w.abuelaP) + `,"libres":0,"porTi":0}]}`
+	if r := e.do(t, w.bea, "GET", leftPath(oc)); strings.TrimSpace(r.raw) != want {
+		t.Errorf("Bea sees %s, want %s", r.raw, want)
+	}
+}
+
+// D23 for the counts: the cartas one owns or manages are not in the answer at all.
+func TestLeftToGiveNeverTellsTheOwnerOrTheManager(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	oc := e.general(t, w.anaP)
+	e.deseo(t, w.beaP, "Bufanda")
+	before := e.do(t, w.ana, "GET", leftPath(oc))
+	if !strings.Contains(before.raw, `"perfil":`+id(w.beaP)+`,`) {
+		t.Fatalf("Ana does not see Bea's carta: %s", before.raw)
+	}
+	for _, p := range []int64{w.anaP, w.abuelaP} {
+		if strings.Contains(before.raw, `"perfil":`+id(p)+`,`) {
+			t.Errorf("Ana is told about perfil %d, which is hers: %s", p, before.raw)
+		}
+	}
+	e.do(t, w.bea, "POST", reservaPath(w.deseoAna))
+	e.do(t, w.bea, "POST", reservaPath(w.deseoAbuela))
+	if after := e.do(t, w.ana, "GET", leftPath(oc)); after != before {
+		t.Errorf("the answer to Ana depends on her reservations: %s -> %s", before.raw, after.raw)
+	}
+}
+
+func TestLeftToGiveIsOnlyForTheFamily(t *testing.T) {
+	e := newEnv(t)
+	w := newWorld(t, e)
+	oc := e.general(t, w.anaP)
+	amigo := e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) SELECT familia_id, 'Amigo', '', 'amigo', 0 FROM ocasiones WHERE id = ?`, oc)
+	for name, tc := range map[string]struct {
+		cuenta, ocasion int64
+		want            int
+	}{"outsider": {w.eva, oc, 404}, "signed out": {0, oc, 401}, "unknown": {w.bea, 9999, 404}, "amigo": {w.bea, amigo, 404}} {
+		if r := e.do(t, tc.cuenta, "GET", leftPath(tc.ocasion)); r.status != tc.want {
+			t.Errorf("%s = %d, want %d", name, r.status, tc.want)
+		}
+	}
+}

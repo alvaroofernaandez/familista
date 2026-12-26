@@ -632,6 +632,70 @@ func TestDetailListsTheViewersOwnCartaFirstThenTheOnesTheyManage(t *testing.T) {
 	}
 }
 
+func TestDetailPutsTheCartasWithWishesBeforeTheEmptyOnes(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cleo, dan := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cleo"), e.person(t, "Dan")
+	fam := e.family(t, ana, ben, cleo, dan)
+	peque := e.exec(t, `INSERT INTO perfiles (cuenta_id, nombre, propio, created_at) VALUES (?, 'Peque', 0, 0)`, ana.cuenta)
+	e.exec(t, `INSERT INTO miembros (familia_id, perfil_id, joined_at) VALUES (?, ?, 0)`, fam, peque)
+	navidad := e.occasion(t, fam, "Navidad 2026", "2026-12-25", false, 0)
+	e.wish(t, navidad, cleo.perfil, "Libro")
+	e.wish(t, navidad, dan.perfil, "Taza")
+	e.wish(t, navidad, dan.perfil, "Bici")
+
+	var got []int64
+	for _, c := range e.do(t, ana.cuenta, "GET", path(fam, "/", strconv.FormatInt(navidad, 10)), nil).list("cartas") {
+		got = append(got, int64(c["perfilId"].(float64)))
+	}
+	want := []int64{ana.perfil, peque, cleo.perfil, dan.perfil, ben.perfil}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("carta order = %v, want own, managed, with wishes, empty = %v", got, want)
+	}
+}
+
+func TestCartasOfAPersonAreTheUpcomingOnesOfTheSharedFamilies(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, zoe := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Zoe")
+	shared, onlyBen, onlyAna := e.family(t, ana, ben), e.family(t, ben), e.family(t, ana)
+	reyes := e.occasion(t, shared, "Reyes 2027", "2027-01-06", false, 0)
+	navidad := e.occasion(t, shared, "Navidad 2026", "2026-12-25", false, 0)
+	cumple := e.occasion(t, shared, "Cumple de Ben", "2027-03-01", false, ben.perfil)
+	e.occasion(t, shared, "Cumple de Ana", "2027-02-01", false, ana.perfil)
+	e.occasion(t, shared, "Pasada", "2026-11-01", false, 0)
+	e.occasion(t, onlyBen, "De Ben", "2026-12-24", false, 0)
+	e.occasion(t, onlyAna, "De Ana", "2026-12-24", false, 0)
+	e.exec(t, `INSERT INTO ocasiones (familia_id, nombre, fecha, tipo, created_at) VALUES (?, 'Amigo', '2026-12-20', 'amigo', 0)`, shared)
+	e.wish(t, reyes, ben.perfil, "Bici")
+	e.wish(t, reyes, ana.perfil, "De otra persona")
+	e.exec(t, `INSERT INTO reservas (deseo_id, cuenta_id, created_at) SELECT id, ?, 0 FROM deseos WHERE titulo = 'Bici'`, ana.cuenta)
+
+	url := "/api/perfiles/" + strconv.FormatInt(ben.perfil, 10) + "/cartas"
+	r := e.do(t, ana.cuenta, "GET", url, nil)
+	var got []string
+	for _, c := range r.list("cartas") {
+		got = append(got, fmt.Sprint(c["id"], c["familiaId"], c["familia"], c["dias"], c["deseos"]))
+	}
+	want := []string{fmt.Sprint(navidad, shared, "Casa", 23, 0), fmt.Sprint(reyes, shared, "Casa", 35, 1), fmt.Sprint(cumple, shared, "Casa", 89, 0)}
+	if r.status != 200 || fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("cartas of Ben for Ana = %d %v, want %v", r.status, got, want)
+	}
+	if strings.Contains(fmt.Sprint(r.body), "reserv") {
+		t.Errorf("mentions reservations: %v", r.body)
+	}
+	if own := e.do(t, ben.cuenta, "GET", url, nil).list("cartas"); len(own) != 4 {
+		t.Errorf("Ben sees %d of his cartas, want 4 (both families)", len(own))
+	}
+	if s := e.do(t, zoe.cuenta, "GET", url, nil).status; s != 404 {
+		t.Errorf("a stranger = %d, want 404", s)
+	}
+	if s := e.do(t, 0, "GET", url, nil).status; s != 401 {
+		t.Errorf("signed out = %d, want 401", s)
+	}
+	if r := e.do(t, zoe.cuenta, "GET", "/api/perfiles/"+strconv.FormatInt(zoe.perfil, 10)+"/cartas", nil); r.status != 200 || len(r.list("cartas")) != 0 {
+		t.Errorf("somebody in no family = %d %v, want an empty list", r.status, r.body)
+	}
+}
+
 func TestDetailOfAGroupOccasionListsEveryMembersCartaWithWishCounts(t *testing.T) {
 	e := newEnv(t)
 	ana, ben := e.person(t, "Ana"), e.person(t, "Ben")
