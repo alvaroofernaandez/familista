@@ -200,7 +200,7 @@ import Scene from '../../components/Scene.astro';
     head(o);
     const kind = o.tipo === 'cumple' ? 'Cumpleaños' : o.tipo === 'amigo' ? 'Amigo invisible' : 'Para todos';
     $('#kind-text').textContent = kind;
-    setSub(recall<string>(`title:/familia?id=${familia}`) ?? kind);
+    setSub(recall<string>(`title:/familia?id=${familia}`) ?? (o.tipo === 'amigo' && kind === o.nombre ? 'Sorteo secreto' : kind));
     if (o.tipo === 'amigo') {
       if (!room) startAmigo(o);
       room = true;

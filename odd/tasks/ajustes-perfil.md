@@ -33,6 +33,6 @@ presentation of every carta, own and other people's, and consistency in the whol
 - [x] T3 Mi perfil: the page the family sees, edited block by block.
 - [x] T4 Familia and Inicio.
 - [x] T5 Cartas, own and other people's: header, wish card, detail.
-- [ ] T6 Same sizes in every grid and list of the app.
-- [ ] T7 Brand reference in step; check dark, high contrast, very large text, 320 px, WebKit and Firefox.
+- [x] T6 Same sizes in every grid and list of the app.
+- [x] T7 Brand reference in step; check dark, high contrast, very large text, 320 px, WebKit and Firefox.
 - [ ] T8 Prod.

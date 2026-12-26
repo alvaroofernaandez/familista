@@ -975,6 +975,7 @@ body {
 .sheet__grip::before { content: ""; position: absolute; inset: -12px -40px; }
 .sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); cursor: grab; touch-action: none; }
 .sheet__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--fs-h3); line-height: var(--leading-snug); }
+.sheet__form { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-3); }
 .sheet__actions { display: flex; justify-content: center; margin-top: var(--space-2); }
 
 /* A short screen scrolls what does not fit; the head stays, so the way out is always there. */
@@ -1140,11 +1141,13 @@ legend.field__label { padding: 0; }
 .segmented input:focus-visible + span { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
 
 /* Accent swatches (settings). */
-.swatches { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-.swatch { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); font-size: var(--fs-xs); font-weight: var(--weight-semibold); min-width: var(--tap); cursor: pointer; }
-.swatch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.swatches--many { grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); }
+.swatches--many .swatch { font-size: var(--fs-xs); }
+.swatch { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-block: var(--space-1); font-size: var(--fs-small); font-weight: var(--weight-semibold); text-align: center; cursor: pointer; }
+.swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .swatch__dot {
-  width: 40px; height: 40px; border-radius: var(--radius-full); border: var(--border-width-base) solid var(--border-strong); background: var(--swatch); display: grid; place-items: center; color: var(--swatch-fg);
+  width: 48px; height: 48px; border-radius: var(--radius-full); border: var(--border-width-base) solid var(--border-strong); background: var(--swatch); display: grid; place-items: center; color: var(--swatch-fg);
   outline: var(--focus-ring-width) solid transparent; outline-offset: 7px;
   transition: transform var(--dur-base) var(--ease-pop), box-shadow var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out), outline-offset var(--dur-base) var(--ease-pop);
 }
@@ -1243,7 +1246,7 @@ legend.field__label { padding: 0; }
 
 /* ---------- Lists, rows ---------- */
 
-.list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .row-item {
   display: flex; align-items: center; gap: var(--space-3); min-height: calc(var(--tap) + var(--space-3));
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
@@ -1258,8 +1261,17 @@ legend.field__label { padding: 0; }
 .row-item > .btn { flex: none; }
 /* The name and what it is; the badges go below a long name instead of squeezing it. */
 .row-item__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
-.row-item__title { min-width: 0; overflow-wrap: anywhere; font-weight: var(--weight-semibold); line-height: 1.3; }
+.row-item__title { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: var(--weight-semibold); line-height: 1.3; }
 .row-item__sub { font-size: var(--fs-small); color: var(--ink-muted); }
+/* A row with more text than fits: two lines always, the rest when it is opened, without stretching the others. */
+.list:has(> * > .row-item__more) { grid-auto-rows: auto; }
+.row-item__more { flex: 1 1 auto; min-width: 0; }
+.row-item__more > summary { display: flex; align-items: center; gap: var(--space-3); cursor: pointer; border-radius: var(--radius-sm); }
+.row-item__more .row-item__body { gap: var(--space-1); }
+.row-item__more .row-item__title { min-height: 2.6em; white-space: pre-line; }
+.row-item__more[open] .row-item__title { -webkit-line-clamp: none; }
+.row-item__more--whole > summary { pointer-events: none; }
+.row-item__more--whole > summary::after { visibility: hidden; }
 a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inline: var(--space-1) var(--space-2); border: solid var(--ink-muted); border-width: 2px 2px 0 0; border-radius: 2px; transform: rotate(45deg); transition: translate var(--dur-base) var(--ease-out); }
 [dir="rtl"] a.row-item::after { transform: rotate(-135deg); }
 @media (hover: hover) { a.row-item:hover::after { border-color: currentColor; translate: 3px 0; } }
@@ -1282,7 +1294,7 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 @media (prefers-reduced-motion: reduce) { .tile:has(> .tile__link) { transform: none; } }
 [data-motion="reduce"] .tile:has(> .tile__link) { transform: none; }
 .tile__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.tile__title { max-width: 100%; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.25; overflow-wrap: anywhere; }
+.tile__title { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 9 4 4; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.25; overflow-wrap: anywhere; }
 .tile__sub { font-size: var(--fs-small); line-height: 1.4; color: var(--ink-muted); }
 .tile__state { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-block-start: var(--space-1); }
 /* A number that matters, with what it counts under it. */
@@ -1293,6 +1305,9 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .tile--next .tile__link { padding-block: var(--space-4); }
 .tile--next .tile__title { font-size: var(--fs-h3); line-height: var(--leading-snug); }
 .tile--next :is(.tile__title, .tile__sub) { color: var(--h-ink); }
+/* A person, in their colour. */
+.tile--person { border-color: var(--h-star, var(--border)); background: var(--h-bg, var(--card-bg)); }
+.tile--person :is(.tile__title, .tile__sub) { color: var(--h-ink, inherit); }
 .tile--mine { grid-column: 1 / -1; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-fg); }
 .tile--mine :is(.tile__sub, .tile__count, .tile__count b) { color: var(--accent-soft-fg); }
 /* Nothing in it yet, or already over: there, but asking for less attention. */
@@ -1304,6 +1319,10 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .tile--add:active { transform: scale(0.985); }
 .tile--add:focus-visible { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
 .tiles > li:not(.tile) { display: grid; }
+/* Every card of a list is as tall as the tallest one, so a long name never leaves a ragged row. */
+.tiles { grid-auto-rows: 1fr; }
+.tile:not(.tile--mine) .tile__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
+.tile:not(.tile--add, .tile--person) { min-height: 6rem; }
 
 /* Its action goes below on a narrow phone instead of squeezing the names. */
 .tile--wrap { flex-wrap: wrap; padding: var(--space-1) var(--space-3) var(--space-1) 0; }
@@ -1366,36 +1385,126 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .points .icon { flex: none; color: var(--accent-text); }
 
 /* A person's page: their colour, the next birthday, sizes to read at a glance, and what they like. */
-.hero--person { padding-block: var(--space-6); }
-.hero--person .hero__body { gap: var(--space-2); }
-.sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); gap: var(--space-3); }
-.size { display: grid; justify-items: center; align-content: start; gap: var(--space-1); padding: var(--space-4) var(--space-2) var(--space-3); border: var(--border-width-base) solid var(--border); border-radius: var(--card-radius); background: var(--card-bg); box-shadow: var(--shadow-sm); text-align: center; }
-.size > .icon { width: 32px; height: 32px; color: var(--accent-text); }
-.size__value { max-width: 100%; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 1.75rem; line-height: 1.15; overflow-wrap: anywhere; }
-.size__value--long { font-family: inherit; font-size: var(--fs-body); font-weight: var(--weight-bold); line-height: 1.3; }
-.size__label { font-size: var(--fs-xs); color: var(--ink-muted); }
-.likes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--stack-gap); }
-.likes:not(:has(> :not([hidden]))) { display: none; }
-.likes .card__title { display: flex; align-items: center; gap: var(--space-2); }
-.likes .badge { font-size: var(--fs-small); padding: var(--space-2) var(--space-3); }
+.hero--person { flex-direction: column; padding-block: var(--space-6); text-align: center; }
+.hero--person .hero__body { flex: none; width: 100%; align-items: center; gap: var(--space-2); }
+.hero--person p { max-width: 34rem; overflow-wrap: anywhere; }
+.hero--person p[data-empty] { opacity: 0.8; font-size: var(--fs-small); }
+@media (min-width: 40rem) {
+  .hero--person { flex-direction: row; text-align: start; padding-inline: var(--space-6) var(--space-9, 4rem); }
+  .hero--person .hero__body { flex: 1 1 0; align-items: flex-start; }
+}
+/* The photo, with the button that changes it on its edge. */
+.portrait { position: relative; flex: none; display: grid; }
+/* The photo button takes the corner of the managed mark: the dashed edge and the header already say it. */
+.portrait:has(.portrait__pick:not([hidden])) .avatar--managed::after { content: none; }
+.portrait__pick.btn { position: absolute; inset: auto -4px -4px auto; margin: 0; border: 3px solid var(--h-bg); border-radius: var(--radius-full); box-shadow: none; }
+/* What is known of a person, one card each: a title, a pencil in the corner, and the same room for all of them. */
+.blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); grid-auto-rows: 1fr; gap: var(--stack-gap); }
+.blocks:empty { display: none; }
+.block { container-type: inline-size; position: relative; justify-content: flex-start; min-height: 10.5rem; }
+.block > .card__title { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); margin-block-start: calc(-1 * var(--space-2)); padding-inline-end: var(--tap); }
+.block > .card__title .icon { flex: none; color: var(--accent-text); }
+.block > :last-child { flex: 1 1 auto; }
+.block > .tile--add { margin: 0; width: 100%; }
+.block > .tags { align-content: flex-start; }
+.block__row { display: flex; align-items: center; gap: var(--space-4); }
+.block__edit.btn { position: absolute; inset: var(--space-2) var(--space-2) auto auto; margin: 0; }
+.block > .block__edit { color: var(--ink-muted); }
+.hero > .block__edit { color: var(--h-ink); }
+.block[aria-busy="true"] { opacity: 0.55; }
+/* The block that has just been saved says so. */
+[data-saved]:is(.block, .hero) { animation: just-saved 900ms var(--ease-out); }
+@keyframes just-saved { 25% { box-shadow: 0 0 0 5px var(--accent-ring); } }
+@media (prefers-reduced-motion: reduce) { [data-saved]:is(.block, .hero) { animation-duration: 1ms; } }
+[data-motion="reduce"] [data-saved]:is(.block, .hero) { animation-duration: 1ms; }
+.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.size { display: flex; flex-direction: column-reverse; justify-content: center; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--space-1); border-radius: var(--radius-lg); background: var(--surface-sunken); text-align: center; }
+.size__value { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 2.5rem; max-width: 100%; margin: 0; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 1.75rem; line-height: 1.1; }
+.size__value--long { font-family: inherit; font-size: var(--fs-small); font-weight: var(--weight-bold); line-height: 1.2; overflow-wrap: anywhere; }
+.size__value small { font-family: var(--font-body); font-size: var(--fs-xs); font-weight: var(--weight-semibold); color: var(--ink-muted); }
+.size__value[data-empty] { color: var(--ink-muted); }
+.size__label { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--ink-muted); }
+.size__label .icon { width: 24px; height: 24px; color: var(--accent-text); }
+@container (max-width: 14rem) {
+  .sizes { grid-template-columns: minmax(0, 1fr); }
+  .size { flex-direction: row-reverse; justify-content: space-between; padding-inline: var(--space-3); }
+  .size__label { flex-direction: row; gap: var(--space-2); font-size: var(--fs-small); }
+}
+:is(.likes__yes, .likes__no) .badge { font-size: var(--fs-small); padding: var(--space-2) var(--space-3); }
 .likes__yes { border-color: var(--success-border); }
-.likes__yes .icon { color: var(--success-fg); }
+.likes__yes > .card__title .icon { color: var(--success-fg); }
 .likes__yes .badge { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-border); }
-.likes__no .icon { color: var(--ink-muted); }
+.likes__no > .card__title .icon { color: var(--ink-muted); }
 .likes__no .badge { background: transparent; border-style: dashed; border-color: var(--border-strong); color: var(--ink); }
-.field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-4) var(--space-3); }
+/* One line, cut with an ellipsis. */
+.tile__title--line { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .field__label > .icon { width: 20px; height: 20px; margin-inline-end: var(--space-1); vertical-align: -4px; color: var(--accent-text); }
 
+/* A choice as a sample of what it does: every sample of a row is the same size (components/Look.astro). */
+.looks { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: var(--space-2); }
+.looks--2 { --n: 2; }
+.looks--4 { --n: 4; }
+@media (min-width: 48rem) { .looks--screens .look__art { height: 6rem; } }
+.look { position: relative; display: grid; cursor: pointer; }
+.look input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.look__face {
+  display: grid; grid-template-rows: auto 1fr; gap: var(--space-1); padding: var(--space-1) var(--space-1) var(--space-2);
+  border: var(--border-width-base) solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+  text-align: center; font-size: var(--fs-small); font-weight: var(--weight-semibold); line-height: 1.2;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-pop);
+}
+.look__label { align-self: center; }
+.looks--4 .look__label { font-size: var(--fs-xs); }
+.look__art { display: grid; place-items: center; height: 3.75rem; overflow: hidden; border-radius: calc(var(--radius-lg) - 6px); background: var(--surface-sunken); }
+.look__aa { line-height: 1; font-weight: var(--weight-bold); transition: transform var(--dur-base) var(--ease-pop); }
+/* Fixed sizes: these letters compare, they do not follow the choice. */
+.look__aa--s { font-size: 16px; } .look__aa--m { font-size: 22px; } .look__aa--l { font-size: 29px; } .look__aa--xl { font-size: 37px; }
+.look__aa--default, .look__aa--plain { font-family: var(--font-schibsted); font-size: 1.75rem; }
+.look__aa--easy { font-family: var(--font-atkinson); font-size: 1.75rem; }
+.look__aa--hand { font-family: var(--font-gluten); font-size: 1.75rem; }
+.look__tick { position: absolute; inset: -6px -6px auto auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-full); background: var(--accent); color: var(--accent-fg); opacity: 0; transform: scale(0.4); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-pop); pointer-events: none; }
+.look__tick .icon { width: 16px; height: 16px; }
+@media (hover: hover) { .look:hover .look__face { border-color: var(--accent); } }
+.look input:checked ~ .look__face { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-fg); }
+.look input:checked ~ .look__face .look__aa { transform: scale(1.1); }
+.look input:checked ~ .look__tick { opacity: 1; transform: none; }
+.look input:active ~ .look__face { transform: scale(0.96); }
+.look input:focus-visible ~ .look__face { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+@media (forced-colors: active) { .look input:checked ~ .look__face { border-color: Highlight; outline: 2px solid Highlight; } }
+/* The small drawn screens. A sample keeps its own light whatever the theme around it. */
+.screen { width: 100%; height: 100%; }
+.screen__light { --s-bg: var(--arena-100); --s-card: var(--arena-50); --s-line: var(--arena-300); --s-ink: var(--tinta-900); }
+.screen__dark { --s-bg: var(--tinta-950); --s-card: var(--tinta-900); --s-line: var(--tinta-800); --s-ink: var(--arena-100); }
+.screen__own { --s-card: var(--surface); --s-line: var(--border-strong); --s-ink: var(--ink-muted); }
+.screen__bg { fill: var(--s-bg); }
+.screen__bar { fill: var(--tinta-800); }
+.screen__card { fill: var(--s-card); stroke: var(--s-line); }
+.screen__ink { fill: var(--s-ink); }
+.screen__soft { fill: var(--s-ink); opacity: 0.45; }
+.screen__face { fill: var(--accent); transition: fill var(--dur-base); }
+/* A switch as a row: what it is about, its words and the switch itself. */
+.switch--row { padding-block-start: var(--space-3); border-block-start: var(--border-width-hairline) solid var(--border); }
+.switch--row > .icon { flex: none; color: var(--accent-text); }
+.switch--row > .check__text { flex: 1 1 auto; min-width: 0; font-weight: var(--weight-semibold); }
+.switch--row small { font-weight: var(--weight-regular); }
+.menu__item--go::after { content: ""; flex: none; width: 9px; height: 9px; margin-inline-end: var(--space-2); border: solid var(--ink-muted); border-width: 2px 2px 0 0; border-radius: 2px; transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-out); }
+@media (hover: hover) { .menu__item--go:hover::after { transform: translateX(3px) rotate(45deg); } }
+.card--danger { border-color: var(--danger-border); }
+.card--danger .card__title { display: flex; align-items: center; gap: var(--space-2); color: var(--danger-fg); }
+.actions-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-2); }
 /* Settings side by side when there is room. */
+.settings > .card { container-type: inline-size; justify-content: space-between; gap: var(--space-4); }
+.settings > .card--menu { justify-content: flex-start; gap: var(--space-1); }
+@container (max-width: 17rem) { .looks--4 { --n: 2; } :is(.look__label, .looks--4 .look__label, .swatch) { font-size: var(--fs-xs); } }
 .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--stack-gap); }
 .card--menu__head { padding: var(--space-3) var(--space-3) var(--space-1); }
 .card--menu__head p { overflow-wrap: anywhere; }
 .menu__item .check__text { flex: 1 1 auto; min-width: 0; }
-.menu__item small { font-weight: var(--weight-regular, 400); }
+.menu__item small { font-weight: var(--weight-regular, 400); overflow-wrap: anywhere; }
 /* Something out of the way until it is asked for. */
 .drawer > summary { list-style: none; }
 .drawer > summary::-webkit-details-marker { display: none; }
-.drawer > summary::after { content: ""; width: 10px; height: 10px; margin: 0 var(--space-2) 4px auto; border: solid currentColor; border-width: 0 2px 2px 0; border-radius: 2px; transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-out); }
+.drawer > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin: 0 var(--space-2) 4px auto; border: solid currentColor; border-width: 0 2px 2px 0; border-radius: 2px; transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-out); }
 .drawer[open] > summary::after { transform: translateY(5px) rotate(225deg); }
 .drawer__body { display: grid; gap: var(--space-4); padding: var(--space-2) var(--space-3) var(--space-3); }
 /* Options of a whole card, in its corner. */
@@ -1414,69 +1523,108 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .option--star small { font-weight: var(--weight-regular, 400); }
 .tile__icon { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--radius-full); background: var(--surface); color: var(--accent-text); }
 .tile__icon .icon { width: 28px; height: 28px; }
+/* With no room beside the face, the name goes below it instead of breaking letter by letter. */
+.tile--wrap .tile__link { flex-wrap: wrap; }
+.tile--wrap .tile__body { flex-basis: 5em; font-size: var(--fs-h2); }
 .tile__title--big { font-size: var(--fs-h2); line-height: var(--leading-snug); }
 
-/* The save button of a long form: over the tab bar, always at hand, while there is something to save. */
-.save-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: var(--border-width-base) solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-lg); }
-.save-bar__text { font-size: var(--fs-small); color: var(--ink-muted); }
-.save-bar[data-dirty] { position: sticky; z-index: var(--z-sticky); inset-block-end: calc(var(--tap) + var(--space-8) + env(safe-area-inset-bottom, 0px)); border-color: var(--accent); }
-.save-bar[data-dirty] .save-bar__text { color: var(--ink); font-weight: var(--weight-semibold); }
 
-/* ---------- Wish item ---------- */
+/* ---------- Wish item: always the same boxes (photo, title, price, note, foot), so every card is the same size ---------- */
 
-.wishes { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-3); }
+.wishes { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); grid-auto-rows: 1fr; gap: var(--space-3); }
 .wishes--sorting { grid-template-columns: minmax(0, 1fr); }
 .wish {
-  position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-3);
-  border: var(--border-width-base) solid var(--border); border-radius: var(--card-radius); background: var(--card-bg); color: var(--ink); box-shadow: var(--shadow-sm);
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: clip;
+  border: var(--card-border-width) solid var(--card-border); border-radius: var(--card-radius); background: var(--card-bg); color: var(--ink); box-shadow: var(--card-shadow);
   transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
+.wish:has(.wish__open:focus-visible) { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
 .wish[data-fresh] { z-index: 1; }
 @keyframes gift-hop { 0%, 100% { transform: none; } 30% { transform: translateY(-9px) rotate(-8deg) scale(1.08); } 58% { transform: scale(1.1, 0.9); } 78% { transform: translateY(-3px) rotate(4deg); } }
-/* A wish that has just changed hands says so: its gift hops and the badge pops in. */
+/* A wish that has just changed hands says so: its gift hops and the tag pops in. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__thumb .icon { animation: gift-hop 560ms var(--ease-in-out); }
-  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__reservation .badge { animation: tag-in var(--dur-slow) var(--ease-pop); }
+  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__thumb > .icon { animation: gift-hop 560ms var(--ease-in-out); }
+  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__tag { animation: tag-in var(--dur-slow) var(--ease-pop); }
 }
-.wish__head { display: flex; gap: var(--space-3); align-items: flex-start; }
-.wish__head > .more { margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0 0; }
+.wish__head { flex: 1 1 auto; display: flex; gap: var(--space-4); align-items: flex-start; padding: var(--space-3); }
 .wish__thumb {
-  position: relative; flex: none; width: clamp(56px, 20.5vw, 80px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-md);
+  position: relative; flex: none; width: clamp(5rem, 27vw, 6.75rem); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-md);
   background: var(--accent-soft); border: var(--border-width-hairline) solid var(--border); color: var(--accent-soft-fg);
 }
-.wish__thumb .icon { width: 36px; height: 36px; }
+.wish__thumb > .icon { width: 44px; height: 44px; }
 .wish__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; background: var(--surface); }
+.wish__star { position: absolute; z-index: 1; inset-block-start: var(--space-1); inset-inline-start: var(--space-1); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-full); background: var(--highlight); color: var(--highlight-fg); box-shadow: 0 0 0 2px var(--card-bg); }
+.wish__star .icon { width: 1.125rem; height: 1.125rem; vertical-align: 0; }
+.wish__tag { position: absolute; z-index: 1; inset-inline: 0; inset-block-end: 0; padding: 2px var(--space-1); background: var(--surface); color: var(--ink); border-block-start: var(--border-width-hairline) solid var(--border-strong); font-size: var(--fs-xs); font-weight: var(--weight-bold); line-height: 1.4; text-align: center; }
 .wishes--sorting .wish__head { align-items: center; }
-.wishes--sorting .wish__thumb { width: 48px; }
-.wishes--sorting .wish__thumb .icon { width: 24px; height: 24px; }
-.wish__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
-.wish__main > .badge { max-width: 100%; white-space: normal; }
-.wish__title { font-family: var(--font-body); letter-spacing: normal; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.25; overflow-wrap: anywhere; }
-.wish__open { color: inherit; text-decoration: none; }
+.wishes--sorting .wish__thumb { width: 3.5rem; }
+.wishes--sorting .wish__thumb > .icon { width: 28px; height: 28px; }
+.wishes--sorting :is(.wish__star, .wish__note) { display: none; }
+.wish__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.wish__title { font-family: var(--font-body); letter-spacing: normal; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.25; }
+.wish__title, .wish__open { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 9 4 4; }
+.wish__open { width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .wish__open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .wish__open:focus-visible { outline: none; }
-.wish__open:focus-visible::after { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
-.wish :is(.more, .wish__shop, .wish__reservation) { position: relative; z-index: 1; }
+.wish__foot > * { position: relative; z-index: 1; }
 .wish:has(.wish__open:active) { transform: scale(0.985); box-shadow: var(--shadow-pressed); transition-duration: var(--dur-fast); }
 @media (hover: hover) { .wish:has(.wish__open:hover) { transform: translateY(-2px); box-shadow: var(--shadow-md); } }
 @media (prefers-reduced-motion: reduce) { .wish:has(.wish__open) { transform: none; } }
 [data-motion="reduce"] .wish:has(.wish__open) { transform: none; }
-.wish__price { font-size: var(--fs-lead); font-weight: var(--weight-semibold); color: var(--ink-muted); }
-.wish__note { font-size: var(--fs-small); color: var(--ink-muted); overflow-wrap: anywhere; }
-.wish__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-block-start: auto; }
+.wish__price { font-size: var(--fs-lead); font-weight: var(--weight-semibold); line-height: 1.35; }
+.wish__price--none { font-weight: var(--weight-regular, 400); color: var(--ink-muted); }
+.wish__note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); color: var(--ink-muted); }
+.wish__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: calc(var(--tap) + var(--space-3)); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-block-start: var(--border-width-hairline) solid var(--border); background: var(--surface-sunken); }
 .wish__shop { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--tap); font-size: var(--fs-small); font-weight: var(--weight-semibold); }
-.wish__shop .icon { width: 24px; height: 24px; }
-.wish__shop span { min-width: 0; overflow-wrap: anywhere; }
+.wish__shop .icon { flex: none; width: 24px; height: 24px; }
+.wish__shop span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wish__shop--none { color: var(--ink-muted); font-weight: var(--weight-regular, 400); text-decoration: none; }
 .wish__tools { display: flex; flex: none; gap: var(--space-2); }
 
 /* Reservation states. Only rendered in the family view: the holder's markup never contains
    .wish__reservation or data-reservation. */
 .wish[data-reservation="mine"] { border-color: var(--success-border); }
-.wish[data-reservation="mine"] .wish__thumb { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-border); }
+:is(.wish, .wish-detail)[data-reservation="mine"] .wish__thumb { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-border); }
+:is(.wish, .wish-detail)[data-reservation="mine"] .wish__tag { background: var(--success-fg); color: var(--success-bg); border-color: var(--success-fg); }
 .wish[data-reservation="other"] { background: var(--surface-sunken); border-style: dashed; border-color: var(--border-strong); box-shadow: none; }
-.wish[data-reservation="other"] .wish__thumb { background: var(--surface); color: var(--ink-muted); }
-.wish[data-reservation="other"] .wish__thumb img { opacity: 0.6; }
-.wish__reservation { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1) var(--space-2); flex-wrap: wrap; min-height: var(--tap); margin-inline-start: auto; }
+:is(.wish, .wish-detail)[data-reservation="other"] .wish__thumb { background: var(--surface); color: var(--ink-muted); }
+:is(.wish, .wish-detail)[data-reservation="other"] .wish__thumb img { opacity: 0.55; }
+.wish__reservation { flex: none; display: flex; align-items: center; justify-content: flex-end; min-height: var(--tap); }
+.wish__reservation .btn { min-width: 8rem; }
+.wish__taken { max-width: 9rem; padding-inline-end: var(--space-1); font-size: var(--fs-small); line-height: 1.25; color: var(--ink-muted); text-align: end; }
+
+/* One wish of somebody else, in full. */
+.sheet__title--body { font-family: var(--font-body); letter-spacing: 0; font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.wish-detail { display: flex; flex-direction: column; gap: var(--space-4); margin-block-start: var(--space-3); }
+.wish-detail .wish__thumb { width: 100%; aspect-ratio: 16 / 10; max-height: 16rem; border-radius: var(--radius-lg); }
+.wish-detail .wish__thumb > .icon { width: 88px; height: 88px; }
+.wish-detail .wish__thumb img { object-fit: contain; }
+.wish-detail .wish__star { display: none; }
+.wish-detail .wish__tag { padding-block: var(--space-1); font-size: var(--fs-small); }
+.wish-detail__facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.wish-detail__price { font-size: var(--fs-h2); font-weight: var(--weight-bold); line-height: 1.2; }
+.wish-detail__note { white-space: pre-line; overflow-wrap: anywhere; }
+.wish-detail .wish__reservation, .wish-detail .wish__reservation .btn { width: 100%; justify-content: center; }
+.wish-detail .wish__taken { max-width: none; text-align: center; }
+
+/* The three numbers of somebody's carta, which are also its filters. */
+.tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.tally__item { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 4.25rem; padding: var(--space-2) var(--space-1); border: var(--card-border-width) solid var(--card-border); border-radius: var(--radius-lg); background: var(--card-bg); color: var(--ink-muted); font: inherit; font-size: var(--fs-small); font-weight: var(--weight-semibold); line-height: 1.2; text-align: center; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.tally__item b { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 1.75rem; line-height: 1.1; color: var(--ink); }
+.tally__item[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.tally__item[aria-pressed="true"], .tally__item[aria-pressed="true"] b { color: var(--accent-soft-fg); }
+@media (hover: hover) { .tally__item:hover { border-color: var(--accent); } }
+.tally__item:active { transform: scale(0.97); }
+.tally__item:focus-visible { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+@media (prefers-reduced-motion: reduce) { .tally__item:active { transform: none; } }
+[data-motion="reduce"] .tally__item:active { transform: none; }
+@media (forced-colors: active) { .tally__item[aria-pressed="true"] { border: 3px solid Highlight; } }
+
+/* Whose carta it is: face and words, and one button to their profile that takes the width on a phone. */
+.hero--carta { gap: var(--space-3) var(--space-4); padding-block: var(--space-4); }
+.hero--carta .hero__kind .icon { width: 20px; height: 20px; }
+.hero--carta > .btn { flex: 1 1 100%; margin: 0; }
+@media (min-width: 40rem) { .hero--carta > .btn { flex: none; } }
 
 /* The line over a list: how many there are, and what can be done with all of them. */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); padding-inline-start: var(--space-3); border-radius: var(--radius-md); background: var(--bg); }
@@ -1500,7 +1648,7 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .skeleton { display: block; height: 1em; border-radius: var(--radius-sm); background: var(--border); animation: breathe 1.5s var(--ease-in-out) infinite alternate; }
 .skeleton--w60 { width: 60%; } .skeleton--w90 { width: 90%; } .skeleton--w40 { width: 40%; }
 .skeleton.fam-card__cover { height: auto; border-radius: 0; background: var(--border); }
-.skeleton.wish__thumb { height: 80px; border: 0; }
+.skeleton.wish__thumb { height: auto; border: 0; }
 .skeleton--title { width: 55%; height: 1.25em; }
 .skeleton--heading { width: 75%; height: 2em; }
 .skeleton--button { width: 100%; height: var(--tap); border-radius: var(--radius-md); }
@@ -1595,6 +1743,10 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
   background: var(--surface); border-block-end: var(--border-width-base) solid var(--border); color: var(--ink);
 }
 .topbar__title { flex: 1 1 auto; min-width: 0; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar__text { flex: 1 1 auto; min-width: 0; padding-inline-start: var(--space-1); }
+.topbar__text:first-child { padding-inline-start: var(--space-2); }
+/* One line, always there: an empty one keeps its place, so the header never changes height. */
+.topbar__sub { min-height: 1.4em; font-size: var(--fs-small); line-height: 1.4; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar__brand { display: flex; align-items: center; }
 .topbar__brand img { height: 32px; width: auto; }
 
@@ -1633,7 +1785,6 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
   .app-shell { flex-direction: row; }
   .app-shell > .sidebar { display: flex; width: 16rem; position: sticky; inset-block-start: 0; align-self: flex-start; min-height: 100dvh; }
   .app-shell > .tabbar { display: none; }
-  .save-bar[data-dirty] { inset-block-end: var(--space-4); }
   .app-shell > .app-main { padding: var(--space-8); max-width: 56rem; }
 }
 
@@ -1777,6 +1928,8 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
   .btn, .input, .select, .textarea, .card, .wish, .badge, .chip, .avatar { border: 2px solid ButtonText; }
   .btn:disabled { border-color: GrayText; color: GrayText; }
   .check input:checked, .switch input:checked { background: Highlight; }
+  .tabbar__mark { forced-color-adjust: none; background: Highlight; }
+  .swatch__dot { forced-color-adjust: none; }
   .select-list { border: 2px solid CanvasText; }
   .select-option.is-active { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .select-option[aria-disabled="true"], .select-combo[aria-disabled="true"] { color: GrayText; }
@@ -1824,11 +1977,9 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .swatch[data-for="none"] { --swatch: var(--surface-sunken); --swatch-fg: var(--ink); }
 
 /* Profile screen. */
-.profile-photo { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
-.profile-photo__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .tags .badge { white-space: normal; padding-block: var(--space-1); }
-.tag-input__list { margin-block-end: var(--space-2); }
+.tag-input__list { margin-block-start: var(--space-2); }
 .tag-input__chip { min-height: 2.25rem; padding-inline-end: 2px; font-size: var(--fs-small); animation: tag-in var(--dur-fast) var(--ease-out); }
 .tag-input__remove {
   display: grid; place-items: center; width: 2rem; height: 2rem; margin-block: -2px; border: 0; border-radius: var(--radius-full);
@@ -1863,7 +2014,10 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .cover--hero[data-empty] { aspect-ratio: auto; height: 8.5rem; background: var(--h-bg); }
 .cover--hero[data-empty] > img { display: none; }
 .cover--hero > .fam-card__cover { height: 100%; aspect-ratio: auto; border: 0; }
-.cover__caption { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-6) var(--space-3) var(--space-2); background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.55)); }
+.cover__caption { position: absolute; inset-inline: 0; inset-block-start: 0; display: flex; justify-content: flex-end; padding: var(--space-3) var(--space-3) var(--space-6); background: linear-gradient(to top, transparent, rgb(0 0 0 / 0.4)); }
+.cover__caption .more > .btn { border-radius: var(--radius-full); background: rgb(0 0 0 / 0.45); color: #fff; }
+@media (hover: hover) { .cover__caption .more > .btn:hover { background: rgb(0 0 0 / 0.65); color: #fff; } }
+.cover[aria-busy="true"] > img { opacity: 0.4; transition: opacity var(--dur-slow) var(--ease-out); }
 .cover--hero[data-empty] .cover__caption { background: none; }
 .cover__action { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-full); background: rgb(0 0 0 / 0.35); color: #fff; font: inherit; font-size: var(--fs-small); font-weight: var(--weight-bold); cursor: pointer; backdrop-filter: blur(4px); transition: background var(--dur-fast) var(--ease-out); }
 @media (hover: hover) { .cover__action:hover { background: rgb(0 0 0 / 0.55); } }
@@ -1878,6 +2032,27 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
   .cover--hero[data-empty], .cover--hero.skeleton { height: 11rem; }
 }
 
+
+/* ---------- The faces of a family: one tap to each profile, standing on the edge of its cover ---------- */
+
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); }
+.section-head .btn { white-space: nowrap; margin-inline-end: calc(-1 * var(--space-3)); }
+.people { gap: var(--space-2); padding-block-end: var(--space-3); }
+.cover--hero:not([hidden]) + .people, .cover--hero.skeleton + .people { position: relative; margin-block-start: calc(-1 * var(--space-10)); }
+.faces { display: flex; gap: var(--space-1); margin: 0 calc(-1 * var(--card-pad)); padding: var(--space-1) calc(var(--card-pad) - var(--space-2)); list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--card-pad); }
+.faces::-webkit-scrollbar { display: none; }
+.faces > li { flex: none; scroll-snap-align: start; }
+.face { display: grid; justify-items: center; align-content: start; gap: var(--space-1); width: 5.25rem; padding: var(--space-2) var(--space-1); border-radius: var(--radius-md); color: var(--ink); text-align: center; text-decoration: none; transition: background var(--dur-fast) var(--ease-out); }
+.face__name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); font-weight: var(--weight-semibold); line-height: 1.35; }
+.face .avatar { transition: transform var(--dur-base) var(--ease-out); }
+@media (hover: hover) { .face:hover { background: var(--surface-sunken); } .face:hover .avatar { transform: translateY(-2px) rotate(-3deg); } }
+.face:active .avatar { transform: scale(0.94); }
+.face:focus-visible { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: calc(-1 * var(--focus-ring-width)); }
+.face--add { color: var(--accent-text); }
+.face--add .avatar { border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--accent-text); }
+.face--add .icon { width: 28px; height: 28px; }
+@media (prefers-reduced-motion: reduce) { .face .avatar { transform: none !important; } }
+[data-motion="reduce"] .face .avatar { transform: none !important; }
 
 /* ---------- Family cards (inicio): a cover, then name, avatar stack and role ---------- */
 
@@ -1907,15 +2082,16 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
   color: var(--h-ink); text-transform: uppercase;
 }
 .fam-card__body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
+.fam-card__title, .fam-card__next-text > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fam-card__title { margin: 0; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--fs-h4); line-height: 1.25; overflow-wrap: anywhere; }
-.fam-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.fam-card__count { font-size: var(--fs-small); color: var(--ink-muted); }
-.fam-card__cover > .badge { position: absolute; z-index: 1; inset-block-start: var(--space-3); inset-inline-end: var(--space-3); }
+.fam-card__meta { display: flex; align-items: center; gap: var(--space-2) var(--space-3); }
+.fam-card__count { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); color: var(--ink-muted); }
 .fam-card__next { display: flex; align-items: center; gap: var(--space-3); min-height: 4.25rem; margin-block-start: auto; padding: var(--space-2) var(--space-4); border-block-start: var(--border-width-hairline) solid var(--border); background: var(--surface-sunken); font-size: var(--fs-small); color: var(--ink-muted); }
-.fam-card__next > .icon { width: 24px; height: 24px; }
+.leaf--none { display: grid; place-items: center; min-height: 3rem; border-style: dashed; border-color: var(--border-strong); box-shadow: none; color: var(--ink-muted); }
+.leaf--none .icon { width: 24px; height: 24px; }
 .fam-card__next-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
 .fam-card__next b { color: var(--ink); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
-.fam-grid__add { display: grid; align-items: start; }
+.fam-grid__add { display: grid; }
 .fam-card .avatar-stack .avatar { box-shadow: 0 0 0 3px var(--card-bg); }
 .fam-card__cover { container-type: inline-size; }
 
@@ -2197,7 +2373,7 @@ body { overflow-x: clip; }
       <div class="notice notice--danger"><svg class="icon" aria-hidden="true"><use href="#i-peligro"/></svg><span>No hemos podido guardar el deseo. Inténtalo de nuevo en un momento.</span></div>
     </div>
     <div class="stack">
-      <div class="row row--wrap"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-nota"/></svg> Neutra</span><span class="badge badge--accent"><svg class="icon" aria-hidden="true"><use href="#i-admin"/></svg> Administra</span><span class="badge badge--success"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg> Ya está hecha</span><span class="badge badge--warning"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Caduca pronto</span><span class="badge badge--danger"><svg class="icon" aria-hidden="true"><use href="#i-peligro"/></svg> Caducada</span><span class="badge badge--info"><svg class="icon" aria-hidden="true"><use href="#i-ojo"/></svg> La estamos mirando</span><span class="badge badge--highlight"><svg class="icon" aria-hidden="true"><use href="#i-corona"/></svg> Reyes Magos</span><span class="badge badge--accent badge--count">3</span></div>
+      <div class="row row--wrap"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-nota"/></svg> Neutra</span><span class="badge badge--accent"><svg class="icon" aria-hidden="true"><use href="#i-admin"/></svg> Administra</span><span class="badge badge--success"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg> Hecha</span><span class="badge badge--warning"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Caduca pronto</span><span class="badge badge--danger"><svg class="icon" aria-hidden="true"><use href="#i-peligro"/></svg> Caducada</span><span class="badge badge--info"><svg class="icon" aria-hidden="true"><use href="#i-ojo"/></svg> En estudio</span><span class="badge badge--highlight"><svg class="icon" aria-hidden="true"><use href="#i-corona"/></svg> Reyes Magos</span><span class="badge badge--accent badge--count">3</span></div>
       <div class="row row--wrap"><button class="chip" aria-pressed="true">Todos</button><button class="chip" aria-pressed="false">Libres</button><button class="chip" aria-pressed="false">Reservados</button></div>
     </div>
   </div>
@@ -2212,10 +2388,10 @@ body { overflow-x: clip; }
     <div class="stack stack--tight"><span class="cap">Cabecera de una ocasión</span><div class="hero" data-hue="corona"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="leaf leaf--lg" data-hue="corona" aria-hidden="true"><span class="leaf__month">ene</span><span class="leaf__day">6</span></span><div class="hero__body"><span class="hero__kind"><svg class="icon" aria-hidden="true"><use href="#i-corona"/></svg> Para todos</span><h3 class="title-screen">Reyes Magos</h3><p>Miércoles, 6 de enero de 2027</p><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Faltan 11 días</span></div></div></div>
     <div class="stack stack--tight"><span class="cap">Ocasiones: la próxima, otra y añadir</span><ul class="tiles"><li class="tile tile--next" data-hue="corona"><a class="tile__link" href="#"><span class="leaf" data-hue="corona" aria-hidden="true"><span class="leaf__month">ene</span><span class="leaf__day">6</span></span><span class="tile__body"><span class="hero__kind tile__sub">Lo próximo</span><span class="tile__title">Reyes Magos</span><span class="tile__sub">Para todos · cae en miércoles</span><span class="tile__state"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Faltan 11 días</span></span></span></a><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Reyes Magos" popovertarget="ref-menu-1"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-1" role="group" aria-label="Opciones de Reyes Magos" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Borrar</button></div></span></li><li class="tile"><a class="tile__link" href="#"><span class="leaf" data-hue="ciruela" aria-hidden="true"><span class="leaf__month">feb</span><span class="leaf__day">24</span></span><span class="tile__body"><span class="tile__title">Cumpleaños de Bea</span><span class="tile__sub">Cae en miércoles</span><span class="tile__state"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Faltan 60 días</span></span></span></a><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Cumpleaños de Bea" popovertarget="ref-menu-2"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-2" role="group" aria-label="Opciones de Cumpleaños de Bea" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Borrar</button></div></span></li><li><button class="tile tile--add" type="button"><svg class="icon" aria-hidden="true"><use href="#i-anadir"/></svg> Añadir una ocasión</button></li></ul></div>
     <div class="stack stack--tight"><span class="cap">Cartas: la tuya, con deseos y vacía</span><ul class="tiles"><li class="tile tile--mine"><a class="tile__link" href="#"><span class="avatar avatar--lg">L</span><span class="tile__body"><span class="tile__title">Tu carta</span><span class="tile__sub">La ve toda la familia</span></span><span class="tile__count"><b>4</b>deseos</span></a></li><li class="tile"><a class="tile__link" href="#"><span class="avatar avatar--lg" data-tone="2">M</span><span class="tile__body"><span class="tile__title">Marta</span><span class="tile__sub">Mira qué le hace ilusión</span></span><span class="tile__count"><b>8</b>deseos</span></a></li><li class="tile tile--quiet"><a class="tile__link" href="#"><span class="avatar avatar--lg avatar--managed" data-tone="3">P</span><span class="tile__body"><span class="tile__title">Pilar (lo gestionas tú)</span><span class="tile__sub">Su carta aún está vacía</span></span></a></li></ul></div>
-    <div class="stack stack--tight"><span class="cap">Perfil de una persona, en su color</span><div class="hero hero--person" data-hue="acebo"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="avatar avatar--xxl" data-color="acebo">B</span><div class="hero__body"><h3 class="title-screen">Bea</h3><p>Cerámica, conciertos pequeños y pan recién hecho.</p><a class="btn" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg> Ver su carta</a></div></div><div class="tile"><span class="tile__link"><span class="leaf" data-hue="ciruela" aria-hidden="true"><span class="leaf__month">feb</span><span class="leaf__day">24</span></span><span class="tile__body"><span class="tile__title">24 de febrero</span><span class="tile__sub">Cumple 33 años</span><span class="tile__state"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Faltan 60 días</span></span></span></span></div><div class="sizes"><div class="size"><svg class="icon" aria-hidden="true"><use href="#i-camiseta"/></svg><span class="size__value">S</span><span class="size__label">Parte de arriba</span></div><div class="size"><svg class="icon" aria-hidden="true"><use href="#i-pantalon"/></svg><span class="size__value">EU 38</span><span class="size__label">Pantalón</span></div><div class="size"><svg class="icon" aria-hidden="true"><use href="#i-zapatilla"/></svg><span class="size__value">EU 38</span><span class="size__label">Calzado</span></div></div></div>
-    <div class="stack stack--tight"><span class="cap">Gustos, opción destacada y guardar</span><div class="likes"><div class="card likes__yes"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-corazon"/></svg> Me encanta</h3><ul class="tags"><li><span class="badge">La cerámica</span></li><li><span class="badge">Las plantas</span></li></ul></div><div class="card likes__no"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-aviso"/></svg> Mejor no me regales</h3><ul class="tags"><li><span class="badge">Bombones</span></li><li><span class="badge">Velas</span></li></ul></div></div>
+    <div class="stack stack--tight"><span class="cap">Perfil de una persona, en su color</span><div class="hero hero--person" data-hue="acebo"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="avatar avatar--xxl" data-color="acebo">B</span><div class="hero__body"><h3 class="title-screen">Bea</h3><p>Cerámica, conciertos pequeños y pan recién hecho.</p><a class="btn" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg> Ver su carta</a></div></div><div class="tile"><span class="tile__link"><span class="leaf" data-hue="ciruela" aria-hidden="true"><span class="leaf__month">feb</span><span class="leaf__day">24</span></span><span class="tile__body"><span class="tile__title">24 de febrero</span><span class="tile__sub">Cumple 33 años</span><span class="tile__state"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Faltan 60 días</span></span></span></span></div><dl class="sizes"><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-camiseta"/></svg>Camiseta</dt><dd class="size__value">S</dd></div><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-pantalon"/></svg>Pantalón</dt><dd class="size__value">38<small>EU</small></dd></div><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-zapatilla"/></svg>Calzado</dt><dd class="size__value">38<small>EU</small></dd></div></dl></div>
+    <div class="stack stack--tight"><span class="cap">Mi perfil: un bloque por tema, cada uno con su lápiz, y la opción destacada</span><div class="blocks"><section class="card block"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-camiseta"/></svg>Tallas</h3><button class="btn btn--ghost btn--icon block__edit" type="button" aria-label="Editar"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg></button><dl class="sizes"><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-camiseta"/></svg>Camiseta</dt><dd class="size__value">M</dd></div><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-pantalon"/></svg>Pantalón</dt><dd class="size__value">42<small>EU</small></dd></div><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-zapatilla"/></svg>Calzado</dt><dd class="size__value">43<small>EU</small></dd></div></dl></section><section class="card block likes__yes"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-corazon"/></svg>Me encanta</h3><button class="btn btn--ghost btn--icon block__edit" type="button" aria-label="Editar"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg></button><ul class="tags"><li class="badge">La cerámica</li><li class="badge">Las plantas</li></ul></section><section class="card block likes__no"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-aviso"/></svg>Mejor no me regales</h3><button class="btn btn--ghost btn--icon block__edit" type="button" aria-label="Editar"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg></button><ul class="tags"><li class="badge">Colonia</li></ul></section></div>
       <label class="check option option--star" data-hue="corona"><input type="checkbox" checked><span class="check__text">Me hace mucha ilusión<small>Lo destacamos en tu carta</small></span><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></label>
-      <div class="save-bar"><span class="save-bar__text">Todo guardado</span><button class="btn" type="button">Guardar perfil</button></div></div>
+    </div>
   </div>
 </section>
 
@@ -2226,6 +2402,7 @@ body { overflow-x: clip; }
     <div class="row"><span class="avatar avatar--sm">L</span><span class="avatar">M</span><span class="avatar avatar--lg" data-tone="2">J</span><span class="avatar avatar--xl" data-tone="3">P</span><span class="avatar" data-tone="4">H</span></div>
     <div class="row"><span class="avatar avatar--sm avatar--managed" data-tone="3">P</span><span class="avatar avatar--managed" data-tone="3">P</span><span class="avatar avatar--lg avatar--managed" data-tone="2">H</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-perfil-gestionado"/></svg> Pilar (lo gestionas tú)</span></div>
     <div class="row"><span class="avatar-stack"><span class="avatar">L</span><span class="avatar" data-tone="2">M</span><span class="avatar" data-tone="3">J</span><span class="avatar avatar--managed" data-tone="4">P</span></span><span class="text-small text-muted">Somos 5 en la familia</span></div>
+    <div class="stack stack--tight"><span class="cap">Las caras de la familia, en una fila que se desliza</span><section class="card people"><div class="section-head"><h3 class="card__title">Personas</h3><a class="btn btn--ghost" href="#">Ver todas</a></div><ul class="faces"><li><a class="face" href="#"><span class="avatar avatar--lg">L</span><span class="face__name">Tú</span></a></li><li><a class="face face--add" href="#"><span class="avatar avatar--lg"><svg class="icon" aria-hidden="true"><use href="#i-invitar"/></svg></span><span class="face__name">Invitar</span></a></li><li><a class="face" href="#"><span class="avatar avatar--lg" data-tone="2">M</span><span class="face__name">Marta</span></a></li><li><a class="face" href="#"><span class="avatar avatar--lg" data-tone="3">J</span><span class="face__name">Javier</span></a></li><li><a class="face" href="#"><span class="avatar avatar--lg" data-tone="4">P</span><span class="face__name">Pilar</span></a></li></ul></section></div>
   </div>
 </section>
 
@@ -2234,13 +2411,13 @@ body { overflow-x: clip; }
   <p>Quien tiene la carta ve el deseo sin ningún estado de reserva. La familia ve tres estados.</p>
   <div class="demo demo--wide">
     <div class="stack stack--tight"><span class="cap">Quien tiene la carta</span>
-      <article class="wish"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><span class="badge badge--highlight"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg> Mucha ilusión</span><h3 class="wish__title"><a class="wish__open" href="#">Zapatillas de correr</a></h3><p class="wish__price">64,90 €</p></div><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Zapatillas de correr" popovertarget="ref-menu-3"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-3" role="group" aria-label="Opciones de Zapatillas de correr" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar</button></div></span></div><p class="wish__note">Talla 38, las azules.</p><div class="wish__foot"><a class="wish__shop" href="#"><svg class="icon" aria-hidden="true"><use href="#i-tienda"/></svg><span>deportes.example</span></a></div></article></div>
+      <article class="wish"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg><span class="wish__star" title="Mucha ilusión"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg><span class="sr-only">Mucha ilusión</span></span></div><div class="wish__main"><h3 class="wish__title"><a class="wish__open" href="#">Zapatillas de correr</a></h3><p class="wish__price">64,90 €</p><p class="wish__note">Talla 38, las azules.</p></div></div><div class="wish__foot"><a class="wish__shop" href="#"><svg class="icon" aria-hidden="true"><use href="#i-tienda"/></svg><span>deportes.example</span></a><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Zapatillas de correr" popovertarget="ref-menu-3"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-3" role="group" aria-label="Opciones de Zapatillas de correr" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar</button></div></span></div></article></div>
     <div class="stack stack--tight"><span class="cap">Familia: libre</span>
-      <article class="wish" data-reservation="free"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><h3 class="wish__title">Zapatillas de correr</h3><p class="wish__price">64,90 €</p></div></div><p class="wish__note">Talla 38, las azules.</p><div class="wish__foot"><a class="wish__shop" href="#"><svg class="icon" aria-hidden="true"><use href="#i-tienda"/></svg><span>deportes.example</span></a><div class="wish__reservation"><button class="btn"><svg class="icon" aria-hidden="true"><use href="#i-reservar"/></svg> Reservar</button></div></div></article></div>
+      <article class="wish" data-reservation="free"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><h3 class="wish__title"><button class="wish__open" type="button">Zapatillas de correr</button></h3><p class="wish__price">64,90 €</p><p class="wish__note">Talla 38, las azules.</p></div></div><div class="wish__foot"><a class="wish__shop" href="#"><svg class="icon" aria-hidden="true"><use href="#i-tienda"/></svg><span>deportes.example</span></a><div class="wish__reservation"><button class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-reservar"/></svg>Reservar</button></div></div></article></div>
     <div class="stack stack--tight"><span class="cap">Familia: reservado por ti</span>
-      <article class="wish" data-reservation="mine"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg></div><div class="wish__main"><h3 class="wish__title">Set de acuarelas</h3><p class="wish__price">24,50 €</p></div></div><p class="wish__note">Con pinceles incluidos.</p><div class="wish__foot"><div class="wish__reservation"><span class="badge badge--success"><svg class="icon" aria-hidden="true"><use href="#i-reservado"/></svg> Reservado por ti</span><button class="btn btn--ghost">Cancelar</button></div></div></article></div>
+      <article class="wish" data-reservation="mine"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg><span class="wish__tag">Lo regalas</span></div><div class="wish__main"><h3 class="wish__title"><button class="wish__open" type="button">Set de acuarelas</button></h3><p class="wish__price">24,50 €</p><p class="wish__note">Con pinceles incluidos.</p></div></div><div class="wish__foot"><span class="wish__shop wish__shop--none"><span>Sin enlace</span></span><div class="wish__reservation"><button class="btn btn--secondary" type="button">Cancelar</button></div></div></article></div>
     <div class="stack stack--tight"><span class="cap">Familia: reservado por otra persona</span>
-      <article class="wish" data-reservation="other"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg></div><div class="wish__main"><h3 class="wish__title">Cascos inalámbricos</h3><p class="wish__price">89,00 €</p></div></div><p class="wish__note">Mejor si son negros.</p><div class="wish__foot"><div class="wish__reservation"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reservado"/></svg> Reservado por otra persona</span></div></div></article></div>
+      <article class="wish" data-reservation="other"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg><span class="wish__tag">Reservado</span></div><div class="wish__main"><h3 class="wish__title"><button class="wish__open" type="button">Cascos inalámbricos</button></h3><p class="wish__price">89,00 €</p><p class="wish__note">Mejor si son negros.</p></div></div><div class="wish__foot"><span class="wish__shop wish__shop--none"><span>Sin enlace</span></span><div class="wish__reservation"></div></div></article></div>
   </div>
 </section>
 
@@ -2363,7 +2540,7 @@ body { overflow-x: clip; }
     <!-- Crear familia -->
     <div class="screen"><span class="cap">Crear familia</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-inicio);--wallpaper-pos:center top;--top:19%">
-      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><span class="topbar__title">Tu familia</span></div>
+      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><div class="topbar__text"><p class="topbar__title">Tu familia</p><p class="topbar__sub">Ponle nombre y empezad</p></div></div>
       <div class="frame__body">
         <div class="card">
           <h1 class="title-screen">Crea tu familia</h1>
@@ -2379,7 +2556,7 @@ body { overflow-x: clip; }
     <!-- Inicio de familia -->
     <div class="screen"><span class="cap">Una ocasión y sus cartas</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-inicio);--wallpaper-pos:center top;--top:19%">
-      <div class="topbar"><span class="topbar__title">Familia Ruiz</span><span class="avatar-stack"><span class="avatar avatar--sm">L</span><span class="avatar avatar--sm" data-tone="2">M</span><span class="avatar avatar--sm" data-tone="3">J</span></span></div>
+      <div class="topbar"><div class="topbar__text"><p class="topbar__title">Familia Ruiz</p><p class="topbar__sub">5 personas · 3 ocasiones</p></div><span class="avatar-stack"><span class="avatar avatar--sm">L</span><span class="avatar avatar--sm" data-tone="2">M</span><span class="avatar avatar--sm" data-tone="3">J</span></span></div>
       <div class="frame__body">
         <div class="hero" data-hue="corona"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="leaf leaf--lg" data-hue="corona" aria-hidden="true"><span class="leaf__month">ene</span><span class="leaf__day">6</span></span><div class="hero__body"><span class="hero__kind"><svg class="icon" aria-hidden="true"><use href="#i-corona"/></svg> Para todos</span><h3 class="title-screen">Reyes Magos</h3><p>Miércoles, 6 de enero de 2027</p><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Faltan 11 días</span></div></div>
         <h2 class="card__title">Cartas</h2>
@@ -2396,7 +2573,7 @@ body { overflow-x: clip; }
     <!-- Miembros -->
     <div class="screen"><span class="cap">Personas de la familia</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-inicio);--wallpaper-pos:center top;--top:19%">
-      <div class="topbar"><span class="topbar__title">Personas</span><button class="btn btn--secondary"><svg class="icon" aria-hidden="true"><use href="#i-invitar"/></svg> Invitar</button></div>
+      <div class="topbar"><div class="topbar__text"><p class="topbar__title">Personas</p><p class="topbar__sub">Familia Ruiz</p></div><button class="btn btn--secondary"><svg class="icon" aria-hidden="true"><use href="#i-invitar"/></svg> Invitar</button></div>
       <div class="frame__body">
         <ul class="tiles"><li class="tile tile--mine"><a class="tile__link" href="#"><span class="avatar avatar--lg">L</span><span class="tile__body"><span class="tile__title">Lucía (tú)</span><span class="tile__sub">Mira y cambia tu perfil</span></span></a></li><li class="tile"><a class="tile__link" href="#"><span class="avatar avatar--lg" data-tone="2">M</span><span class="tile__body"><span class="tile__title">Marta</span><span class="tile__sub">Cumple el 24 de febrero</span><span class="tile__state"><span class="badge badge--accent"><svg class="icon" aria-hidden="true"><use href="#i-admin"/></svg> Administra</span></span></span></a></li><li class="tile"><a class="tile__link" href="#"><span class="avatar avatar--lg" data-tone="4">J</span><span class="tile__body"><span class="tile__title">Javier</span><span class="tile__sub">Cumple el 3 de mayo</span></span></a></li><li class="tile"><a class="tile__link" href="#"><span class="avatar avatar--lg avatar--managed" data-tone="3">P</span><span class="tile__body"><span class="tile__title">Pilar (lo gestionas tú)</span><span class="tile__sub">Cumple el 9 de junio</span></span></a></li></ul>
         <button class="btn btn--secondary btn--block"><svg class="icon" aria-hidden="true"><use href="#i-persona"/></svg> Añadir a alguien sin cuenta</button>
@@ -2412,19 +2589,19 @@ body { overflow-x: clip; }
     <!-- Perfil -->
     <div class="screen"><span class="cap">Perfil de una persona</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-inicio);--wallpaper-pos:center top;--top:19%">
-      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Volver"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><span class="topbar__title">Perfil de Bea</span></div>
-      <div class="frame__body"><div class="hero hero--person" data-hue="acebo"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="avatar avatar--xxl" data-color="acebo">B</span><div class="hero__body"><h3 class="title-screen">Bea</h3><p>Cerámica, conciertos pequeños y pan recién hecho.</p><a class="btn" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg> Ver su carta</a></div></div><div class="tile"><span class="tile__link"><span class="leaf" data-hue="ciruela" aria-hidden="true"><span class="leaf__month">feb</span><span class="leaf__day">24</span></span><span class="tile__body"><span class="tile__title">24 de febrero</span><span class="tile__sub">Cumple 33 años</span><span class="tile__state"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Faltan 60 días</span></span></span></span></div><div class="sizes"><div class="size"><svg class="icon" aria-hidden="true"><use href="#i-camiseta"/></svg><span class="size__value">S</span><span class="size__label">Parte de arriba</span></div><div class="size"><svg class="icon" aria-hidden="true"><use href="#i-pantalon"/></svg><span class="size__value">EU 38</span><span class="size__label">Pantalón</span></div><div class="size"><svg class="icon" aria-hidden="true"><use href="#i-zapatilla"/></svg><span class="size__value">EU 38</span><span class="size__label">Calzado</span></div></div><div class="likes"><div class="card likes__yes"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-corazon"/></svg> Me encanta</h3><ul class="tags"><li><span class="badge">La cerámica</span></li><li><span class="badge">Las plantas</span></li></ul></div><div class="card likes__no"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-aviso"/></svg> Mejor no me regales</h3><ul class="tags"><li><span class="badge">Bombones</span></li><li><span class="badge">Velas</span></li></ul></div></div></div>
+      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Volver"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><div class="topbar__text"><p class="topbar__title">Perfil de Bea</p><p class="topbar__sub">Familia Ruiz</p></div></div>
+      <div class="frame__body"><div class="hero hero--person" data-hue="acebo"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="avatar avatar--xxl" data-color="acebo">B</span><div class="hero__body"><h3 class="title-screen">Bea</h3><p>Cerámica, conciertos pequeños y pan recién hecho.</p><a class="btn" href="#"><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg> Ver su carta</a></div></div><div class="tile"><span class="tile__link"><span class="leaf" data-hue="ciruela" aria-hidden="true"><span class="leaf__month">feb</span><span class="leaf__day">24</span></span><span class="tile__body"><span class="tile__title">24 de febrero</span><span class="tile__sub">Cumple 33 años</span><span class="tile__state"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reloj"/></svg> Faltan 60 días</span></span></span></span></div><dl class="sizes"><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-camiseta"/></svg>Camiseta</dt><dd class="size__value">S</dd></div><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-pantalon"/></svg>Pantalón</dt><dd class="size__value">38<small>EU</small></dd></div><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-zapatilla"/></svg>Calzado</dt><dd class="size__value">38<small>EU</small></dd></div></dl><div class="likes"><div class="card likes__yes"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-corazon"/></svg> Me encanta</h3><ul class="tags"><li><span class="badge">La cerámica</span></li><li><span class="badge">Las plantas</span></li></ul></div><div class="card likes__no"><h3 class="card__title"><svg class="icon" aria-hidden="true"><use href="#i-aviso"/></svg> Mejor no me regales</h3><ul class="tags"><li><span class="badge">Bombones</span></li><li><span class="badge">Velas</span></li></ul></div></div></div>
     </div></div>
 
     <!-- Carta: quien la tiene -->
     <div class="screen"><span class="cap">Detalle de la carta: vista de quien la tiene</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-carta);--wallpaper-pos:left top;--top:15%">
-      <div class="topbar"><span class="topbar__title">Tu carta</span><button class="btn"><svg class="icon" aria-hidden="true"><use href="#i-anadir"/></svg> Añadir</button></div>
+      <div class="topbar"><div class="topbar__text"><p class="topbar__title">Tu carta</p><p class="topbar__sub">Reyes Magos</p></div><button class="btn"><svg class="icon" aria-hidden="true"><use href="#i-anadir"/></svg> Añadir</button></div>
       <div class="frame__body">
-        <div class="row row--wrap"><span class="badge badge--highlight"><svg class="icon" aria-hidden="true"><use href="#i-corona"/></svg> Reyes Magos</span><span class="text-small text-muted">Tu familia podrá ver tu carta.</span></div>
-        <div class="row row--between"><h2 class="card__title">3 deseos</h2><button class="btn btn--ghost" type="button"><svg class="icon" aria-hidden="true"><use href="#i-ordenar"/></svg> Ordenar</button></div><article class="wish"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><span class="badge badge--highlight"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg> Mucha ilusión</span><h3 class="wish__title"><a class="wish__open" href="#">Zapatillas de correr</a></h3><p class="wish__price">64,90 €</p></div><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Zapatillas de correr" popovertarget="ref-menu-4"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-4" role="group" aria-label="Opciones de Zapatillas de correr" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar</button></div></span></div><p class="wish__note">Talla 38, las azules.</p><div class="wish__foot"><a class="wish__shop" href="#"><svg class="icon" aria-hidden="true"><use href="#i-tienda"/></svg><span>deportes.example</span></a></div></article>
-        <article class="wish"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><h3 class="wish__title"><a class="wish__open" href="#">Set de acuarelas</a></h3><p class="wish__price">24,50 €</p></div><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Set de acuarelas" popovertarget="ref-menu-5"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-5" role="group" aria-label="Opciones de Set de acuarelas" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar</button></div></span></div><p class="wish__note">Con pinceles incluidos.</p></article>
-        <article class="wish"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><h3 class="wish__title"><a class="wish__open" href="#">Cascos inalámbricos</a></h3><p class="wish__price">89,00 €</p></div><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Cascos inalámbricos" popovertarget="ref-menu-6"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-6" role="group" aria-label="Opciones de Cascos inalámbricos" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar</button></div></span></div><p class="wish__note">Mejor si son negros.</p></article>
+        <section class="hero hero--carta" data-hue="acebo"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="avatar avatar--xl" data-color="acebo">L</span><div class="hero__body"><p class="hero__name">Lucía</p><p class="text-small">La verá toda tu familia.</p><p class="hero__kind"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg>1 con mucha ilusión</p></div><a class="btn btn--secondary" href="#"><svg class="icon" aria-hidden="true"><use href="#i-persona"/></svg>Tu perfil</a></section>
+        <div class="row row--between"><h2 class="card__title">3 deseos</h2><button class="btn btn--ghost" type="button"><svg class="icon" aria-hidden="true"><use href="#i-ordenar"/></svg> Ordenar</button></div><article class="wish"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg><span class="wish__star" title="Mucha ilusión"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg><span class="sr-only">Mucha ilusión</span></span></div><div class="wish__main"><h3 class="wish__title"><a class="wish__open" href="#">Zapatillas de correr</a></h3><p class="wish__price">64,90 €</p><p class="wish__note">Talla 38, las azules.</p></div></div><div class="wish__foot"><a class="wish__shop" href="#"><svg class="icon" aria-hidden="true"><use href="#i-tienda"/></svg><span>deportes.example</span></a><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Zapatillas de correr" popovertarget="ref-menu-4"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-4" role="group" aria-label="Opciones de Zapatillas de correr" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar</button></div></span></div></article>
+        <article class="wish"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><h3 class="wish__title"><a class="wish__open" href="#">Set de acuarelas</a></h3><p class="wish__price">24,50 €</p><p class="wish__note">Con pinceles incluidos.</p></div></div><div class="wish__foot"><a class="wish__shop wish__shop--none" href="#"><svg class="icon" aria-hidden="true"><use href="#i-enlace"/></svg><span>Añadir enlace</span></a><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Set de acuarelas" popovertarget="ref-menu-5"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-5" role="group" aria-label="Opciones de Set de acuarelas" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar</button></div></span></div></article>
+        <article class="wish"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><h3 class="wish__title"><a class="wish__open" href="#">Cascos inalámbricos</a></h3><p class="wish__price">89,00 €</p><p class="wish__note">Mejor si son negros.</p></div></div><div class="wish__foot"><a class="wish__shop wish__shop--none" href="#"><svg class="icon" aria-hidden="true"><use href="#i-enlace"/></svg><span>Añadir enlace</span></a><span class="more"><button class="btn btn--ghost btn--icon" type="button" aria-label="Opciones de Cascos inalámbricos" popovertarget="ref-menu-6"><svg class="icon" aria-hidden="true"><use href="#i-mas"/></svg></button><div class="menu" id="ref-menu-6" role="group" aria-label="Opciones de Cascos inalámbricos" popover="auto" style="inset:auto var(--space-4) var(--space-4) auto"><button class="menu__item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button><button class="menu__item menu__item--danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-borrar"/></svg>Quitar</button></div></span></div></article>
       </div>
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg>Familia</a>
@@ -2437,12 +2614,12 @@ body { overflow-x: clip; }
     <!-- Carta: familia -->
     <div class="screen"><span class="cap">Detalle de la carta: vista de la familia</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-carta);--wallpaper-pos:left top;--top:15%">
-      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><span class="topbar__title">Carta de Lucía</span></div>
+      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><div class="topbar__text"><p class="topbar__title">Carta de Lucía</p><p class="topbar__sub">Reyes Magos</p></div></div>
       <div class="frame__body">
-        <div class="tabs" role="group" aria-label="Filtrar deseos"><button class="chip" aria-pressed="true">Todos</button><button class="chip" aria-pressed="false">Libres</button><button class="chip" aria-pressed="false">Mis reservas</button></div>
-        <article class="wish" data-reservation="free"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg></div><div class="wish__main"><span class="badge badge--highlight"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg> Mucha ilusión</span><h3 class="wish__title">Zapatillas de correr</h3><p class="wish__price">64,90 €</p></div></div><p class="wish__note">Talla 38, las azules.</p><div class="wish__foot"><a class="wish__shop" href="#"><svg class="icon" aria-hidden="true"><use href="#i-tienda"/></svg><span>deportes.example</span></a><div class="wish__reservation"><button class="btn"><svg class="icon" aria-hidden="true"><use href="#i-reservar"/></svg> Reservar</button></div></div></article>
-        <article class="wish" data-reservation="mine"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg></div><div class="wish__main"><h3 class="wish__title">Set de acuarelas</h3><p class="wish__price">24,50 €</p></div></div><p class="wish__note">Con pinceles incluidos.</p><div class="wish__foot"><div class="wish__reservation"><span class="badge badge--success"><svg class="icon" aria-hidden="true"><use href="#i-reservado"/></svg> Reservado por ti</span><button class="btn btn--ghost">Cancelar</button></div></div></article>
-        <article class="wish" data-reservation="other"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg></div><div class="wish__main"><h3 class="wish__title">Cascos inalámbricos</h3><p class="wish__price">89,00 €</p></div></div><p class="wish__note">Mejor si son negros.</p><div class="wish__foot"><div class="wish__reservation"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-reservado"/></svg> Reservado por otra persona</span></div></div></article>
+        <section class="hero hero--carta" data-hue="acebo"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="avatar avatar--xl" data-color="acebo">L</span><div class="hero__body"><p class="hero__name">Lucía</p><p class="text-small">Reserva lo que quieras regalar. No lo sabrá.</p><p class="hero__kind"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg>1 con mucha ilusión</p></div><a class="btn btn--secondary" href="#"><svg class="icon" aria-hidden="true"><use href="#i-persona"/></svg>Tallas y gustos</a></section><div class="tally" role="group" aria-label="Filtrar deseos"><button class="tally__item" type="button" aria-pressed="true"><b>3</b>Todos</button><button class="tally__item" type="button" aria-pressed="false"><b>1</b>Libres</button><button class="tally__item" type="button" aria-pressed="false"><b>1</b>Mis reservas</button></div>
+        <article class="wish" data-reservation="free"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg><span class="wish__star" title="Mucha ilusión"><svg class="icon" aria-hidden="true"><use href="#i-deseo-estrella"/></svg><span class="sr-only">Mucha ilusión</span></span></div><div class="wish__main"><h3 class="wish__title"><button class="wish__open" type="button">Zapatillas de correr</button></h3><p class="wish__price">64,90 €</p><p class="wish__note">Talla 38, las azules.</p></div></div><div class="wish__foot"><a class="wish__shop" href="#"><svg class="icon" aria-hidden="true"><use href="#i-tienda"/></svg><span>deportes.example</span></a><div class="wish__reservation"><button class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-reservar"/></svg>Reservar</button></div></div></article>
+        <article class="wish" data-reservation="mine"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg><span class="wish__tag">Lo regalas</span></div><div class="wish__main"><h3 class="wish__title"><button class="wish__open" type="button">Set de acuarelas</button></h3><p class="wish__price">24,50 €</p><p class="wish__note">Con pinceles incluidos.</p></div></div><div class="wish__foot"><span class="wish__shop wish__shop--none"><span>Sin enlace</span></span><div class="wish__reservation"><button class="btn btn--secondary" type="button">Cancelar</button></div></div></article>
+        <article class="wish" data-reservation="other"><div class="wish__head"><div class="wish__thumb"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg><span class="wish__tag">Reservado</span></div><div class="wish__main"><h3 class="wish__title"><button class="wish__open" type="button">Cascos inalámbricos</button></h3><p class="wish__price">89,00 €</p><p class="wish__note">Mejor si son negros.</p></div></div><div class="wish__foot"><span class="wish__shop wish__shop--none"><span>Sin enlace</span></span><div class="wish__reservation"></div></div></article>
       </div>
       <div class="toast-region toast-region--abs"><div class="toast toast--success" role="status"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg><span class="toast__text">Reservado. Nadie de la carta lo sabrá, solo tú.</span></div></div>
       <nav class="tabbar" aria-label="Principal">
@@ -2456,7 +2633,7 @@ body { overflow-x: clip; }
     <!-- Añadir deseo -->
     <div class="screen"><span class="cap">Añadir deseo</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-carta);--wallpaper-pos:left top;--top:15%">
-      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><span class="topbar__title">Añadir deseo</span></div>
+      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><div class="topbar__text"><p class="topbar__title">Añadir deseo</p><p class="topbar__sub">Tu carta · Reyes Magos</p></div></div>
       <div class="frame__body">
         <div class="card">
           <div class="field"><label class="field__label" for="aw1">Enlace de la tienda <small>(opcional)</small></label><input class="input" id="aw1" placeholder="Pega aquí el enlace"></div>
@@ -2474,7 +2651,7 @@ body { overflow-x: clip; }
     <!-- Invitar -->
     <div class="screen"><span class="cap">Invitar a la familia</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-invitacion);--wallpaper-pos:center bottom;--top:20%">
-      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><span class="topbar__title">Invitar</span></div>
+      <div class="topbar"><button class="btn btn--ghost btn--icon" aria-label="Cerrar"><svg class="icon" aria-hidden="true"><use href="#i-cerrar"/></svg></button><div class="topbar__text"><p class="topbar__title">Invitar</p><p class="topbar__sub">Familia Ruiz</p></div></div>
       <div class="frame__body">
         <div class="card">
           <h1 class="title-screen">Invita a tu familia</h1>
@@ -2506,7 +2683,7 @@ body { overflow-x: clip; }
     <!-- Ajustes -->
     <div class="screen"><span class="cap">Ajustes (funcionan en directo)</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-ajustes);--wallpaper-pos:right bottom;--top:var(--space-4)">
-      <div class="topbar"><span class="topbar__title">Ajustes</span></div>
+      <div class="topbar"><div class="topbar__text"><p class="topbar__title">Ajustes</p><p class="topbar__sub">A tu gusto</p></div></div>
       <div class="frame__body" id="settings">
         <div class="card">
           <h2 class="card__title">Tema</h2>
@@ -2525,7 +2702,7 @@ body { overflow-x: clip; }
         <div class="card">
           <h2 class="card__title">Letra</h2>
           <div class="field"><span class="field__label">Tamaño del texto</span>
-            <div class="segmented" role="radiogroup" aria-label="Tamaño del texto"><label><input type="radio" name="s-size" data-attr="data-text-size" value="s"><span>Pequeño</span></label><label><input type="radio" name="s-size" data-attr="data-text-size" value="m"><span>Normal</span></label><label><input type="radio" name="s-size" data-attr="data-text-size" value="l"><span>Grande</span></label><label><input type="radio" name="s-size" data-attr="data-text-size" value="xl"><span>Muy grande</span></label></div></div>
+            <div class="looks looks--4" role="radiogroup" aria-label="Tamaño del texto"><label class="look"><input type="radio" name="s-size" data-attr="data-text-size" value="s"><span class="look__face"><span class="look__art" aria-hidden="true"><span class="look__aa look__aa--s">A</span></span><span class="look__label">Pequeño</span></span><span class="look__tick" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg></span></label><label class="look"><input type="radio" name="s-size" data-attr="data-text-size" value="m"><span class="look__face"><span class="look__art" aria-hidden="true"><span class="look__aa look__aa--m">A</span></span><span class="look__label">Normal</span></span><span class="look__tick" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg></span></label><label class="look"><input type="radio" name="s-size" data-attr="data-text-size" value="l"><span class="look__face"><span class="look__art" aria-hidden="true"><span class="look__aa look__aa--l">A</span></span><span class="look__label">Grande</span></span><span class="look__tick" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg></span></label><label class="look"><input type="radio" name="s-size" data-attr="data-text-size" value="xl"><span class="look__face"><span class="look__art" aria-hidden="true"><span class="look__aa look__aa--xl">A</span></span><span class="look__label">Muy grande</span></span><span class="look__tick" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg></span></label></div></div>
           <div class="field"><span class="field__label">Tipo de letra</span>
             <div class="segmented" role="radiogroup" aria-label="Tipo de letra"><label><input type="radio" name="s-font" data-attr="data-font" value="" data-default><span>Habitual</span></label><label><input type="radio" name="s-font" data-attr="data-font" value="easy"><span>Fácil de leer</span></label></div></div>
           <label class="switch"><span>Títulos a mano</span><input type="checkbox" role="switch" data-attr="data-headings" data-off="plain"></label>
@@ -2548,7 +2725,7 @@ body { overflow-x: clip; }
     <!-- Sugerencias -->
     <div class="screen"><span class="cap">Sugerencias</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-ajustes);--wallpaper-pos:right bottom;--top:var(--space-4)">
-      <div class="topbar"><span class="topbar__title">Sugerencias</span></div>
+      <div class="topbar"><div class="topbar__text"><p class="topbar__title">Sugerencias</p><p class="topbar__sub">Ayúdanos a mejorar Familista</p></div></div>
       <div class="frame__body">
         <div class="card">
           <h1 class="title-screen">¿Qué te gustaría?</h1>
@@ -2558,9 +2735,9 @@ body { overflow-x: clip; }
         </div>
         <h2 class="card__title">Tus sugerencias</h2>
         <ul class="list">
-          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Avisos antes de los Reyes</span><span class="row-item__sub">Hace 2 días</span></span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-recibida"/></svg> Recibida</span></li>
-          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Carta en papel</span><span class="row-item__sub">Hace 1 semana</span></span><span class="badge badge--info"><svg class="icon" aria-hidden="true"><use href="#i-ojo"/></svg> La estamos mirando</span></li>
-          <li class="row-item"><span class="row-item__body"><span class="row-item__title">Tema oscuro</span><span class="row-item__sub">Hace 3 semanas</span></span><span class="badge badge--success"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg> Ya está hecha</span></li>
+          <li class="row-item"><details class="drawer row-item__more row-item__more--whole"><summary><span class="row-item__body"><span class="row-item__line"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-recibida"/></svg> Recibida</span><span class="row-item__sub">Hace 2 días</span></span><span class="row-item__title">Avisos antes de los Reyes</span></span></summary></details></li>
+          <li class="row-item"><details class="drawer row-item__more row-item__more--whole"><summary><span class="row-item__body"><span class="row-item__line"><span class="badge badge--info"><svg class="icon" aria-hidden="true"><use href="#i-ojo"/></svg> En estudio</span><span class="row-item__sub">Hace 1 semana</span></span><span class="row-item__title">Carta en papel</span></span></summary></details></li>
+          <li class="row-item"><details class="drawer row-item__more row-item__more--whole"><summary><span class="row-item__body"><span class="row-item__line"><span class="badge badge--success"><svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg> Hecha</span><span class="row-item__sub">Hace 3 semanas</span></span><span class="row-item__title">Tema oscuro</span></span></summary></details></li>
         </ul>
       </div>
       <nav class="tabbar" aria-label="Principal">
