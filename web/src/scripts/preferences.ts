@@ -44,3 +44,13 @@ export async function sync(): Promise<Preferences | null> {
   show(r.data);
   return r.data;
 }
+
+const SYNCED = 'familista.preferences.synced';
+
+/** Once per tab: brings the saved look to a device that has not opened Ajustes yet. */
+export async function syncOnce(): Promise<void> {
+  try {
+    if (sessionStorage.getItem(SYNCED)) return;
+    if (await sync()) sessionStorage.setItem(SYNCED, '1');
+  } catch {}
+}

@@ -98,7 +98,10 @@ const items = [
   import { api, message } from '../scripts/api';
   import { showToast } from '../scripts/toast';
   import { avatar, type Perfil } from '../scripts/familias';
+  import { syncOnce } from '../scripts/preferences';
   import '../scripts/select';
+
+  syncOnce();
 
   // The wallpaper layer is fixed behind the content; it starts below the sticky header so no sliver of art
   // peeks out under it. --head-h follows the header (a title can wrap to two lines).
@@ -133,7 +136,12 @@ const items = [
     if (!target) return;
     e.preventDefault();
     const r = await api('POST', '/api/auth/signout');
-    if (r.ok || r.status === 401) location.replace('/');
+    if (r.ok || r.status === 401) {
+      try {
+        sessionStorage.clear(); // what this tab remembers belongs to the person who leaves
+      } catch {}
+      location.replace('/');
+    }
     else showToast(message(r.code), { kind: 'error' });
   });
 </script>
