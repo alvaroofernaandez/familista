@@ -36,4 +36,4 @@ prod). Baseline taken the same day on a local build: 20 screens, 390x844 and 128
 - [x] T6 Perfil: person header in their colour, birthday, size tiles, likes; own form in sections with save always at hand.
 - [x] T7 Forms and the rest: Añadir deseo, Invitar, Nueva, Ajustes, Sugerencias, sign-in and amigo room on the same grammar.
 - [x] T8 Skeletons and brand reference in step; full pass (phone/desktop, 320 px, dark, large text, reduced motion, WebKit), tests, perf against the baseline.
-- [ ] T9 Prod.
+- [x] T9 Prod.

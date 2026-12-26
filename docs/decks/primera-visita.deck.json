@@ -1,0 +1,21 @@
+{"title":"Primera visita","lang":"es","slides":[
+{"layout":"cover","eyebrow":"Familista · Primera visita","title":"La primera vez también se siente rápida y cuidada","lede":"Quien llega por una invitación entiende qué es Familista, y cada pantalla nueva aparece sin esperar.","note":"Tercera ronda del bucle de mejora. Lo terminado y verificado va directo a producción."},
+{"layout":"cards","eyebrow":"El problema","title":"Lo ya visitado vuela; lo nuevo, todavía no","items":[
+{"title":"La invitación no se presenta","text":"No lleva logo ni explica qué es Familista, y es lo primero que ve cada familiar.","tone":"warn"},
+{"title":"La primera visita espera","text":"Al abrir una familia por primera vez se ve el esqueleto hasta que responde el servidor.","tone":"warn"},
+{"title":"Quedan sitios sin mirar","text":"Las pantallas de entrada y Firefox no se revisaron tras el rediseño.","tone":"warn"}]},
+{"layout":"steps","eyebrow":"Cómo funciona","title":"La app se adelanta a tu siguiente toque","items":[
+{"title":"Abres Inicio","text":"Ves tus familias como siempre."},
+{"title":"Se adelanta","text":"Con la pantalla ya quieta, pide los datos de esas familias."},
+{"title":"Tocas una","text":"Aparece con sus datos, sin esqueleto."},
+{"title":"Comprueba","text":"Pregunta al servidor y se corrige si algo ha cambiado."}]},
+{"layout":"checklist","eyebrow":"Lo que se mantiene","title":"Las sorpresas siguen siendo secretas","items":[
+{"title":"La carta de otra persona nunca se adelanta","text":"Ni sus deseos ni quién ha reservado qué.","tone":"good"},
+{"title":"La invitación no enseña más datos","text":"Solo la familia, quién invita y cuántos sois.","tone":"good"},
+{"title":"Con ahorro de datos no se adelanta nada","text":"Tampoco sin conexión.","tone":"good"}]},
+{"layout":"table","eyebrow":"Decisiones","title":"Qué se decide y qué se descarta","columns":["Decidimos","Porque","En vez de"],"rows":[
+["Guardar los datos en la pestaña","Se van al cerrarla","Dejarlos en el dispositivo"],
+["Adelantar solo unas pocas pantallas","Basta para el siguiente toque","Descargar la app entera"],
+["No añadir datos a la invitación","Se abre sin tener cuenta","Mostrar caras y fechas"]]},
+{"layout":"closing","title":"Siguiente paso: la pantalla de invitación","lede":"Después, las primeras visitas, el repaso de lo pendiente y producción."}
+]}
