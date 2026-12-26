@@ -1,6 +1,7 @@
 ---
 import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
+import Icon from '../../components/Icon.astro';
 import Loading from '../../components/Loading.astro';
 ---
 
@@ -14,25 +15,31 @@ import Loading from '../../components/Loading.astro';
     <div class="field">
       <label class="field__label" for="enlace">Enlace de la tienda <small>(opcional)</small></label>
       <input class="input" id="enlace" name="enlace" type="url" inputmode="url" maxlength="2048" autocomplete="off" placeholder="Pega aquí el enlace" aria-describedby="enlace-hint enlace-error" />
-      <span class="field__hint" id="enlace-hint">Al guardar buscamos la foto en la tienda.</span>
-      <span class="field__error" id="enlace-error" hidden>Ese enlace no parece una dirección web. Pega el de la tienda o déjalo vacío.</span>
+      <span class="field__hint" id="enlace-hint">Buscamos en la tienda el nombre, el precio y la foto.</span>
+      <span class="field__error" id="enlace-error" hidden><Icon name="peligro" /> Ese enlace no parece una dirección web. Pega el de la tienda o déjalo vacío.</span>
     </div>
     <div class="link-card" id="preview" hidden>
       <div class="link-card__media" id="preview-media">
         <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
       </div>
-      <div class="link-card__body">
+      <div class="link-card__body" id="preview-body">
         <span class="link-card__title" id="preview-title"></span>
         <span class="link-card__site" id="preview-site"></span>
       </div>
+      <div class="link-card__body" id="preview-reading" aria-hidden="true" hidden>
+        <span class="skeleton skeleton--w90"></span><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w40"></span>
+      </div>
     </div>
+    <p class="sr-only" role="status" id="preview-status"></p>
     <div class="field">
       <label class="field__label" for="titulo">Nombre del deseo</label>
-      <input class="input" id="titulo" name="titulo" maxlength="120" autocomplete="off" required />
+      <input class="input" id="titulo" name="titulo" maxlength="120" autocomplete="off" required aria-describedby="titulo-error" />
+      <span class="field__error" id="titulo-error" hidden><Icon name="peligro" /> Pon un nombre para continuar.</span>
     </div>
     <div class="field">
       <label class="field__label" for="precio">Precio aproximado <small>(opcional)</small></label>
-      <div class="input-unit"><input class="input num" id="precio" name="precio" inputmode="decimal" maxlength="12" autocomplete="off" /><span aria-hidden="true">€</span></div>
+      <div class="input-unit"><input class="input num" id="precio" name="precio" inputmode="decimal" maxlength="12" autocomplete="off" aria-describedby="precio-error" /><span aria-hidden="true">€</span></div>
+      <span class="field__error" id="precio-error" hidden><Icon name="peligro" /> Escribe solo la cantidad, como 19,90.</span>
     </div>
     <div class="field">
       <label class="field__label" for="nota">Nota <small>(opcional)</small></label>
@@ -44,14 +51,17 @@ import Loading from '../../components/Loading.astro';
       <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-deseo-estrella"></use></svg>
     </label>
     <button class="btn btn--block" type="submit" id="submit">Guardar deseo</button>
+    <button class="btn btn--secondary btn--block" type="submit" id="another" hidden>Guardar y añadir otro</button>
   </form>
 </App>
 
 <script>
-  import { api, showAlert } from '../../scripts/api';
+  import { api, busy, showAlert } from '../../scripts/api';
   import { message } from '../../scripts/familias';
   import { normalizeLink } from '../../lib/enlace';
   import { recall } from '../../lib/recuerdo';
+  import { fillFrom, type Fields, type Vista } from '../../lib/vista';
+  import { showToast } from '../../scripts/toast';
   import { euros, eurosField, parseEuros, TOAST_KEY, type Carta, type Deseo } from '../../scripts/cartas';
 
   const params = new URLSearchParams(location.search);
@@ -67,6 +77,7 @@ import Loading from '../../components/Loading.astro';
   const precio = $<HTMLInputElement>('#precio');
   const ilusion = $<HTMLInputElement>('#ilusion');
   const submit = $<HTMLButtonElement>('#submit');
+  const another = $<HTMLButtonElement>('#another');
 
   if (!Number.isInteger(perfil) || perfil <= 0 || !Number.isInteger(ocasionId) || ocasionId <= 0) location.replace('/inicio');
 
@@ -76,47 +87,117 @@ import Loading from '../../components/Loading.astro';
     $('#topbar-title').textContent = 'Editar deseo';
     document.title = 'Editar deseo · Familista';
   }
+  another.hidden = deseoId !== null;
 
-  // The link preview is read by the server when the wish is saved, so before that the card
-  // only shows where the link goes; an existing wish shows the preview it already has.
-  function showPreview(url: string, d?: Deseo) {
+  /** What is known of a link: read just now, or kept with the wish being edited. */
+  interface Seen {
+    link: string;
+    titulo: string;
+    sitio: string;
+    imagen: string;
+  }
+  let seen: Seen | undefined;
+  /** The link the shop is being asked about, and the last one that could not be read. */
+  let reading = '';
+  let unreadable = '';
+  /** What the last link wrote in the form: another link may replace it, but not what the person wrote. */
+  let filled: Fields = { titulo: '', precio: '' };
+
+  function showPreview() {
+    const typed = enlace.value.trim();
+    const link = normalizeLink(typed) ?? '';
+    const known = link !== '' && seen?.link === link ? seen : undefined;
+    const wait = link !== '' && reading === link;
+    const failed = link !== '' && unreadable === link;
     const box = $('#preview');
-    let host = '';
-    try {
-      host = new URL(normalizeLink(url) ?? '').hostname;
-    } catch {
-      /* not a link yet */
-    }
     // The slot opens as soon as the field has text, so the card filling in later moves nothing.
-    box.hidden = url === '';
-    $('#preview-title').textContent = d?.preview?.titulo || host;
+    box.hidden = typed === '';
+    box.classList.toggle('link-card--loading', wait);
+    box.classList.toggle('link-card--error', failed);
+    box.setAttribute('aria-busy', String(wait));
+    $('#preview-reading').hidden = !wait;
+    $('#preview-body').hidden = wait;
+    const host = link && new URL(link).hostname;
+    const site = known?.sitio || host;
     const price = parseEuros(precio.value);
-    const site = d?.preview?.sitio || host;
-    $('#preview-site').textContent = typeof price === 'number' && site ? `${site} · ${euros(price)}` : site;
-    const media = $('#preview-media');
-    const img = d?.preview?.imagen && url === d.enlace ? d.preview.imagen : '';
-    media.querySelector('img')?.remove();
-    media.querySelector('svg')!.toggleAttribute('hidden', img !== '');
-    if (img) {
-      const i = document.createElement('img');
-      i.src = img;
-      i.alt = '';
-      i.referrerPolicy = 'no-referrer';
-      i.addEventListener('error', () => {
-        i.remove();
-        media.querySelector('svg')!.removeAttribute('hidden');
-      });
-      media.append(i);
-    }
+    $('#preview-title').textContent = failed ? 'No hemos podido leer este enlace' : known?.titulo || host;
+    $('#preview-site').textContent = failed ? 'Escribe el deseo a mano.' : typeof price === 'number' && site ? `${site} · ${euros(price)}` : site;
+    showPhoto(known?.imagen ?? '');
   }
 
+  function showPhoto(src: string) {
+    const media = $('#preview-media');
+    const icon = media.querySelector('svg')!;
+    const now = media.querySelector('img');
+    if (src !== '' && now?.getAttribute('src') === src) return;
+    now?.remove();
+    icon.toggleAttribute('hidden', src !== '');
+    if (!src) return;
+    const i = document.createElement('img');
+    i.src = src;
+    i.alt = '';
+    i.addEventListener('error', () => {
+      i.remove();
+      icon.removeAttribute('hidden');
+    });
+    media.append(i);
+  }
+
+  /** Asks the server to read the link in the field, once, and fills in what is still empty. */
+  async function readShop() {
+    clearTimeout(typing);
+    const link = normalizeLink(enlace.value);
+    if (!link || link === reading || link === unreadable || link === seen?.link) return;
+    reading = link;
+    showPreview();
+    $('#preview-status').textContent = 'Leyendo el enlace…';
+    const r = await api<Vista>('POST', '/api/enlaces/vista', { enlace: link });
+    // Another link, or another wish, took its place while the shop answered.
+    if (reading !== link) return;
+    reading = '';
+    const status = $('#preview-status');
+    if (r.ok) {
+      seen = { link, titulo: r.data.titulo, sitio: r.data.sitio, imagen: r.data.imagen };
+      const before = { titulo: titulo.value, precio: precio.value };
+      const after = fillFrom(r.data, before, filled);
+      if (after.titulo !== before.titulo) filled.titulo = titulo.value = after.titulo;
+      if (after.precio !== before.precio) filled.precio = precio.value = after.precio;
+      if (titulo.value) mark(titulo, false);
+      if (after.precio !== before.precio) mark(precio, false);
+      status.textContent = `Enlace leído: ${r.data.titulo || r.data.sitio}`;
+    } else {
+      // Offline or over the limit says nothing about the link: the card keeps only where it goes.
+      if (r.status === 422) unreadable = link;
+      status.textContent = r.status === 422 ? 'No hemos podido leer este enlace. Escribe el deseo a mano.' : '';
+    }
+    showPreview();
+  }
+
+  function mark(input: HTMLInputElement, wrong: boolean) {
+    if (wrong) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+    $(`#${input.id}-error`).hidden = !wrong;
+  }
+
+  /** Typing an address by hand asks once the person stops, not at every letter. */
+  const TYPING_MS = 700;
+  let typing: ReturnType<typeof setTimeout> | undefined;
   let existing: Deseo | undefined;
-  enlace.addEventListener('input', () => {
-    enlace.removeAttribute('aria-invalid');
-    $('#enlace-error').hidden = true;
-    showPreview(enlace.value.trim(), existing);
+  enlace.addEventListener('input', (ev) => {
+    mark(enlace, false);
+    reading = '';
+    $('#preview-status').textContent = '';
+    showPreview();
+    clearTimeout(typing);
+    if ((ev as InputEvent).inputType === 'insertFromPaste') readShop();
+    else typing = setTimeout(readShop, TYPING_MS);
   });
-  precio.addEventListener('input', () => showPreview(enlace.value.trim(), existing));
+  enlace.addEventListener('change', readShop);
+  titulo.addEventListener('input', () => mark(titulo, false));
+  precio.addEventListener('input', () => {
+    mark(precio, false);
+    showPreview();
+  });
 
   async function init() {
     if (!deseoId) return;
@@ -138,19 +219,19 @@ import Loading from '../../components/Loading.astro';
     nota.value = d.nota;
     precio.value = d.precioCents === null ? '' : eurosField(d.precioCents);
     ilusion.checked = d.ilusion;
-    showPreview(d.enlace, d);
+    if (d.preview) seen = { link: d.enlace, titulo: d.preview.titulo, sitio: d.preview.sitio, imagen: d.preview.imagen };
+    showPreview();
   }
 
   $('#form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const cents = parseEuros(precio.value);
     const link = normalizeLink(enlace.value);
-    if (link === undefined) {
-      enlace.setAttribute('aria-invalid', 'true');
-      $('#enlace-error').hidden = false;
-      return enlace.focus();
-    }
-    if (titulo.value.trim() === '' || cents === undefined) return showAlert(alert, message('invalid_deseo'));
+    mark(enlace, link === undefined);
+    mark(titulo, titulo.value.trim() === '');
+    mark(precio, cents === undefined);
+    showAlert(alert, '');
+    if (link === undefined || cents === undefined || titulo.value.trim() === '') return $('#form [aria-invalid="true"]').focus();
     const body = {
       titulo: titulo.value,
       enlace: link,
@@ -160,19 +241,37 @@ import Loading from '../../components/Loading.astro';
       // The free-text label left the UI (O8); keep what an old wish already has.
       ocasion: existing?.ocasion ?? '',
     };
-    submit.disabled = true;
-    submit.setAttribute('aria-busy', 'true');
+    const more = ev.submitter === another;
+    const restore = busy(more ? another : submit, 'Guardando…');
+    submit.disabled = another.disabled = true;
     const r = deseoId ? await api('PATCH', `/api/deseos/${deseoId}`, body) : await api('POST', `/api/ocasiones/${ocasionId}/perfiles/${perfil}/deseos`, body);
     if (!r.ok) {
-      submit.disabled = false;
-      submit.removeAttribute('aria-busy');
+      restore();
+      submit.disabled = another.disabled = false;
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return location.replace(back);
       return showAlert(alert, message(r.code));
     }
+    if (more) {
+      restore();
+      submit.disabled = another.disabled = false;
+      return nextWish();
+    }
     sessionStorage.setItem(TOAST_KEY, 'Deseo guardado.');
     location.assign(back);
   });
+
+  function nextWish() {
+    $<HTMLFormElement>('#form').reset();
+    clearTimeout(typing);
+    seen = undefined;
+    reading = unreadable = '';
+    filled = { titulo: '', precio: '' };
+    $('#preview-status').textContent = '';
+    showPreview();
+    showToast('Deseo guardado. Escribe el siguiente.', { kind: 'success' });
+    enlace.focus();
+  }
 
   init();
 </script>

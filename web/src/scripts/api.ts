@@ -13,6 +13,9 @@ export type Result<T> = { ok: true; status: number; data: T } | { ok: false; sta
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+/** A POST that changes nothing: the link goes in the body so no log keeps it. */
+const READS_ONLY = '/api/enlaces/vista';
+
 // The layout and the page often ask for the same thing at the same moment: one request answers both.
 const inFlight = new Map<string, Promise<Result<unknown>>>();
 
@@ -37,7 +40,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   }
   // What the tab remembers: void after any change, and gone with the person (signed out, expired, signing in).
   if (res.status === 401 || (res.ok && method !== 'GET' && path.startsWith('/api/auth/'))) forgetPerson();
-  else if (res.ok && method !== 'GET') forgetData();
+  else if (res.ok && method !== 'GET' && path !== READS_ONLY) forgetData();
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (res.ok) return { ok: true, status: res.status, data: data as T };
   const code = data && typeof data.error === 'string' ? data.error : 'internal';
