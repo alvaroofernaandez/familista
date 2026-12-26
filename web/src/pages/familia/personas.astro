@@ -68,6 +68,7 @@ import Scene from '../../components/Scene.astro';
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
   import { load as fetchAndPaint } from '../../scripts/load';
+  import { personasPaths } from '../../lib/adelanto';
   import { showToast } from '../../scripts/toast';
   import { moreMenu, type MenuItem } from '../../scripts/piezas';
   import { PRUEBA_LABEL, pruebasOn } from '../../lib/pruebas';
@@ -122,7 +123,7 @@ import Scene from '../../components/Scene.astro';
 
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
-    return fetchAndPaint<[Detalle, { perfiles: Perfil[] }]>([base, '/api/perfiles'], paint);
+    return fetchAndPaint<[Detalle, { perfiles: Perfil[] }]>(personasPaths(id), paint);
   }
 
   function paint(r: Result<Detalle>, p: Result<{ perfiles: Perfil[] }>) {

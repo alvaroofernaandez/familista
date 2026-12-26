@@ -128,11 +128,12 @@ import Scene from '../../components/Scene.astro';
   import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
   import { cartaCandidates, type CartaOccasion } from '../../lib/cartas-ocasion';
   import { occasionLook, occasionTheme } from '../../lib/themes';
+  import { cartaPaths } from '../../lib/adelanto';
 
   const params = new URLSearchParams(location.search);
   const perfil = Number(params.get('perfil'));
   let ocasion = Number(params.get('ocasion'));
-  const cartaKey = () => `data:${base()}/carta`;
+  const cartaKey = () => `data:${cartaPaths(ocasion, perfil)}`;
   const base = () => `/api/ocasiones/${ocasion}/perfiles/${perfil}`;
   let occasions: CartaOccasion[] = [];
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -207,7 +208,7 @@ import Scene from '../../components/Scene.astro';
       if (!fetched) return location.replace('/inicio');
     }
     // The own carta seen before in this tab is there at once. Somebody else's never is: who reserved what is not remembered.
-    const kept = carta ? null : recall<Carta>(cartaKey());
+    const kept = carta ? null : (recall<[Carta]>(cartaKey())?.[0] ?? null);
     if (kept?.perfil.editable) {
       document.documentElement.setAttribute('data-instant', '');
       $('#loading').hidden = true;
@@ -242,7 +243,7 @@ import Scene from '../../components/Scene.astro';
   }
 
   function keep() {
-    if (carta.perfil.editable) remember(cartaKey(), carta);
+    if (carta.perfil.editable) remember(cartaKey(), [carta]);
   }
 
   // The wallpaper follows the occasion this carta belongs to.

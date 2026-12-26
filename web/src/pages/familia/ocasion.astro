@@ -76,12 +76,13 @@ import Scene from '../../components/Scene.astro';
 
 <script>
   import { showAlert, type Result } from '../../scripts/api';
-  import { load as fetchAndPaint, setTitle } from '../../scripts/load';
+  import { load as fetchAndPaint, setTitle, warm } from '../../scripts/load';
   import { avatar, el, longDate, message, stars, type Ocasion } from '../../scripts/familias';
   import { countdownBadge, dateLeaf } from '../../scripts/piezas';
   import { leaf } from '../../lib/cuenta';
   import { OCCASION_WINDOW_DAYS, occasionLook, occasionTheme } from '../../lib/themes';
   import { daysUntil, whenText } from '../../lib/amigo';
+  import { afterOcasion, ocasionPaths } from '../../lib/adelanto';
 
   type CartaRow = { perfilId: number; nombre: string; foto: string; color: string; deseos: number; editable: boolean; propia: boolean };
   const params = new URLSearchParams(location.search);
@@ -182,7 +183,7 @@ import Scene from '../../components/Scene.astro';
   type Answer = { ocasion: Ocasion; cartas: CartaRow[] };
   function load() {
     if (!Number.isInteger(familia) || familia <= 0 || !Number.isInteger(ocasion) || ocasion <= 0) return showMissing();
-    return fetchAndPaint<[Answer]>([`/api/familias/${familia}/ocasiones/${ocasion}`], paint);
+    return fetchAndPaint<[Answer]>(ocasionPaths(familia, ocasion), paint);
   }
 
   let room = false;
@@ -211,6 +212,7 @@ import Scene from '../../components/Scene.astro';
     const near = !o.pasada && o.dias <= OCCASION_WINDOW_DAYS;
     const apply = (near && theme) || season;
     if (apply) document.documentElement.setAttribute('data-wp-theme', apply);
+    warm(afterOcasion(o.id, cartas));
   }
 
   load();

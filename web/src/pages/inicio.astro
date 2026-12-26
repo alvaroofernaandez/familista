@@ -21,10 +21,11 @@ import Scene from '../components/Scene.astro';
 
 <script>
   import { showAlert, type Result } from '../scripts/api';
-  import { load as fetchAndPaint } from '../scripts/load';
+  import { load as fetchAndPaint, warm } from '../scripts/load';
   import { avatar, badge, drawnCover, el, familyHue, icon, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
   import { dateLeaf } from '../scripts/piezas';
   import { countdown } from '../lib/cuenta';
+  import { afterInicio } from '../lib/adelanto';
 
   const alert = document.querySelector<HTMLElement>('#error');
 
@@ -101,6 +102,7 @@ import Scene from '../components/Scene.astro';
       list.append(item);
     }
     if (families.length > 0) list.append(addCard());
+    warm(afterInicio(families));
   }
 
   // Someone opened an invite before signing in: take them back to it.

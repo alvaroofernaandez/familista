@@ -109,7 +109,8 @@ import Scene from '../../components/Scene.astro';
 
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
-  import { load as fetchAndPaint, setTitle } from '../../scripts/load';
+  import { load as fetchAndPaint, setTitle, warm } from '../../scripts/load';
+  import { afterFamilia, familiaPaths } from '../../lib/adelanto';
   import { canSetCover } from '../../lib/foto';
   import { COVER_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import '../../scripts/sheet';
@@ -455,7 +456,7 @@ import Scene from '../../components/Scene.astro';
 
   function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
-    return fetchAndPaint<[Detalle, { ocasiones: Ocasion[] }]>([`/api/familias/${id}`, base], paint);
+    return fetchAndPaint<[Detalle, { ocasiones: Ocasion[] }]>(familiaPaths(id), paint);
   }
 
   function paint(r: Result<Detalle>, o: Result<{ ocasiones: Ocasion[] }>) {
@@ -474,8 +475,9 @@ import Scene from '../../components/Scene.astro';
     renderPeople(family.miembros);
 
     renderCover(family.portada, canSetCover(family.rol));
-    if (o.ok) renderOcasiones(o.data.ocasiones);
-    else showAlert(alert, message(o.code));
+    if (!o.ok) return showAlert(alert, message(o.code));
+    renderOcasiones(o.data.ocasiones);
+    warm(afterFamilia(id, o.data.ocasiones));
   }
 
   load();
