@@ -39,8 +39,8 @@ import Scene from '../../components/Scene.astro';
   </div>
   <template id="badges">
     <span class="badge" data-estado="recibida"><Icon name="recibida" /> Recibida</span>
-    <span class="badge badge--info" data-estado="mirando"><Icon name="ojo" /> La estamos mirando</span>
-    <span class="badge badge--success" data-estado="hecha"><Icon name="exito" /> Ya está hecha</span>
+    <span class="badge badge--info" data-estado="mirando"><Icon name="ojo" /> En estudio</span>
+    <span class="badge badge--success" data-estado="hecha"><Icon name="exito" /> Hecha</span>
   </template>
 </App>
 
@@ -100,6 +100,17 @@ import Scene from '../../components/Scene.astro';
     return 'Ahora mismo';
   }
 
+  /** An idea that fits in its two lines has nothing to open: no arrow and no stop for the keyboard. */
+  const fits = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const idea = target.closest('details')!;
+      if (idea.open) continue;
+      const whole = target.scrollHeight <= target.clientHeight + 1;
+      idea.classList.toggle('row-item__more--whole', whole);
+      idea.querySelector('summary')!.tabIndex = whole ? -1 : 0;
+    }
+  });
+
   function row(s: Sugerencia): HTMLLIElement {
     const li = document.createElement('li');
     li.className = 'row-item';
@@ -117,8 +128,15 @@ import Scene from '../../components/Scene.astro';
     const line = document.createElement('span');
     line.className = 'row-item__line';
     line.append(clone, sub);
-    body.append(name, line);
-    li.append(body);
+    body.append(line, name);
+    // Rows of one size; a long idea opens in place to be read whole.
+    const idea = document.createElement('details');
+    idea.className = 'drawer row-item__more';
+    const head = document.createElement('summary');
+    head.append(body);
+    idea.append(head);
+    li.append(idea);
+    fits.observe(name);
     return li;
   }
 

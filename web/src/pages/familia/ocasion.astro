@@ -129,11 +129,9 @@ import Scene from '../../components/Scene.astro';
     const full = mine ? 'La ve toda la familia' : c.editable ? 'La escribes tú' : 'Mira qué le hace ilusión';
     body.append(el('span', 'tile__title', mine ? 'Tu carta' : c.nombre), el('span', 'tile__sub', c.deseos === 0 ? empty : full));
     link.append(avatar(c.nombre, c.perfilId, c.editable && !mine, 'lg', c), body);
-    if (c.deseos > 0) {
-      const count = el('span', 'tile__count');
-      count.append(el('b', '', String(c.deseos)), c.deseos === 1 ? 'deseo' : 'deseos');
-      link.append(count);
-    }
+    const count = el('span', 'tile__count');
+    count.append(el('b', '', String(c.deseos)), c.deseos === 1 ? 'deseo' : 'deseos');
+    link.append(count);
     item.append(link);
     return item;
   }

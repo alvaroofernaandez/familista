@@ -44,6 +44,12 @@ import Scene from '../../components/Scene.astro';
   <h2 class="card__title" id="ocasiones-title" hidden>Ocasiones</h2>
   <ul class="tiles" id="next" aria-label="Lo próximo" hidden></ul>
   <ul class="tiles" id="ocasiones" hidden></ul>
+  <div class="tiles" id="add" hidden>
+    <button class="tile tile--add" type="button" id="add-occasion">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
+      Añadir una ocasión
+    </button>
+  </div>
   <h2 class="card__title" id="past-title" hidden>Pasadas</h2>
   <ul class="tiles" id="past" hidden></ul>
 
@@ -136,7 +142,7 @@ import Scene from '../../components/Scene.astro';
 
   function showMissing() {
     $('#loading').hidden = true;
-    for (const s of ['#cover', '#people', '#next', '#ocasiones', '#ocasiones-title', '#past', '#past-title']) $(s).hidden = true;
+    for (const s of ['#cover', '#people', '#next', '#ocasiones', '#add', '#ocasiones-title', '#past', '#past-title']) $(s).hidden = true;
     $('#missing').hidden = false;
     setTitle('Tu familia');
   }
@@ -254,15 +260,7 @@ import Scene from '../../components/Scene.astro';
     return li;
   }
 
-  function addTile(): HTMLLIElement {
-    const add = el('button', 'tile tile--add');
-    add.type = 'button';
-    add.append(icon('anadir'), 'Añadir una ocasión');
-    add.addEventListener('click', () => openForm());
-    const item = el('li');
-    item.append(add);
-    return item;
-  }
+  $('#add-occasion').addEventListener('click', () => openForm());
 
   function renderOcasiones(list: Ocasion[]) {
     const upcoming = list.filter((o) => !o.pasada);
@@ -272,7 +270,7 @@ import Scene from '../../components/Scene.astro';
     $('#next').hidden = !next;
     const ul = $<HTMLUListElement>('#ocasiones');
     ul.replaceChildren(...upcoming.map((o) => tile(o, false)));
-    if (canEdit) ul.append(addTile());
+    $('#add').hidden = !canEdit;
     ul.hidden = ul.childElementCount === 0;
     $('#ocasiones-title').hidden = false;
     if (!canEdit && !next && upcoming.length === 0) {

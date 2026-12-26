@@ -478,7 +478,7 @@ legend.field__label { padding: 0; }
 
 /* ---------- Lists, rows ---------- */
 
-.list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .row-item {
   display: flex; align-items: center; gap: var(--space-3); min-height: calc(var(--tap) + var(--space-3));
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
@@ -493,8 +493,17 @@ legend.field__label { padding: 0; }
 .row-item > .btn { flex: none; }
 /* The name and what it is; the badges go below a long name instead of squeezing it. */
 .row-item__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
-.row-item__title { min-width: 0; overflow-wrap: anywhere; font-weight: var(--weight-semibold); line-height: 1.3; }
+.row-item__title { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: var(--weight-semibold); line-height: 1.3; }
 .row-item__sub { font-size: var(--fs-small); color: var(--ink-muted); }
+/* A row with more text than fits: two lines always, the rest when it is opened, without stretching the others. */
+.list:has(> * > .row-item__more) { grid-auto-rows: auto; }
+.row-item__more { flex: 1 1 auto; min-width: 0; }
+.row-item__more > summary { display: flex; align-items: center; gap: var(--space-3); cursor: pointer; border-radius: var(--radius-sm); }
+.row-item__more .row-item__body { gap: var(--space-1); }
+.row-item__more .row-item__title { min-height: 2.6em; white-space: pre-line; }
+.row-item__more[open] .row-item__title { -webkit-line-clamp: none; }
+.row-item__more--whole > summary { pointer-events: none; }
+.row-item__more--whole > summary::after { visibility: hidden; }
 a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inline: var(--space-1) var(--space-2); border: solid var(--ink-muted); border-width: 2px 2px 0 0; border-radius: 2px; transform: rotate(45deg); transition: translate var(--dur-base) var(--ease-out); }
 [dir="rtl"] a.row-item::after { transform: rotate(-135deg); }
 @media (hover: hover) { a.row-item:hover::after { border-color: currentColor; translate: 3px 0; } }
@@ -544,6 +553,8 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .tiles > li:not(.tile) { display: grid; }
 /* Every card of a list is as tall as the tallest one, so a long name never leaves a ragged row. */
 .tiles { grid-auto-rows: 1fr; }
+.tile:not(.tile--mine) .tile__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
+.tile:not(.tile--add, .tile--person) { min-height: 6rem; }
 
 /* Its action goes below on a narrow phone instead of squeezing the names. */
 .tile--wrap { flex-wrap: wrap; padding: var(--space-1) var(--space-3) var(--space-1) 0; }
@@ -723,7 +734,7 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 /* Something out of the way until it is asked for. */
 .drawer > summary { list-style: none; }
 .drawer > summary::-webkit-details-marker { display: none; }
-.drawer > summary::after { content: ""; width: 10px; height: 10px; margin: 0 var(--space-2) 4px auto; border: solid currentColor; border-width: 0 2px 2px 0; border-radius: 2px; transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-out); }
+.drawer > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin: 0 var(--space-2) 4px auto; border: solid currentColor; border-width: 0 2px 2px 0; border-radius: 2px; transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-out); }
 .drawer[open] > summary::after { transform: translateY(5px) rotate(225deg); }
 .drawer__body { display: grid; gap: var(--space-4); padding: var(--space-2) var(--space-3) var(--space-3); }
 /* Options of a whole card, in its corner. */
@@ -742,6 +753,9 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .option--star small { font-weight: var(--weight-regular, 400); }
 .tile__icon { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--radius-full); background: var(--surface); color: var(--accent-text); }
 .tile__icon .icon { width: 28px; height: 28px; }
+/* With no room beside the face, the name goes below it instead of breaking letter by letter. */
+.tile--wrap .tile__link { flex-wrap: wrap; }
+.tile--wrap .tile__body { flex-basis: 6em; font-size: var(--fs-h2); }
 .tile__title--big { font-size: var(--fs-h2); line-height: var(--leading-snug); }
 
 
