@@ -40,12 +40,13 @@ func drawAcceso(d *doc) {
 	d.px("cr", 110, 2280, 22, -8)
 	d.px("cr", 220, 2262, 17, 4)
 	d.px("cr", 310, 2282, 14, 10)
-	path := pts(-20, 330, 220, 230, 520, 280, 800, 190, 1000, 330, 1048, 700, 1050, 1300, 1046, 1880, 990, 2030)
+	// The logo stands at 180-900 × 180-340: the letters fly over it, from the moon to the house.
+	path := pts(230, 120, 430, 66, 700, 80, 930, 130, 1030, 340, 1048, 700, 1050, 1300, 1046, 1880, 990, 2030)
 	d.trail(path)
-	d.on(path, .15, "en", 24, -6, true)
-	d.on(path, .3, "en", 36, 0, true)
-	d.px("mn", 140, 130, 38, -18)
-	d.accents(360, 110, 140, 4, twinkle, "luna")
+	d.on(path, .09, "en", 24, -6, true)
+	d.on(path, .235, "en", 36, 8, true)
+	d.px("mn", 120, 130, 38, -18)
+	d.accents(90, 330, 80, 2, twinkle, "luna")
 	d.accents(150, 2160, 110, 2, []string{"sp", "dt"}, "reyes")
 }
 

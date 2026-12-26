@@ -25,8 +25,8 @@ import Icon from '../../components/Icon.astro';
       <span class="field__hint" id="email-hint">Te mandamos un enlace para entrar, sin contraseña.</span>
       <span class="field__error" id="email-error" hidden><Icon name="peligro" /> Escribe tu correo para continuar.</span>
     </div>
-    <!-- The default "normal" widget is 65px tall: reserve it so the buttons below do not jump when it renders. -->
-    <div id="turnstile" style="min-height:65px"></div>
+    <!-- The widget is 65px tall, or 140px where the wide one does not fit: reserved, so the buttons below do not jump. -->
+    <div class="turnstile"><div id="turnstile"></div></div>
     <button class="btn btn--block" type="submit" id="submit">Crear cuenta</button>
   </form>
   <a class="btn btn--secondary btn--block" id="google" href="/api/auth/google/start" hidden>Seguir con Google</a>
@@ -56,6 +56,14 @@ import Icon from '../../components/Icon.astro';
   forgetPerson(); // whoever comes in next does not see what the last person saw
 
   let challenge = '';
+  let arrived: (() => void) | null = null;
+  /** Somebody quicker than the check waits for it with the button busy, instead of being told to press again. */
+  const checked = () =>
+    new Promise<void>((resolve) => {
+      if (challenge) return resolve();
+      arrived = resolve;
+      setTimeout(resolve, 8000);
+    });
   let widget: string | undefined;
 
   const failed = new URLSearchParams(location.search).get('error');
@@ -74,7 +82,12 @@ import Icon from '../../components/Icon.astro';
       widget = w.turnstile?.render(box, {
         sitekey: siteKey,
         language: 'es',
-        callback: (token: string) => (challenge = token),
+        size: box.clientWidth < 300 ? 'compact' : 'flexible', // the wide one never gets narrower than 300px
+        theme: { light: 'light', dark: 'dark' }[document.documentElement.dataset.theme ?? ''] ?? 'auto',
+        callback: (token: string) => {
+          challenge = token;
+          arrived?.();
+        },
         'expired-callback': () => (challenge = ''),
         'error-callback': () => {
           challenge = '';
@@ -121,11 +134,13 @@ import Icon from '../../components/Icon.astro';
       input.focus();
       return;
     }
+    const done = busy(submit, 'Enviando…');
+    await checked();
     if (!challenge) {
-      showAlert(alert, 'Espera un segundo a que terminemos de comprobar que eres tú.');
+      done();
+      showAlert(alert, 'Todavía no hemos podido comprobar que eres tú. Mira el recuadro de encima del botón y vuelve a intentarlo.');
       return;
     }
-    const done = busy(submit, 'Enviando…');
     const r = await api('POST', '/api/auth/email', { email, turnstile: challenge });
     if (r.ok) {
       sessionStorage.setItem(EMAIL_KEY, email);

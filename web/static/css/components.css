@@ -173,25 +173,7 @@
 }
 .select-option[aria-selected="true"] .select-option__check { stroke-dashoffset: 0; }
 
-/* Date: our calendar icon at the end of the field; in Chromium and WebKit the whole field opens the
-   native picker (decision C3 keeps the picker native). Firefox keeps its own icon. */
-.date-wrap { position: relative; }
-.date-wrap > .input { padding-inline-end: var(--space-10); -webkit-appearance: none; appearance: none; text-align: start; }
-.date-wrap > .input::-webkit-date-and-time-value { text-align: start; }
-.date-wrap > .input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
-@supports selector(::-webkit-calendar-picker-indicator) {
-  .date-wrap::after {
-    content: ""; position: absolute; inset-inline-end: var(--space-3); top: 50%; width: 22px; height: 22px; margin-top: -11px;
-    background: currentColor; color: var(--ink); pointer-events: none;
-    -webkit-mask: url("../icons/ocasion.svg") center / contain no-repeat;
-            mask: url("../icons/ocasion.svg") center / contain no-repeat;
-    transition: transform var(--dur-base) var(--ease-pop);
-  }
-  @media (hover: hover) { .date-wrap:hover::after { transform: rotate(-8deg) scale(1.08); } }
-  .date-wrap:has(.input:disabled)::after { color: var(--ink-muted); transform: none; }
-}
-
-/* Date field that opens our own calendar (the birthday on perfil). */
+/* Date field: a button that opens our own calendar (scripts/fecha.ts, and the birthday on perfil). */
 .date-field { position: relative; display: flex; align-items: center; text-align: start; cursor: pointer; padding-inline-end: var(--space-10); }
 .date-field[data-empty] .date-field__value { color: var(--input-placeholder); }
 .date-field::after {
@@ -227,15 +209,23 @@
 .sheet__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--fs-h3); line-height: var(--leading-snug); }
 .sheet__actions { display: flex; justify-content: center; margin-top: var(--space-2); }
 
+/* A short screen scrolls what does not fit; the head stays, so the way out is always there. */
+@media (max-height: 44rem) {
+  .sheet { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-block-start: 0; }
+  .sheet__grip { margin-block-start: var(--space-3); }
+  .sheet__head { position: sticky; top: 0; z-index: 2; background: var(--surface-raised); }
+}
+
 /* Month calendar inside the sheet. */
 .cal { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-2); }
-.cal__bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
-.cal__nav { display: flex; align-items: center; gap: var(--space-1); }
+.cal__bar { display: flex; flex-direction: column; gap: var(--space-2); }
+.cal__nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .cal__month {
-  min-width: 9.5rem; text-align: center; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--fs-h4); line-height: 1.2;
+  flex: 1 1 auto; text-align: center; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--fs-h4); line-height: 1.2;
 }
 .cal__month::first-letter { text-transform: uppercase; }
-.cal__year { width: 8.5rem; }
+.cal__year { flex-direction: row; align-items: center; justify-content: center; }
+.cal__year > .select-wrap { width: 8.5rem; }
 .cal__grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-inline: -3px; width: calc(100% + 6px); }
 .cal__grid th { height: 28px; font-size: var(--fs-xs); font-weight: var(--weight-semibold); color: var(--ink-muted); text-align: center; }
 .cal__grid tbody tr { animation: cal-in var(--dur-base) var(--ease-out) backwards; }
@@ -339,6 +329,30 @@
 .switch input:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Segmented choice: radios styled as one group of buttons. */
+/* Pick one of a few kinds: a card per kind with its drawing, all in sight. */
+legend.field__label { padding: 0; }
+.kinds-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-2); }
+.kind { position: relative; display: grid; min-width: 0; cursor: pointer; }
+.kind:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.kind > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kind__face {
+  display: flex; align-items: center; gap: var(--space-2); min-height: 3.25rem; padding: var(--space-2);
+  border: var(--border-width-base) solid var(--input-border); border-radius: var(--radius-md); background: var(--surface);
+  font-weight: var(--weight-semibold); line-height: 1.2;
+  transition: background var(--dur-base), border-color var(--dur-base), transform var(--dur-fast) var(--ease-out);
+}
+.kind__face > .icon { flex: none; transition: transform var(--dur-slow) var(--ease-pop); }
+@media (hover: hover) { .kind > input:hover + .kind__face { border-color: var(--accent); } }
+.kind > input:checked + .kind__face { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-fg); }
+.kind > input:checked + .kind__face > .icon { transform: scale(1.18) rotate(-6deg); }
+.kind > input:active + .kind__face { transform: scale(0.98); }
+.kind > input:focus-visible + .kind__face { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+@media (forced-colors: active) { .kind > input:checked + .kind__face { border-color: Highlight; outline: 2px solid Highlight; } }
+
+/* The six figures of the mail, large and apart. */
+.input--code { font-size: var(--fs-h3); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; letter-spacing: 0.4em; text-align: center; padding-inline-start: calc(var(--space-3) + 0.4em); }
+
 .segmented { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: var(--border-width-base) solid var(--border); border-radius: var(--radius-lg); background: var(--surface-sunken); border-width: var(--border-width-hairline); }
 .segmented label { flex: 1 1 0; min-width: max-content; position: relative; }
 /* Four words do not fit one row of a phone: two and two instead of three and one. */
@@ -822,7 +836,7 @@
   .select-list { border: 2px solid CanvasText; }
   .select-option.is-active { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .select-option[aria-disabled="true"], .select-combo[aria-disabled="true"] { color: GrayText; }
-  .select-wrap::after, .date-wrap::after, .date-field::after { forced-color-adjust: none; background: CanvasText; }
+  .select-wrap::after, .date-field::after { forced-color-adjust: none; background: CanvasText; }
   .sheet { border: 2px solid CanvasText; }
   .cal__day[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .cal__day[aria-current="date"] { border: 2px solid CanvasText; }

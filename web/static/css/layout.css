@@ -193,6 +193,9 @@ html, body { overflow-x: clip; }
 [data-contrast="more"] { --wp-acceso-brand: none; }
 .wp-page--brand { background-color: var(--tinta-950); }
 .wp-page--brand > .wp-body { justify-content: center; padding-top: var(--space-6); }
+.turnstile { container-type: inline-size; }
+.turnstile > div { min-height: 65px; }
+@container (width < 300px) { .turnstile > div { min-height: 140px; } }
 .auth-logo { align-self: center; width: min(16rem, 70%); height: auto; margin: 0 0 var(--space-4); }
 
 /* ---------- Theme wallpapers (navidad by date, occasion themes on the ocasiones screen) ----------

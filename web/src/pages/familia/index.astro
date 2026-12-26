@@ -114,7 +114,7 @@ import Scene from '../../components/Scene.astro';
   import { COVER_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import '../../scripts/sheet';
   import { showToast } from '../../scripts/toast';
-  import { pickBirthday } from '../../scripts/birthday';
+  import { dateField } from '../../scripts/fecha';
   import { birthdayOccasion, occasionPresets } from '../../lib/occasions';
   import type { Day } from '../../lib/calendar';
   import {
@@ -206,8 +206,8 @@ import Scene from '../../components/Scene.astro';
   const form = $<HTMLFormElement>('#form');
   const nameInput = $<HTMLInputElement>('#nombre');
   const dateButton = $<HTMLButtonElement>('#fecha');
-  // The chosen day as YYYY-MM-DD, "" until picked.
-  let fecha = '';
+  const year = new Date().getFullYear();
+  const fecha = dateField(dateButton, 'Fecha de la ocasión', () => [year - 1, year + 5]);
   const perfilSelect = $<HTMLSelectElement>('#perfil');
   const tipoInput = (v: string) => form.querySelector<HTMLInputElement>(`input[name="tipo"][value="${v}"]`)!;
   const tipo = (): Ocasion['tipo'] => (tipoInput('cumple').checked ? 'cumple' : tipoInput('amigo').checked ? 'amigo' : 'grupo');
@@ -306,28 +306,6 @@ import Scene from '../../components/Scene.astro';
         : 'Cada persona de la familia tiene su carta.';
   }
 
-  function setFecha(iso: string) {
-    fecha = iso;
-    $('#fecha-value').textContent = iso ? longDate(iso) : 'Elige el día';
-    dateButton.toggleAttribute('data-empty', !iso);
-    if (iso) {
-      dateButton.removeAttribute('aria-invalid');
-      $('#fecha-error').hidden = true;
-    }
-  }
-
-  dateButton.addEventListener('click', async () => {
-    const [y, m, d] = fecha ? fecha.split('-').map(Number) : [0, 0, 0];
-    const year = new Date().getFullYear();
-    const picked = await pickBirthday(fecha ? { dia: d, mes: m, anio: y } : null, dateButton, {
-      title: 'Fecha de la ocasión',
-      yearRequired: true,
-      minYear: Math.min(year - 1, fecha ? y : year),
-      maxYear: Math.max(year + 5, fecha ? y : year),
-    });
-    if (picked?.anio) setFecha(`${picked.anio}-${String(picked.mes).padStart(2, '0')}-${String(picked.dia).padStart(2, '0')}`);
-  });
-
   // A person's birthday, read once; null when they have not set it.
   const birthdays = new Map<number, Day | null>();
   async function birthdayOf(perfil: number): Promise<Day | null> {
@@ -347,7 +325,7 @@ import Scene from '../../components/Scene.astro';
     if (perfil !== Number(perfilSelect.value) || tipo() !== 'cumple') return;
     nameInput.value = o.nombre;
     nameInput.dispatchEvent(new Event('input'));
-    setFecha(o.fecha);
+    fecha.value = o.fecha;
   }
 
   function renderPresets() {
@@ -359,7 +337,7 @@ import Scene from '../../components/Scene.astro';
         syncTipo();
         nameInput.value = p.nombre;
         nameInput.dispatchEvent(new Event('input'));
-        setFecha(p.fecha);
+        fecha.value = p.fecha;
         (p.fecha ? nameInput : dateButton).focus();
       });
       return chip;
@@ -385,7 +363,7 @@ import Scene from '../../components/Scene.astro';
     editing = o?.id ?? null;
     form.reset();
     showAlert(occasionError, '');
-    setFecha('');
+    fecha.value = '';
     $('#presets-field').hidden = o !== undefined;
     if (!o) renderPresets();
     for (const [input, errorId] of [[nameInput, '#nombre-error']] as const) {
@@ -406,7 +384,7 @@ import Scene from '../../components/Scene.astro';
     $('#occasion-title').textContent = o ? 'Editar la ocasión' : 'Añadir una ocasión';
     if (o) {
       nameInput.value = o.nombre;
-      setFecha(o.fecha);
+      fecha.value = o.fecha;
       tipoInput(o.tipo).checked = true;
       if (o.perfilId) perfilSelect.value = String(o.perfilId);
     }
@@ -425,7 +403,7 @@ import Scene from '../../components/Scene.astro';
     e.preventDefault();
     const nombre = nameInput.value.trim();
     let invalid: HTMLElement | null = null;
-    for (const [input, ok, errorId] of [[nameInput, nombre !== '', '#nombre-error'], [dateButton, fecha !== '' || tipo() === 'amigo', '#fecha-error']] as const) {
+    for (const [input, ok, errorId] of [[nameInput, nombre !== '', '#nombre-error'], [dateButton, fecha.value !== '' || tipo() === 'amigo', '#fecha-error']] as const) {
       if (ok) input.removeAttribute('aria-invalid');
       else input.setAttribute('aria-invalid', 'true');
       $(errorId).hidden = ok;
@@ -433,7 +411,7 @@ import Scene from '../../components/Scene.astro';
     }
     if (invalid) return invalid.focus();
     showAlert(occasionError, '');
-    const body = { nombre, fecha, tipo: tipo(), perfilId: tipo() === 'cumple' ? Number(perfilSelect.value) : 0 };
+    const body = { nombre, fecha: fecha.value, tipo: tipo(), perfilId: tipo() === 'cumple' ? Number(perfilSelect.value) : 0 };
     const restore = busy($<HTMLButtonElement>('#submit'), 'Guardando…');
     const r = editing === null ? await api('POST', base, body) : await api('PATCH', `${base}/${editing}`, body);
     restore();
