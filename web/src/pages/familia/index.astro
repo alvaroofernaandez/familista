@@ -25,33 +25,24 @@ import Scene from '../../components/Scene.astro';
     <figcaption class="cover__caption" id="cover-admin" hidden>
       <button class="cover__action" type="button" id="cover-pick">
         <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-subir"></use></svg>
-        <span id="cover-pick-label">Añadir portada</span>
-      </button>
-      <button class="cover__action" type="button" id="cover-remove" hidden>
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-borrar"></use></svg>
-        Quitar
+        Añadir portada
       </button>
       <input class="file-input" type="file" id="cover-file" accept="image/*" tabindex="-1" aria-label="Portada de la familia" />
     </figcaption>
   </figure>
 
-  <section class="tile tile--wrap" id="people" aria-labelledby="people-title" hidden>
-    <a class="tile__link" id="people-link" href="/familia/personas">
-      <span class="avatar-stack" id="people-stack"></span>
-      <span class="tile__body">
-        <span class="tile__title" id="people-title">Personas</span>
-        <span class="tile__sub" id="people-sub"></span>
-      </span>
-    </a>
-    <a class="btn btn--secondary" id="people-invite" href="/familia/invitar">
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
-      Invitar
-    </a>
+  <section class="card people" id="people" aria-labelledby="people-title" hidden>
+    <div class="section-head">
+      <h2 class="card__title" id="people-title">Personas</h2>
+      <a class="btn btn--ghost" id="people-link" href="/familia/personas">Ver todas</a>
+    </div>
+    <ul class="faces" id="faces" aria-labelledby="people-title"></ul>
   </section>
 
   <Alert id="error" />
 
   <h2 class="card__title" id="ocasiones-title" hidden>Ocasiones</h2>
+  <ul class="tiles" id="next" aria-label="Lo próximo" hidden></ul>
   <ul class="tiles" id="ocasiones" hidden></ul>
   <h2 class="card__title" id="past-title" hidden>Pasadas</h2>
   <ul class="tiles" id="past" hidden></ul>
@@ -109,7 +100,7 @@ import Scene from '../../components/Scene.astro';
 
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
-  import { load as fetchAndPaint, setTitle, warm } from '../../scripts/load';
+  import { load as fetchAndPaint, setSub, setTitle, warm } from '../../scripts/load';
   import { afterFamilia, familiaPaths } from '../../lib/adelanto';
   import { canSetCover } from '../../lib/foto';
   import { COVER_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
@@ -118,11 +109,13 @@ import Scene from '../../components/Scene.astro';
   import { dateField } from '../../scripts/fecha';
   import { birthdayOccasion, occasionPresets } from '../../lib/occasions';
   import { leaf } from '../../lib/cuenta';
+  import { shortNames } from '../../lib/familia';
   import { occasionLook } from '../../lib/themes';
   import { countdownBadge, dateLeaf, moreMenu } from '../../scripts/piezas';
   import type { Day } from '../../lib/calendar';
   import {
     avatar,
+    badge,
     confirmAction,
     drawnCover,
     el,
@@ -130,6 +123,7 @@ import Scene from '../../components/Scene.astro';
     icon,
     longDate,
     message,
+    people,
     type Detalle,
     type Miembro,
     type Ocasion,
@@ -142,7 +136,7 @@ import Scene from '../../components/Scene.astro';
 
   function showMissing() {
     $('#loading').hidden = true;
-    for (const s of ['#cover', '#people', '#ocasiones', '#ocasiones-title', '#past', '#past-title']) $(s).hidden = true;
+    for (const s of ['#cover', '#people', '#next', '#ocasiones', '#ocasiones-title', '#past', '#past-title']) $(s).hidden = true;
     $('#missing').hidden = false;
     setTitle('Tu familia');
   }
@@ -159,18 +153,24 @@ import Scene from '../../components/Scene.astro';
     cover.hidden = false;
     cover.toggleAttribute('data-empty', url === '');
     $('#cover-admin').hidden = !admin;
-    $('#cover-pick-label').textContent = url ? 'Cambiar portada' : 'Añadir portada';
-    $('#cover-remove').hidden = url === '';
+    $('#cover-pick').hidden = url !== '';
+    document.querySelector('#cover-admin .more')?.remove();
+    if (admin && url) {
+      $('#cover-admin').append(
+        moreMenu('Opciones de la portada', [
+          { label: 'Cambiar la portada', icon: 'subir', run: () => $('#cover-file').click() },
+          { label: 'Quitar la portada', icon: 'borrar', danger: true, run: removeCover },
+        ]),
+      );
+    }
   }
 
   async function pickCover(file: File) {
     showAlert(alert, '');
-    const pick = $<HTMLButtonElement>('#cover-pick');
-    let done = () => {};
     try {
       const blob = await cropPhoto(file, COVER_SPEC);
       if (!blob) return;
-      done = busy(pick, 'Subiendo…');
+      $('#cover').setAttribute('aria-busy', 'true');
       const up = await uploadPhoto(blob);
       if (!up.ok) return showAlert(alert, message(up.code));
       const r = await api<{ portada: string }>('PUT', `/api/familias/${id}/portada`, { fotoId: up.data.id });
@@ -180,7 +180,7 @@ import Scene from '../../components/Scene.astro';
     } catch (e) {
       showAlert(alert, message(e instanceof Error && e.message === 'too_large' ? 'too_large' : 'unreadable_photo'));
     } finally {
-      done();
+      $('#cover').removeAttribute('aria-busy');
     }
   }
 
@@ -200,7 +200,6 @@ import Scene from '../../components/Scene.astro';
     if (file) pickCover(file).finally(() => (t.value = ''));
     else t.value = '';
   });
-  $('#cover-remove').addEventListener('click', removeCover);
 
   let family: Detalle;
   let members: Miembro[] = [];
@@ -221,10 +220,10 @@ import Scene from '../../components/Scene.astro';
   function facts(o: Ocasion): string {
     const owner = members.find((m) => m.perfilId === o.perfilId)?.nombre;
     const whom = o.tipo === 'amigo' ? 'Sorteo secreto' : o.tipo === 'cumple' ? `Cumpleaños de ${owner ?? 'alguien'}` : 'Para todos';
-    if (!o.fecha) return `${whom} · el día se vota`;
+    if (!o.fecha) return whom;
     if (o.pasada) return `Fue el ${longDate(o.proxima)}`;
-    const day = `Cae en ${leaf(o.proxima).semana}`;
-    return owner && o.nombre.includes(owner) ? day : `${whom} · ${day.toLowerCase()}`;
+    const day = leaf(o.proxima).semana;
+    return owner && o.nombre.includes(owner) ? `Cae en ${day}` : `${whom} · ${day}`;
   }
 
   function tile(o: Ocasion, next: boolean): HTMLElement {
@@ -237,9 +236,9 @@ import Scene from '../../components/Scene.astro';
     if (next) body.append(el('span', 'hero__kind tile__sub', 'Lo próximo'));
     body.append(el('span', 'tile__title', o.nombre), el('span', 'tile__sub', facts(o)));
     if (o.fecha) body.append(el('span', 'sr-only', longDate(o.proxima)));
-    if (o.fecha && !o.pasada) {
+    if (!o.pasada) {
       const state = el('span', 'tile__state');
-      state.append(countdownBadge(o.dias));
+      state.append(o.fecha ? countdownBadge(o.dias) : badge('El día se vota', 'ocasion'));
       body.append(state);
     }
     link.append(dateLeaf(o), body);
@@ -268,12 +267,15 @@ import Scene from '../../components/Scene.astro';
   function renderOcasiones(list: Ocasion[]) {
     const upcoming = list.filter((o) => !o.pasada);
     const past = list.filter((o) => o.pasada);
+    const next = upcoming[0]?.fecha ? upcoming.shift() : undefined;
+    $('#next').replaceChildren(...(next ? [tile(next, true)] : []));
+    $('#next').hidden = !next;
     const ul = $<HTMLUListElement>('#ocasiones');
-    ul.replaceChildren(...upcoming.map((o, i) => tile(o, i === 0 && o.fecha !== '')));
+    ul.replaceChildren(...upcoming.map((o) => tile(o, false)));
     if (canEdit) ul.append(addTile());
     ul.hidden = ul.childElementCount === 0;
     $('#ocasiones-title').hidden = false;
-    if (!canEdit && upcoming.length === 0) {
+    if (!canEdit && !next && upcoming.length === 0) {
       const none = el('li');
       none.append(el('p', 'text-muted', 'Todavía no hay ocasiones. Quienes administran la familia pueden añadirlas.'));
       ul.append(none);
@@ -283,6 +285,8 @@ import Scene from '../../components/Scene.astro';
     pastUl.replaceChildren(...past.map((o) => tile(o, false)));
     pastUl.hidden = past.length === 0;
     $('#past-title').hidden = past.length === 0;
+    const dates = upcoming.length + (next ? 1 : 0);
+    setSub(`${people(members.length)} · ${dates === 1 ? '1 ocasión' : `${dates || 'sin'} ocasiones`}`);
   }
 
   async function refresh() {
@@ -438,19 +442,31 @@ import Scene from '../../components/Scene.astro';
     showToast('Ocasión borrada.', { kind: 'success' });
   }
 
+  /** Everybody's face: the viewer, the place of whoever is missing (always in sight), then the rest. */
   function renderPeople(all: Miembro[]) {
     $<HTMLAnchorElement>('#people-link').href = `/familia/personas?id=${id}`;
-    $<HTMLAnchorElement>('#people-invite').href = `/familia/invitar?id=${id}`;
-    const others = all.filter((m) => !m.yo);
-    const shown = (others.length ? others : all).slice(0, 3);
-    $('#people-stack').replaceChildren(...shown.map((m) => avatar(m.nombre, m.perfilId, m.gestionado, '', m)));
-    const names = others.map((m) => m.nombre);
-    $('#people-sub').textContent =
-      names.length === 0
-        ? 'Por ahora solo estás tú. Invita a los tuyos.'
-        : names.length <= 2
-          ? `Tú y ${names.join(' y ')}`
-          : `Tú, ${names.slice(0, 2).join(', ')} y ${names.length - 2} más`;
+    const sorted = [...all].sort((a, b) => Number(b.yo) - Number(a.yo));
+    const names = shortNames(sorted.map((m) => m.nombre));
+    const faces = sorted.map((m, i) => {
+      const link = el('a', 'face');
+      link.href = `/perfil?perfil=${m.perfilId}`;
+      link.dataset.title = m.yo ? 'Mi perfil' : `Perfil de ${m.nombre}`;
+      link.title = m.nombre;
+      link.append(avatar(m.nombre, m.perfilId, m.gestionado, 'lg', m), el('span', 'face__name', m.yo ? 'Tú' : names[i]));
+      return link;
+    });
+    const invite = el('a', 'face face--add');
+    invite.href = `/familia/invitar?id=${id}`;
+    const ring = el('span', 'avatar avatar--lg');
+    ring.append(icon('invitar'));
+    invite.append(ring, el('span', 'face__name', 'Invitar'));
+    $('#faces').replaceChildren(
+      ...[faces[0], invite, ...faces.slice(1)].map((face) => {
+        const li = el('li');
+        li.append(face);
+        return li;
+      }),
+    );
     $('#people').hidden = false;
   }
 

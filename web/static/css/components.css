@@ -517,7 +517,7 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 @media (prefers-reduced-motion: reduce) { .tile:has(> .tile__link) { transform: none; } }
 [data-motion="reduce"] .tile:has(> .tile__link) { transform: none; }
 .tile__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.tile__title { max-width: 100%; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.25; overflow-wrap: anywhere; }
+.tile__title { max-width: 100%; hyphens: auto; hyphenate-limit-chars: 9 4 4; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.25; overflow-wrap: anywhere; }
 .tile__sub { font-size: var(--fs-small); line-height: 1.4; color: var(--ink-muted); }
 .tile__state { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-block-start: var(--space-1); }
 /* A number that matters, with what it counts under it. */
@@ -542,6 +542,8 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .tile--add:active { transform: scale(0.985); }
 .tile--add:focus-visible { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
 .tiles > li:not(.tile) { display: grid; }
+/* Every card of a list is as tall as the tallest one, so a long name never leaves a ragged row. */
+.tiles { grid-auto-rows: 1fr; }
 
 /* Its action goes below on a narrow phone instead of squeezing the names. */
 .tile--wrap { flex-wrap: wrap; padding: var(--space-1) var(--space-3) var(--space-1) 0; }
@@ -743,61 +745,102 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .tile__title--big { font-size: var(--fs-h2); line-height: var(--leading-snug); }
 
 
-/* ---------- Wish item ---------- */
+/* ---------- Wish item: always the same boxes (photo, title, price, note, foot), so every card is the same size ---------- */
 
-.wishes { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-3); }
+.wishes { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); grid-auto-rows: 1fr; gap: var(--space-3); }
 .wishes--sorting { grid-template-columns: minmax(0, 1fr); }
 .wish {
-  position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-3);
-  border: var(--border-width-base) solid var(--border); border-radius: var(--card-radius); background: var(--card-bg); color: var(--ink); box-shadow: var(--shadow-sm);
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: clip;
+  border: var(--card-border-width) solid var(--card-border); border-radius: var(--card-radius); background: var(--card-bg); color: var(--ink); box-shadow: var(--card-shadow);
   transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
+.wish:has(.wish__open:focus-visible) { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
 .wish[data-fresh] { z-index: 1; }
 @keyframes gift-hop { 0%, 100% { transform: none; } 30% { transform: translateY(-9px) rotate(-8deg) scale(1.08); } 58% { transform: scale(1.1, 0.9); } 78% { transform: translateY(-3px) rotate(4deg); } }
-/* A wish that has just changed hands says so: its gift hops and the badge pops in. */
+/* A wish that has just changed hands says so: its gift hops and the tag pops in. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__thumb .icon { animation: gift-hop 560ms var(--ease-in-out); }
-  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__reservation .badge { animation: tag-in var(--dur-slow) var(--ease-pop); }
+  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__thumb > .icon { animation: gift-hop 560ms var(--ease-in-out); }
+  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__tag { animation: tag-in var(--dur-slow) var(--ease-pop); }
 }
-.wish__head { display: flex; gap: var(--space-3); align-items: flex-start; }
-.wish__head > .more { margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0 0; }
+.wish__head { flex: 1 1 auto; display: flex; gap: var(--space-4); align-items: flex-start; padding: var(--space-3); }
 .wish__thumb {
-  position: relative; flex: none; width: clamp(56px, 20.5vw, 80px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-md);
+  position: relative; flex: none; width: clamp(5rem, 27vw, 6.75rem); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-md);
   background: var(--accent-soft); border: var(--border-width-hairline) solid var(--border); color: var(--accent-soft-fg);
 }
-.wish__thumb .icon { width: 36px; height: 36px; }
+.wish__thumb > .icon { width: 44px; height: 44px; }
 .wish__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; background: var(--surface); }
+.wish__star { position: absolute; z-index: 1; inset-block-start: var(--space-1); inset-inline-start: var(--space-1); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-full); background: var(--highlight); color: var(--highlight-fg); box-shadow: 0 0 0 2px var(--card-bg); }
+.wish__star .icon { width: 1.125rem; height: 1.125rem; vertical-align: 0; }
+.wish__tag { position: absolute; z-index: 1; inset-inline: 0; inset-block-end: 0; padding: 2px var(--space-1); background: var(--surface); color: var(--ink); border-block-start: var(--border-width-hairline) solid var(--border-strong); font-size: var(--fs-xs); font-weight: var(--weight-bold); line-height: 1.4; text-align: center; }
 .wishes--sorting .wish__head { align-items: center; }
-.wishes--sorting .wish__thumb { width: 48px; }
-.wishes--sorting .wish__thumb .icon { width: 24px; height: 24px; }
-.wish__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
-.wish__main > .badge { max-width: 100%; white-space: normal; }
-.wish__title { font-family: var(--font-body); letter-spacing: normal; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.25; overflow-wrap: anywhere; }
-.wish__open { color: inherit; text-decoration: none; }
+.wishes--sorting .wish__thumb { width: 3.5rem; }
+.wishes--sorting .wish__thumb > .icon { width: 28px; height: 28px; }
+.wishes--sorting :is(.wish__star, .wish__note) { display: none; }
+.wish__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.wish__title { font-family: var(--font-body); letter-spacing: normal; font-weight: var(--weight-bold); font-size: var(--fs-lead); line-height: 1.25; }
+.wish__title, .wish__open { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 9 4 4; }
+.wish__open { width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .wish__open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .wish__open:focus-visible { outline: none; }
-.wish__open:focus-visible::after { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
-.wish :is(.more, .wish__shop, .wish__reservation) { position: relative; z-index: 1; }
+.wish__foot > * { position: relative; z-index: 1; }
 .wish:has(.wish__open:active) { transform: scale(0.985); box-shadow: var(--shadow-pressed); transition-duration: var(--dur-fast); }
 @media (hover: hover) { .wish:has(.wish__open:hover) { transform: translateY(-2px); box-shadow: var(--shadow-md); } }
 @media (prefers-reduced-motion: reduce) { .wish:has(.wish__open) { transform: none; } }
 [data-motion="reduce"] .wish:has(.wish__open) { transform: none; }
-.wish__price { font-size: var(--fs-lead); font-weight: var(--weight-semibold); color: var(--ink-muted); }
-.wish__note { font-size: var(--fs-small); color: var(--ink-muted); overflow-wrap: anywhere; }
-.wish__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-block-start: auto; }
+.wish__price { font-size: var(--fs-lead); font-weight: var(--weight-semibold); line-height: 1.35; }
+.wish__price--none { font-weight: var(--weight-regular, 400); color: var(--ink-muted); }
+.wish__note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); color: var(--ink-muted); }
+.wish__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: calc(var(--tap) + var(--space-3)); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-block-start: var(--border-width-hairline) solid var(--border); background: var(--surface-sunken); }
 .wish__shop { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--tap); font-size: var(--fs-small); font-weight: var(--weight-semibold); }
-.wish__shop .icon { width: 24px; height: 24px; }
-.wish__shop span { min-width: 0; overflow-wrap: anywhere; }
+.wish__shop .icon { flex: none; width: 24px; height: 24px; }
+.wish__shop span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wish__shop--none { color: var(--ink-muted); font-weight: var(--weight-regular, 400); text-decoration: none; }
 .wish__tools { display: flex; flex: none; gap: var(--space-2); }
 
 /* Reservation states. Only rendered in the family view: the holder's markup never contains
    .wish__reservation or data-reservation. */
 .wish[data-reservation="mine"] { border-color: var(--success-border); }
-.wish[data-reservation="mine"] .wish__thumb { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-border); }
+:is(.wish, .wish-detail)[data-reservation="mine"] .wish__thumb { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-border); }
+:is(.wish, .wish-detail)[data-reservation="mine"] .wish__tag { background: var(--success-fg); color: var(--success-bg); border-color: var(--success-fg); }
 .wish[data-reservation="other"] { background: var(--surface-sunken); border-style: dashed; border-color: var(--border-strong); box-shadow: none; }
-.wish[data-reservation="other"] .wish__thumb { background: var(--surface); color: var(--ink-muted); }
-.wish[data-reservation="other"] .wish__thumb img { opacity: 0.6; }
-.wish__reservation { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1) var(--space-2); flex-wrap: wrap; min-height: var(--tap); margin-inline-start: auto; }
+:is(.wish, .wish-detail)[data-reservation="other"] .wish__thumb { background: var(--surface); color: var(--ink-muted); }
+:is(.wish, .wish-detail)[data-reservation="other"] .wish__thumb img { opacity: 0.55; }
+.wish__reservation { flex: none; display: flex; align-items: center; justify-content: flex-end; min-height: var(--tap); }
+.wish__reservation .btn { min-width: 8rem; }
+.wish__taken { max-width: 9rem; padding-inline-end: var(--space-1); font-size: var(--fs-small); line-height: 1.25; color: var(--ink-muted); text-align: end; }
+
+/* One wish of somebody else, in full. */
+.sheet__title--body { font-family: var(--font-body); letter-spacing: 0; font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.wish-detail { display: flex; flex-direction: column; gap: var(--space-4); margin-block-start: var(--space-3); }
+.wish-detail .wish__thumb { width: 100%; aspect-ratio: 16 / 10; max-height: 16rem; border-radius: var(--radius-lg); }
+.wish-detail .wish__thumb > .icon { width: 88px; height: 88px; }
+.wish-detail .wish__thumb img { object-fit: contain; }
+.wish-detail .wish__star { display: none; }
+.wish-detail .wish__tag { padding-block: var(--space-1); font-size: var(--fs-small); }
+.wish-detail__facts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.wish-detail__price { font-size: var(--fs-h2); font-weight: var(--weight-bold); line-height: 1.2; }
+.wish-detail__note { white-space: pre-line; overflow-wrap: anywhere; }
+.wish-detail .wish__reservation, .wish-detail .wish__reservation .btn { width: 100%; justify-content: center; }
+.wish-detail .wish__taken { max-width: none; text-align: center; }
+
+/* The three numbers of somebody's carta, which are also its filters. */
+.tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.tally__item { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 4.25rem; padding: var(--space-2) var(--space-1); border: var(--card-border-width) solid var(--card-border); border-radius: var(--radius-lg); background: var(--card-bg); color: var(--ink-muted); font: inherit; font-size: var(--fs-small); font-weight: var(--weight-semibold); line-height: 1.2; text-align: center; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.tally__item b { font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 1.75rem; line-height: 1.1; color: var(--ink); }
+.tally__item[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.tally__item[aria-pressed="true"], .tally__item[aria-pressed="true"] b { color: var(--accent-soft-fg); }
+@media (hover: hover) { .tally__item:hover { border-color: var(--accent); } }
+.tally__item:active { transform: scale(0.97); }
+.tally__item:focus-visible { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+@media (prefers-reduced-motion: reduce) { .tally__item:active { transform: none; } }
+[data-motion="reduce"] .tally__item:active { transform: none; }
+@media (forced-colors: active) { .tally__item[aria-pressed="true"] { border: 3px solid Highlight; } }
+
+/* Whose carta it is: face and words, and one button to their profile that takes the width on a phone. */
+.hero--carta { gap: var(--space-3) var(--space-4); padding-block: var(--space-4); }
+.hero--carta .hero__kind .icon { width: 20px; height: 20px; }
+.hero--carta > .btn { flex: 1 1 100%; margin: 0; }
+@media (min-width: 40rem) { .hero--carta > .btn { flex: none; } }
 
 /* The line over a list: how many there are, and what can be done with all of them. */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); padding-inline-start: var(--space-3); border-radius: var(--radius-md); background: var(--bg); }
@@ -821,7 +864,7 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .skeleton { display: block; height: 1em; border-radius: var(--radius-sm); background: var(--border); animation: breathe 1.5s var(--ease-in-out) infinite alternate; }
 .skeleton--w60 { width: 60%; } .skeleton--w90 { width: 90%; } .skeleton--w40 { width: 40%; }
 .skeleton.fam-card__cover { height: auto; border-radius: 0; background: var(--border); }
-.skeleton.wish__thumb { height: 80px; border: 0; }
+.skeleton.wish__thumb { height: auto; border: 0; }
 .skeleton--title { width: 55%; height: 1.25em; }
 .skeleton--heading { width: 75%; height: 2em; }
 .skeleton--button { width: 100%; height: var(--tap); border-radius: var(--radius-md); }
@@ -1181,7 +1224,10 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .cover--hero[data-empty] { aspect-ratio: auto; height: 8.5rem; background: var(--h-bg); }
 .cover--hero[data-empty] > img { display: none; }
 .cover--hero > .fam-card__cover { height: 100%; aspect-ratio: auto; border: 0; }
-.cover__caption { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-6) var(--space-3) var(--space-2); background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.55)); }
+.cover__caption { position: absolute; inset-inline: 0; inset-block-start: 0; display: flex; justify-content: flex-end; padding: var(--space-3) var(--space-3) var(--space-6); background: linear-gradient(to top, transparent, rgb(0 0 0 / 0.4)); }
+.cover__caption .more > .btn { border-radius: var(--radius-full); background: rgb(0 0 0 / 0.45); color: #fff; }
+@media (hover: hover) { .cover__caption .more > .btn:hover { background: rgb(0 0 0 / 0.65); color: #fff; } }
+.cover[aria-busy="true"] > img { opacity: 0.4; transition: opacity var(--dur-slow) var(--ease-out); }
 .cover--hero[data-empty] .cover__caption { background: none; }
 .cover__action { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-full); background: rgb(0 0 0 / 0.35); color: #fff; font: inherit; font-size: var(--fs-small); font-weight: var(--weight-bold); cursor: pointer; backdrop-filter: blur(4px); transition: background var(--dur-fast) var(--ease-out); }
 @media (hover: hover) { .cover__action:hover { background: rgb(0 0 0 / 0.55); } }
@@ -1196,6 +1242,27 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
   .cover--hero[data-empty], .cover--hero.skeleton { height: 11rem; }
 }
 
+
+/* ---------- The faces of a family: one tap to each profile, standing on the edge of its cover ---------- */
+
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); }
+.section-head .btn { white-space: nowrap; margin-inline-end: calc(-1 * var(--space-3)); }
+.people { gap: var(--space-2); padding-block-end: var(--space-3); }
+.cover--hero:not([hidden]) + .people, .cover--hero.skeleton + .people { position: relative; margin-block-start: calc(-1 * var(--space-10)); }
+.faces { display: flex; gap: var(--space-1); margin: 0 calc(-1 * var(--card-pad)); padding: var(--space-1) calc(var(--card-pad) - var(--space-2)); list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--card-pad); }
+.faces::-webkit-scrollbar { display: none; }
+.faces > li { flex: none; scroll-snap-align: start; }
+.face { display: grid; justify-items: center; align-content: start; gap: var(--space-1); width: 5.25rem; padding: var(--space-2) var(--space-1); border-radius: var(--radius-md); color: var(--ink); text-align: center; text-decoration: none; transition: background var(--dur-fast) var(--ease-out); }
+.face__name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); font-weight: var(--weight-semibold); line-height: 1.35; }
+.face .avatar { transition: transform var(--dur-base) var(--ease-out); }
+@media (hover: hover) { .face:hover { background: var(--surface-sunken); } .face:hover .avatar { transform: translateY(-2px) rotate(-3deg); } }
+.face:active .avatar { transform: scale(0.94); }
+.face:focus-visible { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: calc(-1 * var(--focus-ring-width)); }
+.face--add { color: var(--accent-text); }
+.face--add .avatar { border-style: dashed; border-color: var(--border-strong); background: var(--surface); color: var(--accent-text); }
+.face--add .icon { width: 28px; height: 28px; }
+@media (prefers-reduced-motion: reduce) { .face .avatar { transform: none !important; } }
+[data-motion="reduce"] .face .avatar { transform: none !important; }
 
 /* ---------- Family cards (inicio): a cover, then name, avatar stack and role ---------- */
 
@@ -1225,15 +1292,16 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
   color: var(--h-ink); text-transform: uppercase;
 }
 .fam-card__body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); }
+.fam-card__title, .fam-card__next-text > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fam-card__title { margin: 0; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: var(--fs-h4); line-height: 1.25; overflow-wrap: anywhere; }
-.fam-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.fam-card__count { font-size: var(--fs-small); color: var(--ink-muted); }
-.fam-card__cover > .badge { position: absolute; z-index: 1; inset-block-start: var(--space-3); inset-inline-end: var(--space-3); }
+.fam-card__meta { display: flex; align-items: center; gap: var(--space-2) var(--space-3); }
+.fam-card__count { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); color: var(--ink-muted); }
 .fam-card__next { display: flex; align-items: center; gap: var(--space-3); min-height: 4.25rem; margin-block-start: auto; padding: var(--space-2) var(--space-4); border-block-start: var(--border-width-hairline) solid var(--border); background: var(--surface-sunken); font-size: var(--fs-small); color: var(--ink-muted); }
-.fam-card__next > .icon { width: 24px; height: 24px; }
+.leaf--none { display: grid; place-items: center; min-height: 3rem; border-style: dashed; border-color: var(--border-strong); box-shadow: none; color: var(--ink-muted); }
+.leaf--none .icon { width: 24px; height: 24px; }
 .fam-card__next-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
 .fam-card__next b { color: var(--ink); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
-.fam-grid__add { display: grid; align-items: start; }
+.fam-grid__add { display: grid; }
 .fam-card .avatar-stack .avatar { box-shadow: 0 0 0 3px var(--card-bg); }
 .fam-card__cover { container-type: inline-size; }
 

@@ -25,3 +25,13 @@ export function serial() {
     return mine;
   };
 }
+
+/** How many wishes there are, still free, reserved by the viewer (true in `reservas`), and wanted most. */
+export function tally(list: (Item & { ilusion: boolean })[], reservas: Map<number, boolean>) {
+  return {
+    todos: list.length,
+    libres: list.filter((d) => !reservas.has(d.id)).length,
+    mias: list.filter((d) => reservas.get(d.id) === true).length,
+    ilusion: list.filter((d) => d.ilusion).length,
+  };
+}

@@ -33,17 +33,17 @@ import Scene from '../../components/Scene.astro';
     </div>
   </div>
 
-  <section class="hero" id="intro" aria-label="De quién y para cuándo" hidden>
+  <section class="hero hero--carta" id="intro" aria-label="De quién es la carta" hidden>
     <span id="who-avatar"></span>
     <div class="hero__body">
-      <span class="hero__kind" id="intro-occasion"></span>
       <p class="hero__name" id="who-name"></p>
       <p class="text-small" id="intro-text"></p>
-      <a class="btn btn--secondary" id="who" href="/perfil">
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-persona"></use></svg>
-        <span id="who-label"></span>
-      </a>
+      <p class="hero__kind" id="intro-stars" hidden></p>
     </div>
+    <a class="btn btn--secondary" id="who" href="/perfil">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-persona"></use></svg>
+      <span id="who-label"></span>
+    </a>
   </section>
 
   <div class="bar" id="bar" hidden>
@@ -54,10 +54,10 @@ import Scene from '../../components/Scene.astro';
     </button>
   </div>
 
-  <div class="tabs" role="group" aria-label="Filtrar deseos" id="filters" hidden>
-    <button class="chip" type="button" data-filter="todos" aria-pressed="true">Todos</button>
-    <button class="chip" type="button" data-filter="libres" aria-pressed="false">Libres</button>
-    <button class="chip" type="button" data-filter="mias" aria-pressed="false">Mis reservas</button>
+  <div class="tally" role="group" aria-label="Filtrar deseos" id="filters" hidden>
+    <button class="tally__item" type="button" data-filter="todos" aria-pressed="true"><b></b>Todos</button>
+    <button class="tally__item" type="button" data-filter="libres" aria-pressed="false"><b></b>Libres</button>
+    <button class="tally__item" type="button" data-filter="mias" aria-pressed="false"><b></b>Mis reservas</button>
   </div>
 
   <div class="wishes" id="wishes" hidden></div>
@@ -112,6 +112,17 @@ import Scene from '../../components/Scene.astro';
     </form>
   </dialog>
 
+  <dialog class="sheet" id="wish-sheet" aria-labelledby="wish-title">
+    <div class="sheet__grip" data-drag aria-hidden="true"></div>
+    <div class="sheet__head" data-drag>
+      <h2 class="sheet__title sheet__title--body" id="wish-title"></h2>
+      <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Cerrar">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg>
+      </button>
+    </div>
+    <div class="wish-detail" id="wish-detail"></div>
+  </dialog>
+
   <Confirm />
 </App>
 
@@ -119,15 +130,15 @@ import Scene from '../../components/Scene.astro';
   import { api, busy, showAlert, type Result } from '../../scripts/api';
   import { avatar, badge, confirmAction, deseos, el, icon, message, stars } from '../../scripts/familias';
   import { moreMenu, personHue } from '../../scripts/piezas';
-  import { setTitle } from '../../scripts/load';
+  import { setSub, setTitle } from '../../scripts/load';
   import { recall, remember } from '../../lib/recuerdo';
-  import { inOrder, moved, serial } from '../../lib/carta-lista';
+  import { inOrder, moved, serial, tally } from '../../lib/carta-lista';
   import { flip } from '../../scripts/flip';
   import '../../scripts/sheet';
   import { showToast } from '../../scripts/toast';
   import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
   import { cartaCandidates, type CartaOccasion } from '../../lib/cartas-ocasion';
-  import { occasionLook, occasionTheme } from '../../lib/themes';
+  import { occasionTheme } from '../../lib/themes';
   import { cartaPaths } from '../../lib/adelanto';
 
   const params = new URLSearchParams(location.search);
@@ -274,7 +285,7 @@ import Scene from '../../components/Scene.astro';
     const intro = $('#intro');
     intro.dataset.hue = personHue(perfil, carta.perfil.color);
     if (!intro.querySelector('.fam-card__stars')) intro.prepend(stars());
-    $('#intro-occasion').replaceChildren(icon(occasionLook(carta.ocasion).icon), carta.ocasion.nombre);
+    setSub(carta.ocasion.nombre);
     $('#intro-text').textContent = propia ? 'La verá toda tu familia.' : editable ? 'La escribes tú y la verá la familia.' : 'Lo que le haría ilusión.';
     $('#copy-open').hidden = !editable;
     intro.hidden = false;
@@ -298,6 +309,10 @@ import Scene from '../../components/Scene.astro';
       return filter === 'libres' ? mine === undefined : mine === true;
     });
     const last = carta.deseos.length - 1;
+    const n = tally(carta.deseos, reservas);
+    document.querySelectorAll<HTMLElement>('[data-filter]').forEach((b) => (b.querySelector('b')!.textContent = String(n[b.dataset.filter as typeof filter])));
+    $('#intro-stars').hidden = n.ilusion === 0;
+    $('#intro-stars').replaceChildren(icon('deseo-estrella'), `${n.ilusion} con mucha ilusión`);
     if (last < 1) sorting = false;
     list.classList.toggle('wishes--sorting', sorting);
     shown.forEach((d) => list.append(wish(d)));
@@ -320,10 +335,10 @@ import Scene from '../../components/Scene.astro';
     $('#none-text').textContent = filter === 'libres' ? 'Ya no queda ningún deseo libre.' : 'Lo que reserves aparecerá aquí.';
   }
 
-  /** What a wish looks like: the photo of the shop, or a drawing. */
-  function thumb(d: Deseo, drawing: string): HTMLElement {
+  /** What a wish looks like: the photo of the shop or a drawing, its star, and who gives it when the viewer may know. */
+  function thumb(d: Deseo, mine: boolean | undefined): HTMLElement {
     const box = el('div', 'wish__thumb');
-    box.append(icon(drawing));
+    box.append(icon(mine === undefined ? 'deseo-estrella' : 'regalo'));
     if (d.preview?.imagen) {
       const img = el('img');
       img.src = d.preview.imagen;
@@ -333,9 +348,27 @@ import Scene from '../../components/Scene.astro';
       img.addEventListener('error', () => img.remove(), { once: true });
       box.append(img);
     }
+    if (d.ilusion) {
+      const star = el('span', 'wish__star');
+      star.title = 'Mucha ilusión';
+      star.append(icon('deseo-estrella'), el('span', 'sr-only', 'Mucha ilusión'));
+      box.append(star);
+    }
+    if (mine !== undefined) box.append(el('span', 'wish__tag', mine ? 'Lo regalas' : 'Reservado'));
     return box;
   }
 
+  function shop(d: Deseo, className: string): HTMLAnchorElement {
+    const a = el('a', className);
+    a.href = d.enlace;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer nofollow';
+    a.append(icon('tienda'), el('span', '', d.preview?.sitio || 'Ver en la tienda'));
+    if (d.preview?.sitio) a.setAttribute('aria-label', `Ver en ${d.preview.sitio}`);
+    return a;
+  }
+
+  /** Every card has the same boxes in the same place, whatever the wish says: photo, title, price, note and foot. */
   function wish(d: Deseo): HTMLElement {
     const editable = carta.perfil.editable;
     const mine = editable ? undefined : reservas.get(d.id);
@@ -344,47 +377,87 @@ import Scene from '../../components/Scene.astro';
     if (!editable) article.dataset.reservation = mine === undefined ? 'free' : mine ? 'mine' : 'other';
 
     const main = el('div', 'wish__main');
-    if (d.ilusion) main.append(badge('Mucha ilusión', 'deseo-estrella', 'highlight'));
     const title = el('h2', 'wish__title');
     const edit = `/carta/deseo?ocasion=${ocasion}&perfil=${perfil}&deseo=${d.id}`;
-    if (editable && !sorting) {
-      // The whole card opens the wish; the menu and the shop stay above it.
+    // The whole card opens the wish; what is in its foot stays above.
+    if (sorting) title.textContent = d.titulo;
+    else if (editable) {
       const open = el('a', 'wish__open', d.titulo);
       open.href = edit;
       title.append(open);
-    } else title.textContent = d.titulo;
-    main.append(title);
-    if (d.precioCents !== null) main.append(el('p', 'wish__price', euros(d.precioCents)));
+    } else {
+      const open = el('button', 'wish__open', d.titulo);
+      open.type = 'button';
+      open.setAttribute('aria-haspopup', 'dialog');
+      open.addEventListener('click', () => openDetail(d));
+      title.append(open);
+    }
+    main.append(title, d.precioCents === null ? el('p', 'wish__price wish__price--none', 'Sin precio') : el('p', 'wish__price', euros(d.precioCents)));
+    if (d.nota) main.append(el('p', 'wish__note', d.nota));
 
     const head = el('div', 'wish__head');
-    head.append(thumb(d, editable || mine === undefined ? 'deseo-estrella' : 'regalo'), main);
-    if (editable) {
-      head.append(
-        sorting
-          ? movers(d)
-          : moreMenu(`Opciones de ${d.titulo}`, [
-              { label: 'Editar', icon: 'editar', href: edit },
-              { label: 'Quitar', icon: 'borrar', danger: true, run: () => remove(d) },
-            ]),
-      );
-    }
+    head.append(thumb(d, mine), main);
     article.append(head);
-    if (d.nota && !sorting) article.append(el('p', 'wish__note', d.nota));
+    if (sorting) {
+      head.append(movers(d));
+      return article;
+    }
 
     const foot = el('div', 'wish__foot');
-    if (d.enlace && !sorting) {
-      const a = el('a', 'wish__shop');
-      a.href = d.enlace;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer nofollow';
-      a.append(icon('tienda'), el('span', '', d.preview?.sitio || 'Ver en la tienda'));
-      if (d.preview?.sitio) a.setAttribute('aria-label', `Ver en ${d.preview.sitio}`);
-      foot.append(a);
+    if (d.enlace) foot.append(shop(d, 'wish__shop'));
+    else if (editable) {
+      const add = el('a', 'wish__shop wish__shop--none');
+      add.href = edit;
+      add.append(icon('enlace'), el('span', '', 'Añadir enlace'));
+      add.setAttribute('aria-label', `Añadir enlace a ${d.titulo}`);
+      foot.append(add);
+    } else {
+      const none = el('span', 'wish__shop wish__shop--none');
+      none.append(el('span', '', 'Sin enlace'));
+      foot.append(none);
     }
-    if (!editable) foot.append(reservation(d, mine));
-    if (foot.childElementCount) article.append(foot);
+    foot.append(
+      editable
+        ? moreMenu(`Opciones de ${d.titulo}`, [
+            { label: 'Editar', icon: 'editar', href: edit },
+            { label: 'Quitar', icon: 'borrar', danger: true, run: () => remove(d) },
+          ])
+        : reservation(d, mine),
+    );
+    article.append(foot);
     return article;
   }
+
+  // Somebody else's wish, whole: the card cuts a long name or note, here they are read in full.
+  const detailSheet = $<HTMLDialogElement>('#wish-sheet');
+  let detailed: Deseo | null = null;
+
+  function openDetail(d: Deseo) {
+    detailed = d;
+    drawDetail(d);
+    detailSheet.showModal();
+  }
+
+  function drawDetail(d: Deseo) {
+    const mine = reservas.get(d.id);
+    $('#wish-title').textContent = d.titulo;
+    const box = $('#wish-detail');
+    box.dataset.reservation = mine === undefined ? 'free' : mine ? 'mine' : 'other';
+    const facts = el('div', 'wish-detail__facts');
+    facts.append(d.precioCents === null ? el('p', 'wish__price wish__price--none', 'Sin precio') : el('p', 'wish-detail__price', euros(d.precioCents)));
+    if (d.ilusion) facts.append(badge('Mucha ilusión', 'deseo-estrella', 'highlight'));
+    box.replaceChildren(thumb(d, mine), facts);
+    if (d.nota) box.append(el('p', 'wish-detail__note', d.nota));
+    if (d.enlace) box.append(shop(d, 'btn btn--secondary btn--block'));
+    box.append(reservation(d, mine, true));
+  }
+
+  // The card it was opened from may have been painted again since.
+  detailSheet.addEventListener('close', () => {
+    const id = detailed?.id;
+    detailed = null;
+    document.querySelector<HTMLElement>(`[data-key="${id}"] .wish__open`)?.focus({ preventScroll: true });
+  });
 
   /** Up and down, while the list is being put in order. */
   function movers(d: Deseo): HTMLElement {
@@ -403,24 +476,24 @@ import Scene from '../../components/Scene.astro';
     return box;
   }
 
-  function reservation(d: Deseo, mine: boolean | undefined): HTMLElement {
+  /** One control at most: reserve it, let it go, or whose it is. The photo already says the state. */
+  function reservation(d: Deseo, mine: boolean | undefined, whole = false): HTMLElement {
     const box = el('div', 'wish__reservation');
-    if (mine === undefined) {
-      const b = el('button', 'btn');
-      b.type = 'button';
-      b.append(icon('reservar'), 'Reservar');
-      b.addEventListener('click', () => reserve(d));
-      box.append(b);
-    } else if (mine) {
-      box.append(badge('Reservado por ti', 'reservado', 'success'));
-      const b = el('button', 'btn btn--ghost', 'Cancelar');
-      b.setAttribute('aria-label', `Cancelar la reserva de ${d.titulo}`);
-      b.type = 'button';
-      b.addEventListener('click', () => release(d));
-      box.append(b);
-    } else {
-      box.append(badge('Reservado por otra persona', 'reservado'));
+    if (mine === false) {
+      box.append(el('p', 'wish__taken', 'Lo regala otra persona'));
+      return box;
     }
+    const b = el('button', mine ? 'btn btn--secondary' : 'btn');
+    b.type = 'button';
+    if (mine) {
+      b.append(whole ? 'Cancelar mi reserva' : 'Cancelar');
+      if (!whole) b.setAttribute('aria-label', `Cancelar la reserva de ${d.titulo}`);
+    } else {
+      b.append(icon('reservar'), 'Reservar');
+      b.setAttribute('aria-label', `Reservar ${d.titulo}`);
+    }
+    b.addEventListener('click', () => (mine ? release(d) : reserve(d)));
+    box.append(b);
     return box;
   }
 
@@ -439,7 +512,11 @@ import Scene from '../../components/Scene.astro';
     if (mine === undefined) reservas.delete(d.id);
     else reservas.set(d.id, mine);
     paint(d.id);
-    refocus(`[data-key="${d.id}"] .wish__reservation button`, '[data-filter][aria-pressed="true"]');
+    if (detailed?.id === d.id) {
+      drawDetail(d);
+      return refocus('#wish-detail .wish__reservation button', '#wish-sheet [data-close]');
+    }
+    refocus(`[data-key="${d.id}"] .wish__reservation button`, `[data-key="${d.id}"] .wish__open`, '[data-filter][aria-pressed="true"]');
   }
 
   async function reserve(d: Deseo) {

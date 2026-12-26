@@ -36,7 +36,12 @@ const hero = { occasion: 'skeleton--leaf-lg', wishes: 'skeleton--portrait', prof
         ))}
       </div>
     )}
-    {shape === 'family' && <span class="cover--hero skeleton"></span>}
+    {shape === 'family' && (
+      <>
+        <span class="cover--hero skeleton"></span>
+        <div class="card people"><span class="skeleton skeleton--title"></span><span class="faces">{[0, 1, 2, 3].map(() => <span class="face"><span class="skeleton skeleton--avatar"></span><span class="skeleton skeleton--w60"></span></span>)}</span></div>
+      </>
+    )}
     {hero && (
       <div class:list={['hero', 'loading__hero', shape === 'profile' && 'hero--person']}>
         <span class:list={['skeleton', hero]}></span>
@@ -56,6 +61,7 @@ const hero = { occasion: 'skeleton--leaf-lg', wishes: 'skeleton--portrait', prof
         {[0, 1, 2].map(() => (
           <div class="wish">
             <span class="wish__head"><span class="wish__thumb skeleton"></span><span class="loading__lines"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--w40"></span></span></span>
+            <span class="wish__foot"><span class="skeleton skeleton--w40"></span></span>
           </div>
         ))}
       </div>

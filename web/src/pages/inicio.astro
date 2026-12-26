@@ -22,7 +22,7 @@ import Scene from '../components/Scene.astro';
 <script>
   import { showAlert, type Result } from '../scripts/api';
   import { load as fetchAndPaint, setSub, warm } from '../scripts/load';
-  import { avatar, badge, drawnCover, el, familyHue, icon, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
+  import { avatar, drawnCover, el, familyHue, icon, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
   import { dateLeaf } from '../scripts/piezas';
   import { countdown } from '../lib/cuenta';
   import { recall } from '../lib/recuerdo';
@@ -60,8 +60,7 @@ import Scene from '../components/Scene.astro';
     const meta = el('span', 'fam-card__meta');
     const stack = el('span', 'avatar-stack');
     for (const p of f.personas ?? []) stack.append(avatar(p.nombre, p.id, false, 'sm', p));
-    meta.append(stack, el('span', 'fam-card__count', people(f.miembros)));
-    if (f.rol === 'admin') cover.append(badge('La administras', undefined, 'accent'));
+    meta.append(stack, el('span', 'fam-card__count', `${people(f.miembros)}${f.rol === 'admin' ? ' · administras' : ''}`));
     body.append(meta);
     card.append(cover, body, nextUp(f));
     // The cover grows into the one of the family screen.
@@ -77,8 +76,10 @@ import Scene from '../components/Scene.astro';
       text.append(el('b', '', f.proxima.nombre), el('span', '', countdown(f.proxima.dias)));
       foot.append(dateLeaf(f.proxima, 'sm'), text);
     } else {
-      text.append(el('span', '', f.rol === 'admin' ? 'Sin fechas a la vista. Añade una ocasión.' : 'Sin fechas a la vista'));
-      foot.append(icon('ocasion'), text);
+      text.append(el('b', '', 'Sin fechas a la vista'), el('span', '', f.rol === 'admin' ? 'Añade la primera ocasión' : 'Pronto habrá una ocasión'));
+      const none = el('span', 'leaf leaf--sm leaf--none');
+      none.append(icon('ocasion'));
+      foot.append(none, text);
     }
     return foot;
   }

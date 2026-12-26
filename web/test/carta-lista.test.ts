@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inOrder, moved, serial } from '../src/lib/carta-lista.ts';
+import { inOrder, moved, serial, tally } from '../src/lib/carta-lista.ts';
 
 const wishes = [{ id: 1 }, { id: 2 }, { id: 3 }];
 const ids = (list: { id: number }[]) => list.map((w) => w.id);
@@ -38,4 +38,10 @@ test('requests go one after another, and a failed one does not stop the next', a
   await assert.rejects(first);
   await second;
   assert.deepEqual(log, ['a starts', 'a ends', 'b starts']);
+});
+
+test('the numbers of a carta: all, still free, reserved by the viewer, and the ones wanted most', () => {
+  const list = [{ id: 1, ilusion: true }, { id: 2, ilusion: false }, { id: 3, ilusion: true }, { id: 4, ilusion: false }];
+  assert.deepEqual(tally(list, new Map([[1, true], [2, false], [9, true]])), { todos: 4, libres: 2, mias: 1, ilusion: 2 });
+  assert.deepEqual(tally([], new Map()), { todos: 0, libres: 0, mias: 0, ilusion: 0 });
 });
