@@ -29,11 +29,11 @@ prod). Baseline taken the same day on a local build: 20 screens, 390x844 and 128
 ## Tasks
 
 - [x] T1 Speed: Gluten subset, no sidebar logos on phones, no wasted requests on cartas, next occasion inside `/api/familias`.
-- [ ] T2 Shared pieces: new icons, date leaf, countdown, "Más opciones" menu, card grammar in CSS, buttons that wrap.
-- [ ] T3 Inicio and Familia: family card with what comes next, occasion cards, grid on desktop.
-- [ ] T4 Ocasión and Personas: hero with countdown, cartas full/empty, person cards.
-- [ ] T5 Carta (own and others): wish card with photo, shop and price; menu and "Ordenar".
-- [ ] T6 Perfil: person header in their colour, birthday, size tiles, likes; own form in sections with save always at hand.
-- [ ] T7 Forms and the rest: Añadir deseo, Invitar, Nueva, Ajustes, Sugerencias, sign-in and amigo room on the same grammar.
-- [ ] T8 Skeletons and brand reference in step; full pass (phone/desktop, 320 px, dark, large text, reduced motion, WebKit), tests, perf against the baseline.
+- [x] T2 Shared pieces: new icons, date leaf, countdown, "Más opciones" menu, card grammar in CSS, buttons that wrap.
+- [x] T3 Inicio and Familia: family card with what comes next, occasion cards, grid on desktop.
+- [x] T4 Ocasión and Personas: hero with countdown, cartas full/empty, person cards.
+- [x] T5 Carta (own and others): wish card with photo, shop and price; menu and "Ordenar".
+- [x] T6 Perfil: person header in their colour, birthday, size tiles, likes; own form in sections with save always at hand.
+- [x] T7 Forms and the rest: Añadir deseo, Invitar, Nueva, Ajustes, Sugerencias, sign-in and amigo room on the same grammar.
+- [x] T8 Skeletons and brand reference in step; full pass (phone/desktop, 320 px, dark, large text, reduced motion, WebKit), tests, perf against the baseline.
 - [ ] T9 Prod.

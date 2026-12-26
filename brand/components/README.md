@@ -23,6 +23,12 @@ Muestra: `index.html` (autocontenida: CSS, iconos, fuentes, fondos e ilustracion
 | `.input--code` | Código de seis cifras del correo: grande, centrado y pegable con espacios. |
 | `.check`, `.switch`, `.segmented`, `.swatches` | Casillas, interruptores (`role="switch"`), opciones en grupo y colores. La etiqueta entera es el objetivo táctil. |
 | `.card` | Variantes `--accent`, `--sunken`, `--flat`, `--link`. Sobre fondos decorativos, siempre opaca. |
+| `.tile` | Una ocasión, una persona o una carta en una lista: algo que se reconoce de un vistazo, nombre, una línea de datos y un estado. `--next` (lo próximo), `--mine`, `--quiet` (vacía), `--add`. |
+| `.leaf` | Hoja de calendario de una ocasión, en su color (`data-hue`). Decorativa (`aria-hidden`): la fecha va siempre escrita al lado. `--sm`, `--lg`. |
+| `.hero` | Cabecera de una ocasión, una carta o una persona (`--person`), en su color (`data-hue`). |
+| `.more` + `.menu` | Botón «Más opciones» y su menú (`popover`): editar, borrar y lo que se usa de vez en cuando. |
+| `.size`, `.likes` | Tallas y gustos en el perfil de una persona. |
+| `.save-bar` | Guardar siempre a mano: se queda fija solo con cambios sin guardar (`data-dirty`). |
 | `.wish` | Un deseo. Quien tiene la carta: sin `data-reservation` ni `.wish__reservation`, jamás. Familia: `data-reservation="free"` (botón Reservar), `"mine"` (Reservado por ti + Cancelar reserva), `"other"` (Reservado por otra persona, sin nombre). |
 | `.avatar` | Con cuenta: borde continuo. Perfil gestionado: `--managed` (discontinuo) y siempre «(lo gestionas tú)» en el texto. Tonos `data-tone` 2 a 4. |
 | `.badge`, `.chip` | Badge informa; chip filtra (`aria-pressed`). |
