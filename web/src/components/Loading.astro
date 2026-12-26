@@ -68,7 +68,9 @@ const hero = { occasion: 'skeleton--leaf-lg', wishes: 'skeleton--portrait', prof
     )}
     {shape === 'join' && (
       <div class="loading__join">
-        <span class="skeleton skeleton--portrait"></span><span class="skeleton skeleton--heading"></span><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--button"></span><span class="skeleton skeleton--button"></span>
+        <span class="skeleton skeleton--portrait"></span><span class="skeleton skeleton--heading"></span>
+        <span class="loading__lines">{[0, 1, 2].map(() => <span class="skeleton"></span>)}</span>
+        <span class="skeleton skeleton--button"></span><span class="skeleton skeleton--button"></span>
       </div>
     )}
   </div>

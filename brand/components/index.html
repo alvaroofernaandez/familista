@@ -1359,6 +1359,12 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .hero :is(.badge, .btn) { margin-block-start: var(--space-1); }
 .hero__name { font-weight: var(--weight-bold); font-size: var(--fs-h3); line-height: var(--leading-snug); overflow-wrap: anywhere; }
 
+/* The invitation: a band across the card, in the family's colour, and what Familista is for. */
+.hero--invite { flex-direction: column; flex-wrap: nowrap; gap: var(--space-3); margin-inline: calc(-1 * var(--card-pad)); border-inline: 0; border-radius: 0; box-shadow: none; text-align: center; }
+.points { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.points li { display: flex; align-items: center; gap: var(--space-3); }
+.points .icon { flex: none; color: var(--accent-text); }
+
 /* A person's page: their colour, the next birthday, sizes to read at a glance, and what they like. */
 .hero--person { padding-block: var(--space-6); }
 .hero--person .hero__body { gap: var(--space-2); }
@@ -2487,13 +2493,10 @@ body { overflow-x: clip; }
     <div class="screen"><span class="cap">Unirse con una invitación</span>
     <div class="frame wallpaper" style="--wallpaper:var(--wp-invitacion);--wallpaper-pos:center bottom;--top:20%">
       <div class="frame__body">
-        <div class="card" style="align-items:center;text-align:center">
-          <span class="avatar avatar--lg" data-tone="2">M</span>
-          <h1 class="title-screen">Marta te ha invitado a la familia Ruiz</h1>
-          <p class="text-muted">Escribe tu carta y mira las de los demás.</p>
-          <span class="avatar-stack"><span class="avatar">M</span><span class="avatar" data-tone="2">J</span><span class="avatar" data-tone="3">L</span><span class="avatar avatar--managed" data-tone="4">P</span></span>
-          <span class="text-small text-muted">Ya somos 5</span>
-          <div class="field" style="width:100%;text-align:start"><label class="field__label" for="jn1">¿Cómo te llama tu familia?</label><input class="input" id="jn1" placeholder="Tu nombre"></div>
+        <div class="card">
+          <div class="hero hero--invite" data-hue="ciruela"><svg class="fam-card__stars" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#i-deseo-estrella" x="14" y="10" width="30" height="30" transform="rotate(-14 29 25)"/><use href="#i-deseo-estrella" x="150" y="6" width="22" height="22" transform="rotate(20 161 17)"/><use href="#i-deseo-estrella" x="224" y="64" width="36" height="36" transform="rotate(-8 242 82)"/><use href="#i-deseo-estrella" x="280" y="10" width="22" height="22" transform="rotate(16 291 21)"/></svg><span class="avatar avatar--xl" data-color="ciruela">M</span><h1 class="title-screen">Marta te ha invitado a la familia Ruiz</h1><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-familia"/></svg> Ya somos 5</span></div>
+          <ul class="points"><li><svg class="icon" aria-hidden="true"><use href="#i-carta"/></svg> Escribe tu carta con lo que te hace ilusión.</li><li><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg> Mira las cartas de los demás y reserva un regalo.</li><li><svg class="icon" aria-hidden="true"><use href="#i-sorpresa"/></svg> Nadie ve lo que le han reservado: es sorpresa.</li></ul>
+          <div class="field"><label class="field__label" for="jn1">¿Cómo te llama tu familia?</label><input class="input" id="jn1" placeholder="Tu nombre"></div>
           <button class="btn btn--block">Unirme a la familia</button>
           <button class="btn btn--ghost btn--block">Ahora no</button>
         </div>
