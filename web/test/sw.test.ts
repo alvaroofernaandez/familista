@@ -64,7 +64,6 @@ function worker(revision: string, network: (url: string) => Promise<Response>, c
 const html = (body: string) => new Response(body, { headers: { 'content-type': 'text/html' } });
 const never = () => new Promise<Response>(() => {});
 
-console.error('go');
 test('a page seen before opens from the cache without waiting for the network', async () => {
   const caches = new Map([['familista-b', new Map([[`${ORIGIN}/carta`, html('carta')]])]]);
   const sw = worker('b', never, caches);
@@ -102,11 +101,12 @@ test('activating keeps the build before this one, so its open pages still find t
   assert.equal(await chunk!.text(), 'old chunk');
 });
 
-test('the versioned stylesheets a page links to are precached under their exact address', async () => {
-  const page = '<link rel="stylesheet" href="/css/layout.css?v=0a1b2c3d4e" />';
+test('the versioned stylesheets and icons a page links to are precached under their exact address', async () => {
+  const page = '<link rel="stylesheet" href="/css/layout.css?v=0a1b2c3d4e" /><use href="/icons/sprite.svg?v=0a1b2c3d4e#i-mas"></use>';
   const sw = worker('b', async (url) => (url === '/inicio' ? html(page) : new Response(url)));
   await sw.run('install');
   assert.ok(sw.caches.get('familista-b')!.has(`${ORIGIN}/css/layout.css?v=0a1b2c3d4e`));
+  assert.ok(sw.caches.get('familista-b')!.has(`${ORIGIN}/icons/sprite.svg?v=0a1b2c3d4e`));
 });
 
 test('the API, invitation links and the worker itself are never answered from here', async () => {

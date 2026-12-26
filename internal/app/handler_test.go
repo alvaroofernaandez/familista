@@ -283,6 +283,7 @@ func TestVersionedAssetsAreImmutable(t *testing.T) {
 	for p, want := range map[string]string{
 		"/css/components.css?v=0a1b2c3d4e": "public, max-age=31536000, immutable",
 		"/js/seasons.js?v=0a1b2c3d4e":      "public, max-age=31536000, immutable",
+		"/icons/sprite.svg?v=0a1b2c3d4e":   "public, max-age=31536000, immutable",
 		"/entrar?v=0a1b2c3d4e":             "no-cache",
 		"/sw.js?v=0a1b2c3d4e":              "no-cache",
 		"/css/components.css?v=":           "no-cache",

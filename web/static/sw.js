@@ -20,7 +20,7 @@ const SHELLS = [
   '/perfil', '/sugerencias', '/ajustes', OFFLINE,
 ];
 const CORE = [
-  '/icons/sprite.svg', '/img/horizontal.svg', '/img/horizontal-reversed.svg',
+  '/img/horizontal.svg', '/img/horizontal-reversed.svg',
   '/fonts/AtkinsonHyperlegibleNext.woff2', '/fonts/SchibstedGrotesk.woff2',
   '/favicon.svg', '/icon-192.png', '/site.webmanifest',
 ];
@@ -37,10 +37,10 @@ async function put(cache, request, response) {
   if (response && response.ok && response.type === 'basic') await cache.put(request, response.clone());
 }
 
-// Local assets a shell page links to (/_astro bundles, versioned css and js), found in its HTML.
+// Local assets a shell page links to (/_astro bundles, versioned css, js and icon sprite), found in its HTML.
 function assetsOf(html) {
   const found = new Set();
-  for (const m of html.matchAll(/(?:href|src)="(\/(?:_astro|css|js|fonts|img|icons)\/[^"#]+)"/g)) found.add(m[1]);
+  for (const m of html.matchAll(/(?:href|src)="(\/(?:_astro|css|js|fonts|img|icons)\/[^"#]+)(?:#[^"]*)?"/g)) found.add(m[1]);
   return [...found];
 }
 
