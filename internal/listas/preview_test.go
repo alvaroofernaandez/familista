@@ -122,11 +122,102 @@ func TestPriceOnlyInEuros(t *testing.T) {
 		{"64.90", "USD", 0}, {"64.90", "", 0}, {"1.299,00", "EUR", 0}, {"-3", "EUR", 0}, {"gratis", "EUR", 0}, {"0", "EUR", 0},
 	} {
 		for _, prefix := range []string{"product:price", "og:price"} {
-			p := parsePreview([]byte(`<meta property="`+prefix+`:amount" content="`+tc.amount+`"><meta property="`+prefix+`:currency" content="`+tc.currency+`">`), &url.URL{})
+			p := parsePreview(strings.NewReader(`<meta property="`+prefix+`:amount" content="`+tc.amount+`"><meta property="`+prefix+`:currency" content="`+tc.currency+`">`), &url.URL{})
 			if p.PriceCents != tc.want {
 				t.Errorf("%s %q %q = %d, want %d", prefix, tc.amount, tc.currency, p.PriceCents, tc.want)
 			}
 		}
+	}
+}
+
+func TestPriceFromStructuredData(t *testing.T) {
+	ld := func(json string) string {
+		return `<title>T</title><body><script type="application/ld+json">` + json + `</script>`
+	}
+	for name, tc := range map[string]struct {
+		page string
+		want int64
+	}{
+		"offer":                 {ld(`{"@type":"Product","name":"N","offers":{"@type":"Offer","price":"84.99","priceCurrency":"EUR"}}`), 8499},
+		"number":                {ld(`{"@type":"Product","offers":{"price":24.95,"priceCurrency":"EUR"}}`), 2495},
+		"six decimals":          {ld(`{"@type":"Product","offers":{"price":"29.990000","priceCurrency":"EUR"}}`), 2999},
+		"thousands are unclear": {ld(`{"@type":"Product","offers":{"price":"1.000","priceCurrency":"EUR"}}`), 0},
+		"book, odd capitals":    {ld(`[{"@type":"Book","workExample":[{"@type":["Product","Book"],"offers":[{"Price":"23.65","priceCurrency":"EUR"}]}]},{"@type":"BreadcrumbList"}]`), 2365},
+		"inside an action":      {ld(`{"@type":"BuyAction","object":{"@type":"Product","offers":{"price":99,"priceCurrency":"EUR","addOn":[{"price":5,"priceCurrency":"EUR"}]}}}`), 9900},
+		"inside a graph":        {ld(`{"@graph":[{"@type":"WebPage"},{"@type":"Product","offers":[{"priceSpecification":[{"price":"19.90","priceCurrency":"EUR"}]}]}]}`), 1990},
+		"raw line breaks":       {ld("{\"@type\":\"Product\",\"description\":\"a\nb\tc\",\"offers\":{\"price\":\"16\",\"priceCurrency\":\"EUR\"}}"), 1600},
+		"without tax":           {ld(`{"@type":"Product","offers":{"priceSpecification":{"price":"10","priceCurrency":"EUR","valueAddedTaxIncluded":false}}}`), 0},
+		"other money":           {ld(`{"@type":"Product","offers":{"price":"84.99","priceCurrency":"USD"}}`), 0},
+		"from a price up":       {ld(`{"@type":"Product","offers":{"@type":"AggregateOffer","lowPrice":"10","highPrice":"30","priceCurrency":"EUR"}}`), 0},
+		"one price for all":     {ld(`{"@type":"Product","offers":{"@type":"AggregateOffer","lowPrice":"10","highPrice":"10","priceCurrency":"EUR"}}`), 1000},
+		"offers disagree":       {ld(`{"@type":"Product","offers":[{"price":"10","priceCurrency":"EUR"},{"price":"12","priceCurrency":"EUR"}]}`), 0},
+		"products disagree":     {ld(`{"@type":"Product","offers":{"price":"10","priceCurrency":"EUR"}}`) + `<script type="application/ld+json">{"@type":"Product","offers":{"price":"12","priceCurrency":"EUR"}}</script>`, 0},
+		"not a product":         {ld(`{"@type":"Event","offers":{"price":"10","priceCurrency":"EUR"}}`), 0},
+		"broken":                {ld(`{"@type":"Product",`), 0},
+		"microdata":             {`<body><span itemprop="price" content="29.99">29,99 €</span><meta itemprop="priceCurrency" content="EUR">`, 2999},
+		"microdata disagrees":   {`<body><meta itemprop="priceCurrency" content="EUR"><meta itemprop="price" content="29.99"><meta itemprop="price" content="9.99">`, 0},
+		"microdata other money": {`<body><meta itemprop="priceCurrency" content="GBP"><meta itemprop="price" content="29.99">`, 0},
+		"the tags win":          {`<meta property="product:price:amount" content="5"><meta property="product:price:currency" content="EUR">` + ld(`{"@type":"Product","offers":{"price":"84.99","priceCurrency":"EUR"}}`), 500},
+	} {
+		if p := parsePreview(strings.NewReader(tc.page), &url.URL{}); p.PriceCents != tc.want {
+			t.Errorf("%s = %d, want %d", name, p.PriceCents, tc.want)
+		}
+	}
+}
+
+func TestNameAndPhotoFromStructuredData(t *testing.T) {
+	base, _ := url.Parse("https://shop.test/p/1")
+	for image, want := range map[string]string{
+		`"/a.jpg"`:                    "https://shop.test/a.jpg",
+		`["https://cdn.test/b.jpg"]`:  "https://cdn.test/b.jpg",
+		`{"contentUrl":"/c.jpg"}`:     "https://shop.test/c.jpg",
+		`[{"url":"/d.jpg"},"/e.jpg"]`: "https://shop.test/d.jpg",
+		`"javascript:alert(1)"`:       "",
+	} {
+		ld := `<script type="application/ld+json">{"@type":"Product","name":" La  bici &amp; yo","image":` + image + `}</script>`
+		if p := parsePreview(strings.NewReader("<title>La bici | Tienda</title><body>"+ld), base); p.Title != "La bici & yo" || p.Image != want {
+			t.Errorf("image %s: got %+v, want image %q", image, p, want)
+		}
+		p := parsePreview(strings.NewReader(`<meta property="og:title" content="OG"><meta property="og:image" content="/og.jpg"><body>`+ld), base)
+		if p.Title != "OG" || p.Image != "https://shop.test/og.jpg" {
+			t.Errorf("the tags of the page do not win: %+v", p)
+		}
+	}
+}
+
+func TestReadsNoFurtherThanNeeded(t *testing.T) {
+	head := `<meta property="og:title" content="N"><meta property="og:image" content="/i.png">`
+	price := `<meta property="product:price:amount" content="5"><meta property="product:price:currency" content="EUR">`
+	for name, tc := range map[string]struct {
+		head  string
+		whole bool
+	}{"all in the head": {head + price, false}, "no price yet": {head, true}} {
+		page := strings.NewReader(tc.head + "<body>" + strings.Repeat("<p>x</p>", 20000))
+		parsePreview(page, &url.URL{})
+		if whole := page.Len() == 0; whole != tc.whole {
+			t.Errorf("%s: read the whole page = %v, want %v", name, whole, tc.whole)
+		}
+	}
+}
+
+// A shop that stops answering halfway still leaves what it already said.
+func TestKeepsWhatArrivedBeforeTheTimeout(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(nil)
+	defer srv.Close()
+	defer close(release)
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, "<title>Half</title><body>")
+		w.(http.Flusher).Flush()
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	})
+	p, err := newFetcher(loopbackOK, 200*time.Millisecond).fetch(context.Background(), srv.URL)
+	if err != nil || p.Title != "Half" {
+		t.Fatalf("got %+v, %v", p, err)
 	}
 }
 

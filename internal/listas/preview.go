@@ -46,7 +46,7 @@ var (
 )
 
 const (
-	maxBody        = 512 << 10
+	maxBody        = 2 << 20 // some shops say the price after a megabyte of page
 	maxRedirects   = 3
 	fetchTimeout   = 5 * time.Second
 	maxTitleRunes  = 200
@@ -195,19 +195,40 @@ func (f *fetcher) fetch(ctx context.Context, rawURL string) (Preview, error) {
 	if err != nil || (mt != "text/html" && mt != "application/xhtml+xml") {
 		return Preview{}, ErrNotHTML
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
-	if err != nil {
-		return Preview{}, err
+	page := &pageReader{r: io.LimitReader(resp.Body, maxBody)}
+	p := parsePreview(page, resp.Request.URL)
+	if page.err != nil && p == (Preview{}) {
+		return p, page.err
 	}
-	p := parsePreview(body, resp.Request.URL)
 	p.URL = resp.Request.URL.String()
 	return p, nil
 }
 
-// parsePreview reads the head of an HTML document. Parsing stops at <body>.
-func parsePreview(body []byte, base *url.URL) Preview {
+// pageReader keeps why a page was cut short: what had arrived still counts.
+type pageReader struct {
+	r   io.Reader
+	err error
+}
+
+func (p *pageReader) Read(b []byte) (int, error) {
+	n, err := p.r.Read(b)
+	if err != nil && err != io.EOF {
+		p.err = err
+	}
+	return n, err
+}
+
+// parsePreview reads what an HTML document says of its product: the meta tags
+// of the head, which win, and the structured data of the whole page. It stops
+// at <body> when the head already said everything.
+func parsePreview(page io.Reader, base *url.URL) Preview {
 	var title, ogTitle, ogImage, twImage, site, price, currency string
-	z := html.NewTokenizer(strings.NewReader(strings.ToValidUTF8(string(body), "")))
+	var sold product
+	var micro declared
+	var microPrices []string
+	microCurrency := ""
+	inBody := false
+	z := html.NewTokenizer(page)
 loop:
 	for {
 		switch z.Next() {
@@ -215,20 +236,37 @@ loop:
 			break loop
 		case html.StartTagToken, html.SelfClosingTagToken:
 			name, hasAttr := z.TagName()
-			switch string(name) {
-			case "body":
-				break loop
-			case "title":
+			tag := string(name)
+			attrs := map[string]string{}
+			for hasAttr {
+				var k, v []byte
+				k, v, hasAttr = z.TagAttr()
+				attrs[string(k)] = string(v)
+			}
+			switch attrs["itemprop"] {
+			case "price":
+				microPrices = append(microPrices, attrs["content"])
+			case "priceCurrency":
+				if microCurrency == "" || !strings.EqualFold(attrs["content"], "EUR") {
+					microCurrency = attrs["content"]
+				}
+			}
+			switch {
+			case tag == "body":
+				inBody = true
+				if ogTitle != "" && ogImage+twImage != "" && euroCents(price, currency) > 0 {
+					break loop
+				}
+			case tag == "script" && strings.EqualFold(attrs["type"], "application/ld+json"):
+				if z.Next() == html.TextToken {
+					sold.readLD(string(z.Raw()))
+				}
+			case inBody:
+			case tag == "title":
 				if title == "" && z.Next() == html.TextToken {
 					title = string(z.Text())
 				}
-			case "meta":
-				attrs := map[string]string{}
-				for hasAttr {
-					var k, v []byte
-					k, v, hasAttr = z.TagAttr()
-					attrs[strings.ToLower(string(k))] = string(v)
-				}
+			case tag == "meta":
 				key := strings.ToLower(attrs["property"])
 				if key == "" {
 					key = strings.ToLower(attrs["name"])
@@ -255,19 +293,29 @@ loop:
 			}
 		}
 	}
-	if ogTitle = clean(ogTitle, maxTitleRunes); ogTitle != "" {
-		title = ogTitle
-	} else {
-		title = clean(title, maxTitleRunes)
+	for _, amount := range microPrices {
+		micro.add(euroCents(amount, microCurrency))
 	}
-	img := ogImage
-	if strings.TrimSpace(img) == "" {
-		img = twImage
+	p := Preview{SiteName: clean(site, maxSiteRunes)}
+	for _, t := range []string{ogTitle, sold.name, title} {
+		if p.Title == "" {
+			p.Title = clean(t, maxTitleRunes)
+		}
 	}
-	return Preview{Title: title, Image: resolveImage(img, base), SiteName: clean(site, maxSiteRunes), PriceCents: euroCents(price, currency)}
+	for _, img := range []string{ogImage, twImage, sold.image} {
+		if p.Image == "" {
+			p.Image = resolveImage(img, base)
+		}
+	}
+	for _, cents := range []int64{euroCents(price, currency), sold.price.value(), micro.value()} {
+		if p.PriceCents == 0 {
+			p.PriceCents = cents
+		}
+	}
+	return p
 }
 
-var plainPrice = regexp.MustCompile(`^(\d{1,7})(?:[.,](\d{1,2}))?$`)
+var plainPrice = regexp.MustCompile(`^(\d{1,7})(?:[.,](\d{1,2}|\d{2}0{2,}))?$`)
 
 // euroCents reads a declared price; 0 unless it is a plain amount in euros. An
 // amount with thousands separators is ambiguous between countries: no price is

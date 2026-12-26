@@ -1,0 +1,28 @@
+{
+ "title": "Cada tarjeta dice lo que venías a saber",
+ "lang": "es",
+ "slides": [
+  {"layout":"cover","eyebrow":"Familista · Ronda 7","title":"Cada tarjeta dice lo que venías a saber","lede":"Cuántos regalos quedan libres, qué cartas tiene cada persona y cuánto cuesta lo que pide.","note":"Sale de mirar las 17 pantallas en móvil y ordenador. Lo terminado y verificado va directo a producción."},
+  {"layout":"cards","eyebrow":"El problema","title":"Hoy hay que entrar para enterarse","items":[
+   {"title":"Cartas llenas, al final","text":"Bea tiene 3 deseos y sale debajo de tres cartas vacías.","tone":"warn"},
+   {"title":"Perfiles casi vacíos","text":"Quien no ha contado nada es un nombre y un botón.","tone":"warn"},
+   {"title":"Precio a mano","text":"De 7 tiendas reales, solo en 1 se lee el precio.","tone":"warn"}
+  ]},
+  {"layout":"steps","eyebrow":"Cómo queda","title":"De la ocasión al regalo, sin rodeos","items":[
+   {"title":"La ocasión ordena por utilidad","text":"Primero tu carta, luego las que tienen deseos."},
+   {"title":"Cada carta dice qué queda","text":"«Quedan 2 por regalar» o «Le regalas 1»."},
+   {"title":"El perfil lleva a cada carta","text":"Con su día y cuántos deseos tiene.","tone":"good"}
+  ]},
+  {"layout":"checklist","eyebrow":"Frenos","title":"El secreto de los regalos no se toca","items":[
+   {"title":"Quien escribe la carta no recibe nada","text":"Ni el número. Tampoco quien gestiona ese perfil.","tone":"good"},
+   {"title":"No se guarda en el navegador","text":"Lo que queda por regalar se pide cada vez.","tone":"good"},
+   {"title":"Precio solo si no hay duda","text":"En euros y sin precios que se contradigan.","tone":"good"}
+  ]},
+  {"layout":"table","eyebrow":"Decisiones","title":"Qué se decide y qué se descarta","columns":["Decidimos","Porque","En vez de"],"rows":[
+   ["Pedir aparte lo que queda por regalar","Solo una pieza lee las reservas","Mezclarlo con la ocasión"],
+   ["Una consulta para las cartas de una persona","Hoy son varias, una por familia","Preguntar familia a familia"],
+   ["Leer la tienda solo hasta donde haga falta","Unas dan el precio al principio y otras al final","Leer siempre lo mismo"]
+  ]},
+  {"layout":"closing","title":"Siguiente paso: leer bien el precio de las tiendas","lede":"Después, la ocasión, el perfil, la sala del amigo invisible, la velocidad, la revisión y producción. Cinco tiendas de las probadas no dejan leer su página: eso no se puede arreglar desde aquí."}
+ ]
+}
