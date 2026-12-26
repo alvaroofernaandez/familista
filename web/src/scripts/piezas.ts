@@ -30,8 +30,11 @@ export function countdownBadge(dias: number): HTMLElement {
 
 const TONES = ['tinta', 'acebo', 'corona', 'lacre'];
 
-/** The tint (data-hue) of a person: the colour they chose, or the one their circle gets by itself. */
-export const personHue = (id: number, color: string): string => color || TONES[id % TONES.length];
+/** One tint (data-hue) per id, always the same. */
+export const tone = (id: number): string => TONES[id % TONES.length];
+
+/** The tint of a person: the colour they chose, or the one their circle gets by itself. */
+export const personHue = (id: number, color: string): string => color || tone(id);
 
 export type MenuItem = { label: string; icon: string; href?: string; danger?: boolean; run?: () => void };
 

@@ -91,7 +91,9 @@ export function startRoom(hooks: RoomHooks): void {
   function renderPresence() {
     if (!st) return;
     const here = connected;
-    $('#room-presence').textContent = here ? presenceText(st.miembros.filter((m) => here.has(m.perfilId)).map((m) => m.nombre)) : 'Conectando con la sala…';
+    const present = here && st.miembros.filter((m) => here.has(m.perfilId)).map((m) => m.nombre);
+    // The rows of whoever manages the draw already say who is here, one by one.
+    $('#room-presence').textContent = !present ? 'Conectando con la sala…' : st.esAdmin && !st.sorteado ? `Participan ${st.participantes.length} · ${present.length} en la sala` : presenceText(present);
   }
 
   type Person = { li: HTMLElement; sub: HTMLElement; here: HTMLElement; input: HTMLInputElement };
@@ -170,7 +172,7 @@ export function startRoom(hooks: RoomHooks): void {
       const row = people.get(m.perfilId) ?? person(m);
       people.set(m.perfilId, row);
       const takes = s.participantes.includes(m.perfilId);
-      row.sub.textContent = takes ? 'Participa' : 'No participa';
+      row.sub.textContent = takes ? '' : 'No participa';
       row.here.hidden = !connected?.has(m.perfilId);
       row.input.checked = takes;
       return row.li;
@@ -417,13 +419,14 @@ export function startRoom(hooks: RoomHooks): void {
     if (now === drawn) return;
     drawn = now;
     $('#draw-art').hidden = s.sorteado;
+    $('#draw-body').classList.toggle('stack--center', !s.sorteado);
     const title = el('h2', 'card__title', s.sorteado ? 'Tu amigo invisible' : 'El sorteo');
     title.id = 'room-draw-title';
     const nodes: HTMLElement[] = [title];
     if (!s.sorteado) {
       const n = s.participantes.length;
       const ready = canDraw(n, s.sorteado);
-      nodes.push(el('p', 'text-muted', `${n === 1 ? '1 persona participa' : `${n} personas participan`}. Hacen falta 3 como mínimo.`));
+      nodes.push(el('p', 'text-muted', ready ? `Participan ${n} personas.` : `${n === 2 ? 'Falta 1 persona' : `Faltan ${3 - n} personas`} para poder sortear.`));
       if (s.esAdmin) {
         const go = el('button', 'btn btn--block');
         go.type = 'button';
