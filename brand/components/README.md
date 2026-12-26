@@ -18,6 +18,9 @@ Muestra: `index.html` (autocontenida: CSS, iconos, fuentes, fondos e ilustracion
 |---|---|
 | `.btn` | Un principal por pantalla. Variantes `--secondary`, `--ghost`, `--danger`, `--icon`, `--block`. Cargando: `aria-busy="true"`. Desactivado: `disabled`. |
 | `.field` + `.input` `.select` `.textarea` | Etiqueta siempre visible. Error con `aria-invalid="true"` y `.field__error` (icono y frase, nunca solo color). `.select` va dentro de `.select-wrap`. |
+| `.date-field` | Botón que abre nuestro calendario en una hoja. Nunca el selector de fecha del navegador. |
+| `.kinds` + `.kind` | Elegir entre pocas opciones, cada una con su icono y todas a la vista. |
+| `.input--code` | Código de seis cifras del correo: grande, centrado y pegable con espacios. |
 | `.check`, `.switch`, `.segmented`, `.swatches` | Casillas, interruptores (`role="switch"`), opciones en grupo y colores. La etiqueta entera es el objetivo táctil. |
 | `.card` | Variantes `--accent`, `--sunken`, `--flat`, `--link`. Sobre fondos decorativos, siempre opaca. |
 | `.wish` | Un deseo. Quien tiene la carta: sin `data-reservation` ni `.wish__reservation`, jamás. Familia: `data-reservation="free"` (botón Reservar), `"mine"` (Reservado por ti + Cancelar reserva), `"other"` (Reservado por otra persona, sin nombre). |
@@ -26,9 +29,18 @@ Muestra: `index.html` (autocontenida: CSS, iconos, fuentes, fondos e ilustracion
 | `.link-card` | Vista previa de enlace: normal, `--loading`, `--error`. Nunca la dirección como etiqueta: «Ver en la tienda». |
 | `.toast` | Dentro de `.toast-region`. `role="status"`; `role="alert"` solo en errores. Una frase corta. |
 | `.dialog` | `<dialog>` modal. Título como pregunta, botón de acción con el verbo exacto. En móvil sale desde abajo. |
-| `.topbar`, `.tabbar`, `.sidebar`, `.app-shell` | Barra inferior en móvil, lateral desde 48 rem. Página actual con `aria-current="page"`. |
-| `.empty` | Ilustración (`.ill-light` y `.ill-dark`), título, frase y un botón. Una por pantalla. |
+| `.sheet` | Hoja desde abajo: tirador, cabecera con cerrar y contenido. En pantallas bajas se desplaza por dentro y la cabecera se queda. |
+| `.topbar`, `.tabbar`, `.sidebar`, `.app-shell` | Barra inferior en móvil, lateral desde 48 rem. Página actual con `aria-current="page"` y `.tabbar__mark` dentro. |
+| `.empty` | Dibujo animado (`.scene`, de `web/src/scenes`), título, frase y un botón. Uno por pantalla. |
+| `.loading` + `.skeleton` | La silueta de lo que viene, con las mismas cajas, para que nada se mueva al llegar. Aparece con un pequeño retraso: una respuesta rápida no enseña barras. |
 | `.wallpaper` | Fondo decorativo con `--wallpaper` y `--wallpaper-pos`. Contenido en la zona segura, en tarjetas opacas. Sin fondo en oscuro con contraste alto. |
+
+## Movimiento
+
+- Duraciones y curvas solo de `tokens.css` (`--dur-*`, `--ease-*`).
+- Todo se detiene con `data-motion="reduce"` y con `prefers-reduced-motion`; el estado final se ve igual.
+- Lo que hace la persona se ve al momento y se deshace solo, con un aviso, si no se pudo guardar.
+- Lo que cambia de sitio se desliza hasta él (`flip()` en `web/src/scripts/flip.ts`); nada salta.
 
 ## Privacidad de reservas
 

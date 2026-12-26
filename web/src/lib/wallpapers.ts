@@ -11,7 +11,7 @@ const table: Record<Wallpaper, { pos: string; top: string }> = {
   inicio: { pos: 'center top', top: '19%' },
   carta: { pos: 'left top', top: '15%' },
   invitacion: { pos: 'center bottom', top: '20%' },
-  ajustes: { pos: 'right bottom', top: 'var(--space-4)' },
+  ajustes: { pos: 'right bottom', top: '15%' },
   vacio: { pos: 'center bottom', top: '22%' },
   familia: { pos: 'center bottom', top: '14%' },
   perfil: { pos: 'center top', top: '16%' },

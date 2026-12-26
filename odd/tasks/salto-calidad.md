@@ -34,5 +34,5 @@ micro-interactions). Baseline taken the same day on a local build: 20 screens, 3
 - [x] T7 Cartas: immediate reserve/release/move/delete with undo on failure, animated reorder and filters.
 - [x] T8 Amigo invisible: no jump while loading, poll bars that grow, a better reveal.
 - [x] T9 Forms: same date picker everywhere, sheets that close the same way, sign-in and mail screens.
-- [ ] T10 Brand reference in step; full pass on phone/desktop, light/dark, reduced motion, large text; `make test`, `make build`.
+- [x] T10 Brand reference in step; full pass on phone/desktop, light/dark, reduced motion, large text; `make test`, `make build`.
 - [ ] T11 Deploy with the panel session. Preprod first; prod only when the owner says "prod".

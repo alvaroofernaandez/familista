@@ -127,7 +127,7 @@ import Scene from '../../components/Scene.astro';
 
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
-    document.querySelector('.topbar a[aria-label="Cerrar"]')?.setAttribute('href', `/familia/personas?id=${id}`);
+    document.querySelector('#topbar-back')?.setAttribute('href', `/familia/personas?id=${id}`);
     return fetchAndPaint<[Detalle]>([base], paint);
   }
 

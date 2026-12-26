@@ -17,7 +17,7 @@ const colors: [value: string, label: string][] = [
 ];
 ---
 
-<App title="Mi perfil · Familista" heading="" close="/inicio" wallpaper="perfil">
+<App title="Mi perfil · Familista" heading="" back="/inicio" wallpaper="perfil">
   <Loading label="Cargando el perfil" shape="profile" />
 
   <Alert id="error" />
@@ -198,7 +198,9 @@ const colors: [value: string, label: string][] = [
   const me = recall<{ id: number }>('yo')?.id;
   let perfilId = Number(new URLSearchParams(location.search).get('perfil')) || (me ?? 0);
   let own = perfilId === 0 || perfilId === me;
-  hideClose();
+  // A profile opens from a carta or from the people of a family: back returns there.
+  const from = document.referrer ? new URL(document.referrer) : null;
+  if (from?.origin === location.origin && ['/carta', '/familia/personas'].includes(from.pathname.replace(/\/$/, ''))) $<HTMLAnchorElement>('#topbar-back').href = from.pathname + from.search;
   let profile: Profile;
   // Edit state of the photo: the URL shown and the id the save sends.
   let foto = '';
@@ -221,16 +223,9 @@ const colors: [value: string, label: string][] = [
     return c.anio ? `${base} de ${c.anio}` : base;
   }
 
-  /** The own profile is a place of its own in the bar: nothing to close. */
-  function hideClose() {
-    const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
-    if (close) close.hidden = own;
-  }
-
   function setTitles() {
     const heading = own ? 'Mi perfil' : `Perfil de ${profile.nombre}`;
     setTitle(heading);
-    hideClose();
     $<HTMLAnchorElement>('#view-carta').href = `/carta?perfil=${profile.perfilId}`;
   }
 

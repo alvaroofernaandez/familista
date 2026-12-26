@@ -106,6 +106,16 @@ body { overflow-x: clip; }
       <label class="switch"><span>Títulos a mano</span><input type="checkbox" role="switch" checked></label>
       <label class="switch"><span>Reducir movimiento</span><input type="checkbox" role="switch"></label>
     </div>
+    <div class="stack">
+      <fieldset class="field kinds-field"><legend class="field__label">Primera ocasión</legend><div class="kinds">
+        <label class="kind"><input type="radio" name="kind" checked><span class="kind__face">{{i:corona}}Reyes Magos</span></label>
+        <label class="kind"><input type="radio" name="kind"><span class="kind__face">{{i:regalo}}Navidad</span></label>
+        <label class="kind"><input type="radio" name="kind"><span class="kind__face">{{i:ocasion}}Cumpleaños</span></label>
+        <label class="kind"><input type="radio" name="kind"><span class="kind__face">{{i:sorpresa}}Amigo invisible</span></label>
+        <label class="kind"><input type="radio" name="kind"><span class="kind__face">{{i:deseo-estrella}}Otra ocasión</span></label></div></fieldset>
+      <div class="field"><span class="field__label" id="f1">Fecha de la ocasión</span><button class="input date-field" type="button" aria-labelledby="f1 f1v" data-open="hoja"><span class="date-field__value" id="f1v">6 de enero de 2027</span></button></div>
+      <div class="field"><label class="field__label" for="c1">Código del correo</label><input class="input input--code" id="c1" inputmode="numeric" value="123456"></div>
+    </div>
   </div>
 </section>
 
@@ -123,7 +133,7 @@ body { overflow-x: clip; }
       <div class="notice notice--danger">{{i:peligro}}<span>No hemos podido guardar el deseo. Inténtalo de nuevo en un momento.</span></div>
     </div>
     <div class="stack">
-      <div class="row row--wrap"><span class="badge">{{i:nota}} Neutra</span><span class="badge badge--accent">{{i:admin}} Administradora</span><span class="badge badge--success">{{i:exito}} Ya está hecha</span><span class="badge badge--warning">{{i:reloj}} Caduca pronto</span><span class="badge badge--danger">{{i:peligro}} Caducada</span><span class="badge badge--info">{{i:ojo}} La estamos mirando</span><span class="badge badge--highlight">{{i:corona}} Reyes Magos</span><span class="badge badge--accent badge--count">3</span></div>
+      <div class="row row--wrap"><span class="badge">{{i:nota}} Neutra</span><span class="badge badge--accent">{{i:admin}} Administra</span><span class="badge badge--success">{{i:exito}} Ya está hecha</span><span class="badge badge--warning">{{i:reloj}} Caduca pronto</span><span class="badge badge--danger">{{i:peligro}} Caducada</span><span class="badge badge--info">{{i:ojo}} La estamos mirando</span><span class="badge badge--highlight">{{i:corona}} Reyes Magos</span><span class="badge badge--accent badge--count">3</span></div>
       <div class="row row--wrap"><button class="chip" aria-pressed="true">Todos</button><button class="chip" aria-pressed="false">Libres</button><button class="chip" aria-pressed="false">Reservados</button></div>
     </div>
   </div>
@@ -144,8 +154,8 @@ body { overflow-x: clip; }
   <p>Quien tiene la carta ve el deseo sin ningún estado de reserva. La familia ve tres estados.</p>
   <div class="demo demo--wide">
     <div class="stack stack--tight"><span class="cap">Quien tiene la carta</span>
-      <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Zapatillas de correr</h3><p class="wish__note">Talla 38, las azules.</p></div><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div>
-      <div class="wish__meta"><span class="wish__price">64,90 €</span><a href="#">Ver en la tienda</a></div></article></div>
+      <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Zapatillas de correr</h3><p class="wish__note">Talla 38, las azules.</p></div></div>
+      <div class="wish__meta"><span class="wish__price">64,90 €</span><a href="#">Ver en la tienda</a><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div></article></div>
     <div class="stack stack--tight"><span class="cap">Familia: libre</span>
       <article class="wish" data-reservation="free"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Zapatillas de correr</h3><p class="wish__note">Talla 38, las azules.</p></div></div>
       <div class="wish__meta"><span class="wish__price">64,90 €</span><a href="#">Ver en la tienda</a></div>
@@ -169,7 +179,9 @@ body { overflow-x: clip; }
     <div class="stack stack--tight"><span class="cap">Cargando</span>
       <div class="link-card link-card--loading" aria-busy="true"><div class="link-card__media"></div><div class="link-card__body"><span class="skeleton skeleton--w90"></span><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w40"></span></div></div></div>
     <div class="stack stack--tight"><span class="cap">Pantalla cargando</span>
-      <div class="card loading" role="status" aria-busy="true"><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w90"></span><span class="skeleton skeleton--w40"></span><span class="sr-only">Cargando la familia</span></div></div>
+      <div class="loading" role="status" aria-busy="true"><span class="sr-only">Cargando la familia</span><div class="loading__art" aria-hidden="true">
+        <div class="card"><span class="row"><span class="skeleton skeleton--avatar"></span><span class="loading__lines"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--w60"></span></span></span><span class="skeleton skeleton--button"></span></div>
+        <div class="list"><div class="row-item"><span class="skeleton skeleton--avatar"></span><span class="loading__lines"><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w40"></span></span></div></div></div></div></div>
     <div class="stack stack--tight"><span class="cap">No se pudo leer</span>
       <div class="link-card link-card--error" role="status"><div class="link-card__media">{{i:enlace}}</div><div class="link-card__body"><span class="link-card__title">No hemos podido leer este enlace</span><span class="link-card__site">Puedes escribir el deseo a mano.</span></div></div></div>
   </div>
@@ -182,10 +194,12 @@ body { overflow-x: clip; }
       <div class="toast toast--success" role="status">{{i:exito}}<span class="toast__text">Reservado. Nadie de la carta lo sabrá, solo tú.</span></div>
       <div class="toast" role="status">{{i:enlace}}<span class="toast__text">Enlace copiado.</span><button class="btn btn--ghost">Deshacer</button></div>
       <div class="toast toast--error" role="alert">{{i:peligro}}<span class="toast__text">No hemos podido guardar el deseo. Inténtalo de nuevo en un momento.</span></div></div>
-      <div class="row row--wrap"><button class="btn btn--secondary" id="show-toast">Mostrar aviso</button><button class="btn btn--secondary" id="show-dialog">Abrir diálogo</button></div></div>
+      <div class="row row--wrap"><button class="btn btn--secondary" id="show-toast">Mostrar aviso</button><button class="btn btn--secondary" data-open="dlg">Abrir diálogo</button><button class="btn btn--secondary" data-open="hoja">Abrir hoja</button></div></div>
     <div class="dialog-scrim"><div class="dialog dialog--static" role="dialog" aria-labelledby="dg1"><h3 class="dialog__title" id="dg1">{{i:reservado}} ¿Cancelar tu reserva?</h3><p class="dialog__body">El deseo quedará libre para el resto de la familia.</p><div class="dialog__actions"><button class="btn btn--secondary">Mantener reserva</button><button class="btn btn--danger">Cancelar reserva</button></div></div></div>
   </div>
   <div class="toast-region" id="toasts" aria-live="polite"></div>
+  <dialog class="sheet" id="hoja" aria-labelledby="hj"><div class="sheet__grip" aria-hidden="true"></div><div class="sheet__head"><h3 class="sheet__title" id="hj">Añadir una ocasión</h3><button class="btn btn--ghost btn--icon" aria-label="Cerrar" data-close>{{i:cerrar}}</button></div>
+    <div class="stack"><div class="field"><label class="field__label" for="hn">Nombre</label><input class="input" id="hn" placeholder="Navidad 2027"></div><button class="btn btn--block" data-close>Guardar</button></div></dialog>
   <dialog class="dialog" id="dlg" aria-labelledby="dg2"><h3 class="dialog__title" id="dg2">{{i:borrar}} ¿Quitar este deseo?</h3><p class="dialog__body">Dejará de aparecer en tu carta.</p><div class="dialog__actions"><button class="btn btn--secondary" data-close>Cancelar</button><button class="btn btn--danger" data-close>{{i:borrar}} Quitar deseo</button></div></dialog>
 </section>
 
@@ -194,9 +208,9 @@ body { overflow-x: clip; }
   <p>Móvil: barra inferior. Escritorio: barra lateral.</p>
   <div class="demo demo--wide">
     <nav class="tabbar" aria-label="Principal (móvil)" style="border:var(--border-width-base) solid var(--border);border-radius:var(--radius-lg)">
-      <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia</a>
+      <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia<span class="tabbar__mark" aria-hidden="true"></span></a>
       <a class="tabbar__item" href="#">{{i:carta}}Mi carta</a>
-      <a class="tabbar__item" href="#">{{i:sugerencia}}Sugerencias<span class="badge badge--accent badge--count">2</span></a>
+      <a class="tabbar__item" href="#">{{i:sugerencia}}Sugerencias</a>
       <a class="tabbar__item" href="#">{{i:ajustes}}Ajustes</a>
     </nav>
   </div>
@@ -222,15 +236,20 @@ body { overflow-x: clip; }
 </section>
 
 <section class="section" id="vacios">
-  <h2>Estados vacíos</h2>
-  <p>Una ilustración, un título, una frase y un botón. Nunca texto sobre el dibujo.</p>
+  <h2>Estados con dibujo</h2>
+  <p>Un dibujo que se mueve despacio, un título, una frase y un botón. Nunca texto sobre el dibujo. Quien pide menos movimiento lo ve quieto.</p>
   <div class="demo">
-    <div class="card"><div class="empty"><img class="empty__art ill-light" alt="" src="{{data:brand/illustrations/sin-deseos.svg}}"><img class="empty__art ill-dark" alt="" src="{{data:brand/illustrations/sin-deseos-dark.svg}}"><h3 class="empty__title">Aquí aparecerán tus deseos</h3><p class="empty__text">Añade el primero.</p><button class="btn">{{i:anadir}} Añadir deseo</button></div></div>
-    <div class="card"><div class="empty"><img class="empty__art ill-light" alt="" src="{{data:brand/illustrations/sin-familia.svg}}"><img class="empty__art ill-dark" alt="" src="{{data:brand/illustrations/sin-familia-dark.svg}}"><h3 class="empty__title">Todavía no estás en ninguna familia</h3><p class="empty__text">Crea la tuya o únete con una invitación.</p><button class="btn">Crear familia</button></div></div>
-    <div class="card"><div class="empty"><img class="empty__art ill-light" alt="" src="{{data:brand/illustrations/invitacion-caducada.svg}}"><img class="empty__art ill-dark" alt="" src="{{data:brand/illustrations/invitacion-caducada-dark.svg}}"><h3 class="empty__title">La invitación ha caducado</h3><p class="empty__text">Pide una nueva a la familia.</p><button class="btn btn--secondary">Ir al inicio</button></div></div>
-    <div class="card"><div class="empty"><img class="empty__art ill-light" alt="" src="{{data:brand/illustrations/no-encontrado.svg}}"><img class="empty__art ill-dark" alt="" src="{{data:brand/illustrations/no-encontrado-dark.svg}}"><h3 class="empty__title">No encontramos esta página</h3><p class="empty__text">Quizá el enlace esté incompleto.</p><button class="btn btn--secondary">Ir al inicio</button></div></div>
-    <div class="card"><div class="empty"><img class="empty__art ill-light" alt="" src="{{data:brand/illustrations/sin-conexion.svg}}"><img class="empty__art ill-dark" alt="" src="{{data:brand/illustrations/sin-conexion-dark.svg}}"><h3 class="empty__title">Parece que no hay conexión</h3><p class="empty__text">Cuando vuelva, lo intentamos de nuevo.</p><button class="btn">Intentar otra vez</button></div></div>
-    <div class="card"><div class="empty"><img class="empty__art ill-light" alt="" src="{{data:brand/illustrations/todo-reservado.svg}}"><img class="empty__art ill-dark" alt="" src="{{data:brand/illustrations/todo-reservado-dark.svg}}"><h3 class="empty__title">Tu carta está lista</h3><p class="empty__text">Ya está todo escrito. Tu familia puede verla cuando quiera.</p><button class="btn btn--secondary">Ver mi carta</button></div></div>
+    <div class="card"><div class="empty">{{scene:sin-deseos}}<h3 class="empty__title">Aquí aparecerán tus deseos</h3><p class="empty__text">Añade el primero.</p><button class="btn">{{i:anadir}} Añadir deseo</button></div></div>
+    <div class="card"><div class="empty">{{scene:sin-familia}}<h3 class="empty__title">Todavía no estás en ninguna familia</h3><p class="empty__text">Crea la tuya o únete con una invitación.</p><button class="btn">Crear familia</button></div></div>
+    <div class="card"><div class="empty">{{scene:invitacion-caducada}}<h3 class="empty__title">La invitación ha caducado</h3><p class="empty__text">Pide una nueva a la familia.</p><button class="btn btn--secondary">Ir al inicio</button></div></div>
+    <div class="card"><div class="empty">{{scene:no-encontrado}}<h3 class="empty__title">No encontramos esta página</h3><p class="empty__text">Quizá el enlace esté incompleto.</p><button class="btn btn--secondary">Ir al inicio</button></div></div>
+    <div class="card"><div class="empty">{{scene:sin-conexion}}<h3 class="empty__title">Parece que no hay conexión</h3><p class="empty__text">Cuando vuelva, lo intentamos de nuevo.</p><button class="btn">Intentar otra vez</button></div></div>
+    <div class="card"><div class="empty">{{scene:todo-reservado}}<h3 class="empty__title">Tu carta está lista</h3><p class="empty__text">Ya está todo escrito. Tu familia puede verla cuando quiera.</p><button class="btn btn--secondary">Ver mi carta</button></div></div>
+    <div class="card"><div class="empty">{{scene:buzon}}<h3 class="empty__title">Revisa tu correo</h3><p class="empty__text">Te hemos enviado un enlace para entrar.</p><button class="btn btn--secondary">Usar otro correo</button></div></div>
+    <div class="card"><div class="empty">{{scene:enviado}}<h3 class="empty__title">Gracias por tu sugerencia</h3><p class="empty__text">La leemos todas.</p><button class="btn btn--secondary">Enviar otra</button></div></div>
+    <div class="card"><div class="empty">{{scene:ups}}<h3 class="empty__title">Algo no ha ido bien</h3><p class="empty__text">No hemos podido cargar la familia.</p><button class="btn">Intentar otra vez</button></div></div>
+    <div class="card"><div class="empty">{{scene:sorteo}}<h3 class="empty__title">Barajando los nombres…</h3><p class="empty__text">Enseguida sabrás a quién le regalas.</p></div></div>
+    <div class="card"><div class="empty">{{scene:cargando}}<h3 class="empty__title">Está tardando un poco más de lo normal…</h3><p class="empty__text">Seguimos en ello.</p></div></div>
   </div>
 </section>
 
@@ -287,7 +306,7 @@ body { overflow-x: clip; }
         </ul>
       </div>
       <nav class="tabbar" aria-label="Principal">
-        <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia</a>
+        <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia<span class="tabbar__mark" aria-hidden="true"></span></a>
         <a class="tabbar__item" href="#">{{i:carta}}Mi carta</a>
         <a class="tabbar__item" href="#">{{i:sugerencia}}Sugerencias</a>
         <a class="tabbar__item" href="#">{{i:ajustes}}Ajustes</a>
@@ -301,7 +320,7 @@ body { overflow-x: clip; }
       <div class="frame__body">
         <ul class="list">
           <li class="row-item"><span class="avatar">L</span><span class="row-item__body"><span class="row-item__title">Lucía (tú)</span><span class="row-item__sub">4 deseos</span></span></li>
-          <li class="row-item"><span class="avatar" data-tone="2">M</span><span class="row-item__body"><span class="row-item__title">Marta</span><span class="row-item__sub">8 deseos</span></span><span class="badge badge--accent">{{i:admin}} Administradora</span></li>
+          <li class="row-item"><span class="avatar" data-tone="2">M</span><span class="row-item__body"><span class="row-item__title">Marta</span><span class="row-item__sub">8 deseos</span></span><span class="badge badge--accent">{{i:admin}} Administra</span></li>
           <li class="row-item"><span class="avatar" data-tone="4">J</span><span class="row-item__body"><span class="row-item__title">Javier</span><span class="row-item__sub">6 deseos</span></span></li>
           <li class="row-item"><span class="avatar avatar--managed" data-tone="3">P</span><span class="row-item__body"><span class="row-item__title">Pilar (lo gestionas tú)</span><span class="row-item__sub">5 deseos</span></span><button class="btn btn--ghost btn--icon" aria-label="Editar carta de Pilar">{{i:editar}}</button></li>
           <li class="row-item"><span class="avatar avatar--managed" data-tone="2">H</span><span class="row-item__body"><span class="row-item__title">Hugo (lo gestionas tú)</span><span class="row-item__sub">3 deseos</span></span><button class="btn btn--ghost btn--icon" aria-label="Editar carta de Hugo">{{i:editar}}</button></li>
@@ -309,7 +328,7 @@ body { overflow-x: clip; }
         <button class="btn btn--secondary btn--block">{{i:persona}} Añadir a alguien sin cuenta</button>
       </div>
       <nav class="tabbar" aria-label="Principal">
-        <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia</a>
+        <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia<span class="tabbar__mark" aria-hidden="true"></span></a>
         <a class="tabbar__item" href="#">{{i:carta}}Mi carta</a>
         <a class="tabbar__item" href="#">{{i:sugerencia}}Sugerencias</a>
         <a class="tabbar__item" href="#">{{i:ajustes}}Ajustes</a>
@@ -322,13 +341,13 @@ body { overflow-x: clip; }
       <div class="topbar"><span class="topbar__title">Tu carta</span><button class="btn">{{i:anadir}} Añadir</button></div>
       <div class="frame__body">
         <div class="row row--wrap"><span class="badge badge--highlight">{{i:corona}} Reyes Magos</span><span class="text-small text-muted">Tu familia podrá ver tu carta.</span></div>
-        <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Zapatillas de correr</h3><p class="wish__note">Talla 38, las azules.</p></div><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div><div class="wish__meta"><span class="wish__price">64,90 €</span><a href="#">Ver en la tienda</a></div></article>
-        <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Set de acuarelas</h3><p class="wish__note">Con pinceles incluidos.</p></div><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div><div class="wish__meta"><span class="wish__price">24,50 €</span></div></article>
-        <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Cascos inalámbricos</h3><p class="wish__note">Mejor si son negros.</p></div><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div><div class="wish__meta"><span class="wish__price">89,00 €</span></div></article>
+        <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Zapatillas de correr</h3><p class="wish__note">Talla 38, las azules.</p></div></div><div class="wish__meta"><span class="wish__price">64,90 €</span><a href="#">Ver en la tienda</a><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div></article>
+        <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Set de acuarelas</h3><p class="wish__note">Con pinceles incluidos.</p></div></div><div class="wish__meta"><span class="wish__price">24,50 €</span><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div></article>
+        <article class="wish"><div class="wish__head"><div class="wish__thumb">{{i:deseo-estrella}}</div><div class="wish__main"><h3 class="wish__title">Cascos inalámbricos</h3><p class="wish__note">Mejor si son negros.</p></div></div><div class="wish__meta"><span class="wish__price">89,00 €</span><div class="wish__tools"><button class="btn btn--ghost btn--icon" aria-label="Editar deseo">{{i:editar}}</button><button class="btn btn--ghost btn--icon" aria-label="Quitar deseo">{{i:borrar}}</button></div></div></article>
       </div>
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#">{{i:familia}}Familia</a>
-        <a class="tabbar__item" href="#" aria-current="page">{{i:carta}}Mi carta</a>
+        <a class="tabbar__item" href="#" aria-current="page">{{i:carta}}Mi carta<span class="tabbar__mark" aria-hidden="true"></span></a>
         <a class="tabbar__item" href="#">{{i:sugerencia}}Sugerencias</a>
         <a class="tabbar__item" href="#">{{i:ajustes}}Ajustes</a>
       </nav>
@@ -346,7 +365,7 @@ body { overflow-x: clip; }
       </div>
       <div class="toast-region toast-region--abs"><div class="toast toast--success" role="status">{{i:exito}}<span class="toast__text">Reservado. Nadie de la carta lo sabrá, solo tú.</span></div></div>
       <nav class="tabbar" aria-label="Principal">
-        <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia</a>
+        <a class="tabbar__item" href="#" aria-current="page">{{i:familia}}Familia<span class="tabbar__mark" aria-hidden="true"></span></a>
         <a class="tabbar__item" href="#">{{i:carta}}Mi carta</a>
         <a class="tabbar__item" href="#">{{i:sugerencia}}Sugerencias</a>
         <a class="tabbar__item" href="#">{{i:ajustes}}Ajustes</a>
@@ -446,7 +465,7 @@ body { overflow-x: clip; }
         <a class="tabbar__item" href="#">{{i:familia}}Familia</a>
         <a class="tabbar__item" href="#">{{i:carta}}Mi carta</a>
         <a class="tabbar__item" href="#">{{i:sugerencia}}Sugerencias</a>
-        <a class="tabbar__item" href="#" aria-current="page">{{i:ajustes}}Ajustes</a>
+        <a class="tabbar__item" href="#" aria-current="page">{{i:ajustes}}Ajustes<span class="tabbar__mark" aria-hidden="true"></span></a>
       </nav>
     </div></div>
 
@@ -471,7 +490,7 @@ body { overflow-x: clip; }
       <nav class="tabbar" aria-label="Principal">
         <a class="tabbar__item" href="#">{{i:familia}}Familia</a>
         <a class="tabbar__item" href="#">{{i:carta}}Mi carta</a>
-        <a class="tabbar__item" href="#" aria-current="page">{{i:sugerencia}}Sugerencias</a>
+        <a class="tabbar__item" href="#" aria-current="page">{{i:sugerencia}}Sugerencias<span class="tabbar__mark" aria-hidden="true"></span></a>
         <a class="tabbar__item" href="#">{{i:ajustes}}Ajustes</a>
       </nav>
     </div></div>
@@ -526,8 +545,8 @@ body { overflow-x: clip; }
       t.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-exito"/></svg><span class="toast__text">Deseo guardado.</span>';
       document.getElementById('toasts').appendChild(t); setTimeout(function () { t.remove(); }, 3500);
     }
-    if (e.target.closest('#show-dialog')) document.getElementById('dlg').showModal();
-    if (e.target.closest('[data-close]')) document.getElementById('dlg').close();
+    var open = e.target.closest('[data-open]'); if (open) document.getElementById(open.getAttribute('data-open')).showModal();
+    if (e.target.closest('[data-close]')) e.target.closest('dialog').close();
   });
   sync();
 })();

@@ -6,7 +6,7 @@ import Loading from '../../components/Loading.astro';
 import Scene from '../../components/Scene.astro';
 ---
 
-<App title="Personas · Familista" heading="Personas" wallpaper="familia">
+<App title="Personas · Familista" heading="Personas" back="/inicio" wallpaper="familia">
   <Loading label="Cargando las personas" shape="rows" />
 
   <div class="card" id="missing" hidden>
@@ -100,6 +100,7 @@ import Scene from '../../components/Scene.astro';
 
   const params = new URLSearchParams(location.search);
   const id = Number(params.get('id'));
+  if (id > 0) document.querySelector<HTMLAnchorElement>('#topbar-back')!.href = `/familia?id=${id}`;
   const base = `/api/familias/${id}`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
@@ -184,7 +185,7 @@ import Scene from '../../components/Scene.astro';
       const body = el('span', 'row-item__body');
       const line = el('span', 'row-item__line');
       line.append(el('span', 'row-item__title', title(m)));
-      if (m.rol === 'admin') line.append(badge('Administradora', 'admin', 'accent'));
+      if (m.rol === 'admin') line.append(badge('Administra', 'admin', 'accent'));
       if (m.prueba) line.append(badge(PRUEBA_LABEL, undefined, 'warning'));
       body.append(line, el('span', 'row-item__sub', deseos(m.deseos)));
       const main = el('a', 'row-item__main');

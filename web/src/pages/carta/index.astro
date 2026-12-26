@@ -6,7 +6,7 @@ import Loading from '../../components/Loading.astro';
 import Scene from '../../components/Scene.astro';
 ---
 
-<App title="Carta · Familista" heading="" close="/inicio" wallpaper="carta">
+<App title="Carta · Familista" heading="" back="/inicio" wallpaper="carta">
   <a class="btn" slot="action" id="add-link" href="/carta/deseo" hidden>
     <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg> Añadir
   </a>
@@ -132,17 +132,11 @@ import Scene from '../../components/Scene.astro';
   let carta: Carta;
   // Known from the start when this tab has seen the own profile: the close button does not come and go.
   let propia = recall<{ id: number }>('yo')?.id === perfil;
-  if (propia) hideClose();
   let reservas: Reservas = new Map();
   // The order the server last confirmed: what a refused move goes back to.
   let confirmed: number[] = [];
   const send = serial();
   let filter: 'todos' | 'libres' | 'mias' = 'todos';
-
-  function hideClose() {
-    const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
-    if (close) close.hidden = propia;
-  }
 
   const panels = ['#missing', '#offline'];
   function only(show?: string) {
@@ -252,7 +246,7 @@ import Scene from '../../components/Scene.astro';
   async function linkBack() {
     await ensureOccasions();
     const here = occasions.find((o) => o.id === ocasion);
-    const close = document.querySelector<HTMLAnchorElement>('.topbar a[aria-label="Cerrar"]');
+    const close = document.querySelector<HTMLAnchorElement>('#topbar-back');
     if (here && close) close.href = `/familia/ocasion?id=${here.familiaId}&ocasion=${ocasion}`;
   }
 
@@ -260,7 +254,6 @@ import Scene from '../../components/Scene.astro';
     const { editable } = carta.perfil;
     const name = carta.perfil.nombre;
     setTitle(propia ? 'Tu carta' : `Carta de ${name}`);
-    hideClose();
     const add = $<HTMLAnchorElement>('#add-link');
     add.href = `/carta/deseo?ocasion=${ocasion}&perfil=${perfil}`;
     add.hidden = !editable;

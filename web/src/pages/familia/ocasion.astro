@@ -7,7 +7,7 @@ import Loading from '../../components/Loading.astro';
 import Scene from '../../components/Scene.astro';
 ---
 
-<App title="Ocasión · Familista" heading="" close="/inicio" wallpaper="ocasiones">
+<App title="Ocasión · Familista" heading="" back="/inicio" wallpaper="ocasiones">
   <Loading label="Cargando la ocasión" shape="occasion" />
 
   <div class="card" id="missing" hidden>
@@ -84,7 +84,7 @@ import Scene from '../../components/Scene.astro';
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const season = document.documentElement.getAttribute('data-wp-theme');
 
-  document.querySelector<HTMLAnchorElement>('.topbar a[aria-label="Cerrar"]')!.href = `/familia?id=${familia}`;
+  document.querySelector<HTMLAnchorElement>('#topbar-back')!.href = `/familia?id=${familia}`;
 
   function showMissing() {
     $('#loading').hidden = true;
@@ -124,12 +124,14 @@ import Scene from '../../components/Scene.astro';
       ({ startRoom } = await import('../../scripts/amigo'));
       ({ playReveal } = await import('../../scripts/reveal'));
     } catch {
+      $('#loading').hidden = true;
       return showAlert($('#error'), 'No se ha podido abrir la sala. Revisa tu conexión.', () => startAmigo(o));
     }
     startRoom({
       ocasion,
       onDraw: (st) => playReveal(st, st.resultados),
       onState: (st) => {
+        show();
         $('#name').textContent = st.ocasion.nombre;
         setTitle(st.ocasion.nombre);
         $('#when').textContent = whenText(st.ocasion.fecha, new Date(), (iso) => longDate(iso));
@@ -140,8 +142,16 @@ import Scene from '../../components/Scene.astro';
         if (apply) document.documentElement.setAttribute('data-wp-theme', apply);
       },
       onGone: showMissing,
-      onError: (text) => showAlert($('#error'), text),
+      onError: (text) => {
+        $('#loading').hidden = true;
+        showAlert($('#error'), text);
+      },
     });
+  }
+
+  function show() {
+    $('#loading').hidden = true;
+    $('#page').hidden = false;
   }
 
   type Answer = { ocasion: Ocasion; cartas: CartaRow[] };
@@ -159,8 +169,7 @@ import Scene from '../../components/Scene.astro';
       return showAlert($('#error'), message(r.code), load);
     }
     const { ocasion: o, cartas } = r.data;
-    $('#loading').hidden = true;
-    $('#page').hidden = false;
+    if (o.tipo !== 'amigo') show(); // the room shows with its first state, in one piece
     setTitle(o.nombre);
     $('#name').textContent = o.nombre;
     $('#kind-text').textContent = o.tipo === 'cumple' ? 'Cumpleaños' : o.tipo === 'amigo' ? 'Amigo invisible' : 'Para todos';

@@ -5,10 +5,11 @@
 // Placeholders in the source:
 //
 //	{{tokens}}      web/static/css/tokens.css with every font inlined as a data URI
-//	{{components}}  web/static/css/components.css
+//	{{components}}  web/static/css/components.css with its icons inlined
 //	{{sprite}}      brand/icons/sprite.svg
 //	{{wallpapers}}  CSS custom properties --wp-<screen> per theme (mobile art, data URIs)
 //	{{i:name}}      icon from the sprite
+//	{{scene:name}}  animated drawing from web/src/scenes
 //	{{data:path}}   data URI of a repository file (mime from the extension)
 package main
 
@@ -46,6 +47,14 @@ func tokens() string {
 	})
 }
 
+var iconURL = regexp.MustCompile(`url\("\.\./icons/([^"]+)"\)`)
+
+func components() string {
+	return iconURL.ReplaceAllStringFunc(read("web/static/css/components.css"), func(m string) string {
+		return `url("` + dataURI("web/static/icons/"+iconURL.FindStringSubmatch(m)[1]) + `")`
+	})
+}
+
 func wallpapers() string {
 	screens := []string{"acceso", "inicio", "carta", "invitacion", "ajustes"}
 	var light, dark, hc, none strings.Builder
@@ -70,15 +79,21 @@ func wallpapers() string {
 
 var iconRef = regexp.MustCompile(`\{\{i:([a-z-]+)\}\}`)
 
+var sceneRef = regexp.MustCompile(`\{\{scene:([a-z-]+)\}\}`)
+
 var dataRef = regexp.MustCompile(`\{\{data:([^}]+)\}\}`)
 
 func main() {
 	src := read("brand/components/index.src.html")
 	src = dataRef.ReplaceAllStringFunc(src, func(m string) string { return dataURI(dataRef.FindStringSubmatch(m)[1]) })
+	src = sceneRef.ReplaceAllStringFunc(src, func(m string) string {
+		name := sceneRef.FindStringSubmatch(m)[1]
+		return `<svg class="scene scene--` + name + `" viewBox="0 0 320 240" width="320" height="240" aria-hidden="true">` + read("web/src/scenes/"+name+".svg") + `</svg>`
+	})
 	src = iconRef.ReplaceAllString(src, `<svg class="icon" aria-hidden="true"><use href="#i-$1"/></svg>`)
 	r := strings.NewReplacer(
 		"{{tokens}}", tokens(),
-		"{{components}}", read("web/static/css/components.css"),
+		"{{components}}", components(),
 		"{{sprite}}", read("brand/icons/sprite.svg"),
 		"{{wallpapers}}", wallpapers(),
 	)
