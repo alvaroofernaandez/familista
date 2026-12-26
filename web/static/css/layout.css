@@ -180,7 +180,6 @@ html, body { overflow-x: clip; }
 /* Second row: the screen title in the display face, lifted off the wallpaper with the brand offset shadow. */
 .brandbar__logo { display: flex; }
 .brandbar__me { text-decoration: none; position: absolute; inset-inline-end: var(--space-2); inset-block: 0; display: grid; place-items: center; min-width: var(--tap); border-radius: var(--radius-full); }
-.brandbar__me[hidden] { display: none; }
 .brandbar__logo img { height: 34px; width: auto; margin: 0; }
 
 /* Phones: long titles wrap to two lines. */

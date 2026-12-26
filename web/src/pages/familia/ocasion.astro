@@ -53,7 +53,11 @@ import Scene from '../../components/Scene.astro';
     <h3 class="dialog__title" id="reveal-title"></h3>
     <p class="text-muted" id="reveal-who" hidden></p>
     <div class="reveal__stage">
-      <span class="reveal__photo" id="reveal-photo" aria-hidden="true"></span>
+      <span class="reveal__show" aria-hidden="true">
+        <span class="reveal__art"><Scene name="sorteo" size="sm" /></span>
+        <span class="reveal__photo" id="reveal-photo"></span>
+        <span class="reveal__burst">{Array.from({ length: 14 }, (_, i) => <i style={`--a:${Math.round((i * 360) / 14)}deg;--r:${i % 2 ? 6.5 : 5}rem`} />)}</span>
+      </span>
       <span class="reveal__name" id="reveal-name" aria-hidden="true"></span>
     </div>
     <p class="sr-only" id="reveal-live" role="status" aria-live="polite"></p>

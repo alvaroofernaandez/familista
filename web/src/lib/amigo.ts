@@ -26,6 +26,13 @@ export function pollRows(v: Votacion): Row[] {
   }));
 }
 
+/** The poll as it will be once that perfil's vote arrives, to show it without waiting. */
+export function castVote(v: Votacion, perfilId: number, opcionId: number): Votacion {
+  const old = v.misVotos[String(perfilId)];
+  const opciones = v.opciones.map((o) => ({ ...o, votos: o.votos + Number(o.id === opcionId) - Number(o.id === old) }));
+  return { ...v, opciones, misVotos: { ...v.misVotos, [perfilId]: opcionId } };
+}
+
 /** Calendar days from `today` to a YYYY-MM-DD day (negative once it has passed). */
 export function daysUntil(iso: string, today: Date): number {
   const [y, m, d] = iso.split('-').map(Number);

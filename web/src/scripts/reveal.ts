@@ -21,6 +21,7 @@ export function playReveal(st: Estado, results: Resultado[]): Promise<void> {
   const who = $('#reveal-who');
   const name = $('#reveal-name');
   const photo = $('#reveal-photo');
+  const calm = reducedMotion();
   const live = $('#reveal-live');
   const skip = $<HTMLButtonElement>('#reveal-skip');
   const next = $<HTMLButtonElement>('#reveal-next');
@@ -31,12 +32,13 @@ export function playReveal(st: Estado, results: Resultado[]): Promise<void> {
   function show(i: number) {
     const r = results[i];
     const last = i === results.length - 1;
-    const frames = shufflePlan(names.filter((n) => n !== r.nombre), r.para.nombre, Math.random, reducedMotion());
+    const frames = shufflePlan(names.filter((n) => n !== r.nombre), r.para.nombre, Math.random, calm);
     title.textContent = 'Sorteando…';
     who.textContent = results.length > 1 ? `Para ${r.nombre}` : '';
     who.hidden = results.length === 1;
+    who.style.visibility = '';
     photo.replaceChildren();
-    name.removeAttribute('data-landed');
+    dialog.removeAttribute('data-landed');
     skip.hidden = frames.length === 1;
     next.hidden = true;
     live.textContent = '';
@@ -45,6 +47,7 @@ export function playReveal(st: Estado, results: Resultado[]): Promise<void> {
       const f = frames[step];
       name.textContent = f.name;
       if (step === frames.length - 1) return land?.();
+      if (!calm) name.animate([{ transform: 'translateY(-0.45em)', opacity: 0 }, {}], { duration: Math.min(f.delay, 200), easing: 'ease-out' });
       step++;
       timer = window.setTimeout(tick, f.delay);
     };
@@ -52,10 +55,10 @@ export function playReveal(st: Estado, results: Resultado[]): Promise<void> {
       clearTimeout(timer);
       land = null;
       name.textContent = r.para.nombre;
-      name.setAttribute('data-landed', '');
+      dialog.setAttribute('data-landed', '');
       photo.replaceChildren(avatar(r.para.nombre, r.para.perfilId, false, 'xl', r.para));
       title.textContent = results.length > 1 ? `${r.nombre} regala a` : 'Tu amigo invisible es';
-      who.hidden = true;
+      who.style.visibility = 'hidden'; // keeps its line, so nothing moves under the result
       skip.hidden = true;
       next.hidden = false;
       next.textContent = last ? 'Listo' : 'Siguiente';

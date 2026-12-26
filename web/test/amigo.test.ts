@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canClose, canDraw, daysUntil, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, whenText, type Votacion } from '../src/lib/amigo.ts';
+import { castVote, canClose, canDraw, daysUntil, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, whenText, type Votacion } from '../src/lib/amigo.ts';
 
 const poll = (votos: number[], over: Partial<Votacion> = {}): Votacion => ({
   opciones: votos.map((n, i) => ({ id: i + 1, valor: String((i + 1) * 10), votos: n })),
@@ -118,4 +118,14 @@ test('canClose follows the server: an admin closes an open poll only once someon
   assert.equal(canClose(poll([0, 0]), true), false);
   assert.equal(canClose(poll([2]), false), false);
   assert.equal(canClose(poll([2], { cerrada: true, ganadora: 1 }), true), false);
+});
+
+test('a vote counts at once and moves from the option it was on', () => {
+  const v = { opciones: [{ id: 1, valor: '20', votos: 2 }, { id: 2, valor: '30', votos: 0 }], misVotos: { '7': 1 }, cerrada: false, ganadora: null };
+  const after = castVote(v, 7, 2);
+  assert.deepEqual(after.opciones.map((o) => o.votos), [1, 1]);
+  assert.equal(after.misVotos['7'], 2);
+  assert.deepEqual(v.opciones.map((o) => o.votos), [2, 0]); // what a refused vote goes back to
+  assert.deepEqual(castVote(v, 8, 1).opciones.map((o) => o.votos), [3, 0]);
+  assert.deepEqual(castVote(v, 7, 1), v);
 });

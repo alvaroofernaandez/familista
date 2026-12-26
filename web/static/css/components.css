@@ -7,6 +7,8 @@
 /* ---------- Base ---------- */
 
 *, *::before, *::after { box-sizing: border-box; }
+/* `hidden` wins over any display a component sets. */
+[hidden] { display: none !important; }
 
 /* Every control shows its own press state, so the browser's grey flash and double-tap zoom go. */
 :where(a, button, label, input, select, summary) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -100,7 +102,6 @@
 .field__label small { font-weight: var(--weight-regular); color: var(--ink-muted); font-size: inherit; }
 .field__hint { font-size: var(--fs-small); color: var(--ink-muted); }
 .field__error { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-small); font-weight: var(--weight-medium); color: var(--danger-fg); background: var(--danger-bg); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); }
-.field__error[hidden] { display: none; }
 
 .input, .select, .textarea {
   display: block; width: 100%; min-height: var(--tap);
@@ -250,7 +251,6 @@
 .cal__day[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--border-strong); }
 .cal__day[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); font-weight: var(--weight-bold); box-shadow: var(--shadow-sm); animation: day-pop var(--dur-base) var(--ease-pop); }
 @keyframes day-pop { from { transform: scale(0.8); } }
-.cal__hint[hidden] { display: none; }
 
 /* Number: no spinner arrows; the keyboard (inputmode) and arrow keys do the job. */
 .input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
@@ -576,7 +576,6 @@
 
 /* Whole-screen loading outline (components/Loading.astro). It fades in late: an answer that comes at once shows no bars. */
 .loading { display: block; width: 100%; animation: fade-in var(--dur-base) var(--ease-out) 140ms backwards; }
-.loading[hidden] { display: none; }
 .loading__art { display: flex; flex-direction: column; gap: var(--stack-gap); }
 .loading__art > .fam-grid, .loading__art > .list { width: 100%; }
 .loading__lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1013,8 +1012,10 @@
 .amigo-opt__bar { display: block; height: 8px; border-radius: var(--radius-full); background: var(--surface-sunken); overflow: hidden; }
 .amigo-opt__fill {
   display: block; height: 100%; width: var(--pct, 0%); border-radius: inherit; background: var(--accent);
-  transition: width var(--dur-slow) var(--ease-out);
+  transition: width 600ms var(--ease-out), background var(--dur-slow);
 }
+@starting-style { .amigo-opt__fill { width: 0; } }
+.amigo-opt__count { display: inline-block; }
 .amigo-opt[data-ganadora] { border-color: var(--success-border); }
 .amigo-opt[data-ganadora] .amigo-opt__fill { background: var(--success-border); }
 .amigo-opt[data-lider]:not(:has(input:checked)) .amigo-opt__value::after { content: " · va ganando"; font-weight: var(--weight-regular, 400); color: var(--ink-muted); font-size: var(--fs-small); }
@@ -1024,17 +1025,34 @@
 
 .reveal { text-align: center; }
 .reveal .dialog__title { justify-content: center; }
-.reveal__stage { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); min-height: 12rem; justify-content: center; padding-block: var(--space-4); }
+.reveal__stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding-block: var(--space-4); }
+/* The draw and the face it lands on share one place, so the result moves nothing. */
+.reveal__show { display: grid; place-items: center; block-size: 8.5rem; }
+.reveal__show > * { grid-area: 1 / 1; }
+.reveal__art { inline-size: 11rem; transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+.reveal[data-landed] .reveal__art { opacity: 0; transform: scale(0.7); }
 .reveal__photo:empty { display: none; }
 .reveal__name {
+  display: grid; place-items: center; min-block-size: 2.2em;
   font-family: var(--font-heading); font-size: var(--fs-h1); line-height: 1.1; color: var(--accent-text, var(--accent));
-  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.reveal__name:not([data-landed]) { opacity: 0.75; }
-.reveal__name[data-landed], .reveal__photo > .avatar { animation: reveal-pop var(--dur-slow) var(--ease-pop) both; }
+.reveal:not([data-landed]) .reveal__name { opacity: 0.75; }
+.reveal[data-landed] .reveal__name, .reveal__photo > .avatar { animation: reveal-pop var(--dur-slow) var(--ease-pop) both; }
 @keyframes reveal-pop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .reveal__name[data-landed], .reveal__photo > .avatar { animation: none; } }
-[data-motion="reduce"] .reveal__name[data-landed], [data-motion="reduce"] .reveal__photo > .avatar { animation: none; }
+/* Paper bits that fly out from behind the face once, when the name lands. */
+.reveal__burst { display: grid; place-items: center; pointer-events: none; }
+.reveal__burst > i { grid-area: 1 / 1; inline-size: 10px; block-size: 10px; border-radius: 3px; background: var(--corona-400); opacity: 0; }
+.reveal__burst > i:nth-child(3n) { background: var(--lacre-500); border-radius: 50%; }
+.reveal__burst > i:nth-child(3n + 1) { background: var(--acebo-500); block-size: 6px; }
+.reveal[data-landed] .reveal__burst > i { animation: burst 900ms var(--ease-out) both; }
+@keyframes burst {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(-2rem) scale(0.4); }
+  15%, 60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(220deg); }
+}
+@media (prefers-reduced-motion: reduce) { .reveal[data-landed] :is(.reveal__name, .reveal__burst > i), .reveal__photo > .avatar { animation: none; } }
+[data-motion="reduce"] .reveal[data-landed] :is(.reveal__name, .reveal__burst > i), [data-motion="reduce"] .reveal__photo > .avatar { animation: none; }
 .amigo-result { flex-wrap: wrap; }
 .amigo-result .row-item__body { flex-basis: 8rem; }
 .amigo-result .btn { margin-inline-start: auto; }

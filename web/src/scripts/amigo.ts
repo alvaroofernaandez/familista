@@ -6,8 +6,10 @@ import { api, busy } from './api';
 import { pickBirthday } from './birthday';
 import { avatar, badge, confirmAction, el, icon, longDate, message } from './familias';
 import { showToast } from './toast';
+import { serial } from '../lib/carta-lista';
+import { flip, reducedMotion } from './flip';
 import { PRUEBA_LABEL } from '../lib/pruebas';
-import { canClose, canDraw, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
+import { canClose, castVote, canDraw, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
 
 export type Persona = { perfilId: number; nombre: string; foto: string; prueba?: boolean };
 export type Resultado = { perfilId: number; nombre: string; para: Persona };
@@ -45,7 +47,23 @@ const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySe
 export function startRoom(hooks: RoomHooks): void {
   const base = `/api/ocasiones/${hooks.ocasion}`;
   let st: Estado | null = null;
-  let connected = new Set<number>();
+  /** Who has the room open; null while the stream is not there to say it. */
+  let connected: Set<number> | null = null;
+  // Votes and participants show at once and travel in order. A state asked for before the last of them
+  // arrived is already old: it would take the change back for a moment.
+  const send = serial();
+  let pending = 0;
+  let changes = 0;
+  async function change(shown: Estado, job: () => ReturnType<typeof api>) {
+    st = shown;
+    pending++;
+    changes++;
+    renderKeepingFocus();
+    const r = await send(job);
+    pending--;
+    if (!r.ok) fail(r.code);
+    await refresh(false);
+  }
   let playedAt = 0;
   /** Which of the viewer's own perfiles is voting, per poll (only matters with more than one). */
   const voter: Record<Tipo, number> = { presupuesto: 0, fecha: 0 };
@@ -66,8 +84,34 @@ export function startRoom(hooks: RoomHooks): void {
 
   function renderPresence() {
     if (!st) return;
-    const here = st.miembros.filter((m) => connected.has(m.perfilId)).map((m) => m.nombre);
-    $('#room-presence').textContent = presenceText(here);
+    const here = connected;
+    $('#room-presence').textContent = here ? presenceText(st.miembros.filter((m) => here.has(m.perfilId)).map((m) => m.nombre)) : 'Conectando con la sala…';
+  }
+
+  type Person = { li: HTMLElement; sub: HTMLElement; here: HTMLElement; input: HTMLInputElement; toggle: HTMLElement };
+  // Rows stay in place from one state to the next, so switches slide and bars grow instead of being drawn again.
+  const people = new Map<number, Person>();
+
+  function person(m: Persona): Person {
+    const li = el('li', 'row-item');
+    li.dataset.key = String(m.perfilId);
+    const body = el('span', 'row-item__body');
+    const sub = el('span', 'row-item__sub', 'No participa');
+    const line = el('span', 'row-item__line');
+    const here = badge('Aquí', 'exito', 'success');
+    line.append(el('span', 'row-item__title', m.nombre), here);
+    if (m.prueba) line.append(badge(PRUEBA_LABEL, undefined, 'warning'));
+    body.append(line, sub);
+    const toggle = el('label', 'switch');
+    const input = el('input');
+    input.type = 'checkbox';
+    input.setAttribute('role', 'switch');
+    input.dataset.focus = `part-${m.perfilId}`;
+    input.setAttribute('aria-label', `${m.nombre} participa en el sorteo`);
+    input.addEventListener('change', () => setParticipant(m.perfilId, input.checked));
+    toggle.append(input);
+    li.append(avatar(m.nombre, m.perfilId, false, '', m), body, toggle);
+    return { li, sub, here, input, toggle };
   }
 
   function renderPeople() {
@@ -76,36 +120,29 @@ export function startRoom(hooks: RoomHooks): void {
     const rows = s.miembros
       .filter((m) => s.esAdmin || s.participantes.includes(m.perfilId))
       .map((m) => {
+        const row = people.get(m.perfilId) ?? person(m);
+        people.set(m.perfilId, row);
         const takes = s.participantes.includes(m.perfilId);
-        const li = el('li', 'row-item');
-        const body = el('span', 'row-item__body');
-        body.append(el('span', 'row-item__title', m.nombre));
-        if (!takes) body.append(el('span', 'row-item__sub', 'No participa'));
-        li.append(avatar(m.nombre, m.perfilId, false, '', m), body);
-        if (m.prueba) li.append(badge(PRUEBA_LABEL, undefined, 'warning'));
-        if (connected.has(m.perfilId)) li.append(badge('Aquí', 'exito', 'success'));
-        if (s.esAdmin && !s.sorteado) {
-          const toggle = el('label', 'switch');
-          const input = el('input');
-          input.type = 'checkbox';
-          input.setAttribute('role', 'switch');
-          input.checked = takes;
-          input.dataset.focus = `part-${m.perfilId}`;
-          input.setAttribute('aria-label', `${m.nombre} participa en el sorteo`);
-          input.addEventListener('change', () => setParticipant(m.perfilId, input.checked));
-          toggle.append(input);
-          li.append(toggle);
-        }
-        return li;
+        row.sub.hidden = takes;
+        row.here.hidden = !connected?.has(m.perfilId);
+        row.input.checked = takes;
+        row.toggle.hidden = !s.esAdmin || s.sorteado;
+        return row.li;
       });
-    $('#room-people').replaceChildren(...rows);
+    place($('#room-people'), rows);
     renderPresence();
   }
 
-  async function setParticipant(id: number, on: boolean) {
-    const r = await api(on ? 'PUT' : 'DELETE', `${base}/amigo/participantes/${id}`);
-    if (!r.ok) fail(r.code);
-    await refresh(false);
+  /** Puts the rows in the list only when they are not the ones already there: moving a node drops its focus. */
+  function place(list: HTMLElement, rows: HTMLElement[]) {
+    if (rows.length === list.children.length && rows.every((r, i) => list.children[i] === r)) return;
+    if (list.children.length === 0) return list.replaceChildren(...rows);
+    flip(list, () => list.replaceChildren(...rows));
+  }
+
+  function setParticipant(id: number, on: boolean) {
+    const others = st!.participantes.filter((p) => p !== id);
+    return change({ ...st!, participantes: on ? [...others, id] : others }, () => api(on ? 'PUT' : 'DELETE', `${base}/amigo/participantes/${id}`));
   }
 
   // ---- polls ----
@@ -198,10 +235,9 @@ export function startRoom(hooks: RoomHooks): void {
     return true;
   }
 
-  async function vote(tipo: Tipo, perfilId: number, opcionId: number) {
-    const r = await api('PUT', `${base}/amigo/votos`, { tipo, perfilId, opcionId });
-    if (!r.ok) fail(r.code);
-    await refresh(false);
+  function vote(tipo: Tipo, perfilId: number, opcionId: number) {
+    const votaciones = { ...st!.votaciones, [tipo]: castVote(st!.votaciones[tipo], perfilId, opcionId) };
+    return change({ ...st!, votaciones }, () => api('PUT', `${base}/amigo/votos`, { tipo, perfilId, opcionId }));
   }
 
   async function closePoll(p: (typeof POLLS)[number], button: HTMLButtonElement) {
@@ -213,6 +249,33 @@ export function startRoom(hooks: RoomHooks): void {
     done();
     if (!r.ok) fail(r.code);
     await refresh(false);
+  }
+
+  type Option = { li: HTMLElement; label: HTMLElement; input: HTMLInputElement; won: HTMLElement; count: HTMLElement; fill: HTMLElement };
+  const options = new Map<number, Option>();
+
+  function option(p: (typeof POLLS)[number], o: { id: number; valor: string }): Option {
+    const li = el('li');
+    li.dataset.key = String(o.id);
+    const label = el('label', 'check amigo-opt');
+    const input = el('input');
+    input.type = 'radio';
+    input.name = `voto-${p.tipo}`;
+    input.dataset.focus = `opt-${p.tipo}-${o.id}`;
+    input.addEventListener('change', () => vote(p.tipo, voter[p.tipo], o.id));
+    const body = el('span', 'amigo-opt__body');
+    const line = el('span', 'amigo-opt__line');
+    const won = badge('Ganadora', 'corona', 'highlight');
+    const count = el('span', 'amigo-opt__count');
+    line.append(el('span', 'amigo-opt__value', p.format(o.valor)), won, count);
+    const bar = el('span', 'amigo-opt__bar');
+    bar.setAttribute('aria-hidden', 'true');
+    const fill = el('span', 'amigo-opt__fill');
+    bar.append(fill);
+    body.append(line, bar);
+    label.append(input, body);
+    li.append(label);
+    return { li, label, input, won, count, fill };
   }
 
   function renderPoll(p: (typeof POLLS)[number]) {
@@ -252,36 +315,24 @@ export function startRoom(hooks: RoomHooks): void {
     }
 
     const own = v.misVotos[String(active)];
-    card.options.replaceChildren(
-      ...pollRows(v).map((row) => {
-        const li = el('li');
-        const label = el('label', 'check amigo-opt');
-        if (row.lider) label.dataset.lider = '';
-        if (row.ganadora) label.dataset.ganadora = '';
-        const input = el('input');
-        input.type = 'radio';
-        input.name = `voto-${p.tipo}`;
-        input.disabled = locked || active === 0;
-        input.checked = own === row.id;
-        input.dataset.focus = `opt-${p.tipo}-${row.id}`;
-        input.addEventListener('change', () => vote(p.tipo, active, row.id));
-        const body = el('span', 'amigo-opt__body');
-        const line = el('span', 'amigo-opt__line');
-        line.append(el('span', 'amigo-opt__value', p.format(row.valor)));
-        if (row.ganadora) line.append(badge('Ganadora', 'corona', 'highlight'));
-        line.append(el('span', 'amigo-opt__count', row.votos === 1 ? '1 voto' : `${row.votos} votos`));
-        const bar = el('span', 'amigo-opt__bar');
-        bar.setAttribute('aria-hidden', 'true');
-        const fill = el('span', 'amigo-opt__fill');
-        fill.style.setProperty('--pct', `${row.pct}%`);
-        bar.append(fill);
-        body.append(line, bar);
-        label.append(input, body);
-        li.append(label);
-        return li;
+    card.options.hidden = v.opciones.length === 0;
+    place(
+      card.options,
+      pollRows(v).map((row) => {
+        const o = options.get(row.id) ?? option(p, row);
+        options.set(row.id, o);
+        o.label.toggleAttribute('data-lider', row.lider);
+        o.label.toggleAttribute('data-ganadora', row.ganadora);
+        o.won.hidden = !row.ganadora;
+        o.input.disabled = locked || active === 0;
+        o.input.checked = own === row.id;
+        const count = row.votos === 1 ? '1 voto' : `${row.votos} votos`;
+        if (o.count.textContent && o.count.textContent !== count && !reducedMotion()) o.count.animate([{ transform: 'scale(1.3)' }, {}], { duration: 320, easing: 'ease-out' });
+        o.count.textContent = count;
+        o.fill.style.setProperty('--pct', `${row.pct}%`);
+        return o.li;
       }),
     );
-    card.options.hidden = v.opciones.length === 0;
     card.note.textContent = pollNote(v, s.sorteado, s.esAdmin, voters.length > 0);
     card.note.hidden = card.note.textContent === '';
     const editable = !locked && voters.length > 0;
@@ -292,9 +343,13 @@ export function startRoom(hooks: RoomHooks): void {
 
   // ---- the draw ----
 
+  let drawn = '';
   function renderDraw() {
     if (!st) return;
     const s = st;
+    const now = JSON.stringify([s.sorteado, s.sorteadoAt, s.esAdmin, s.participantes.length, s.resultados]);
+    if (now === drawn) return;
+    drawn = now;
     $('#draw-art').hidden = s.sorteado;
     const title = el('h2', 'card__title', s.sorteado ? 'Tu amigo invisible' : 'El sorteo');
     title.id = 'room-draw-title';
@@ -331,7 +386,7 @@ export function startRoom(hooks: RoomHooks): void {
         again.type = 'button';
         again.append(icon('ojo'), ' Volver a ver');
         again.setAttribute('aria-label', `Volver a ver el resultado de ${r.nombre}`);
-        again.addEventListener('click', () => hooks.onDraw?.({ ...s, resultados: [r] }, 0));
+        again.addEventListener('click', () => hooks.onDraw?.({ ...st!, resultados: [r] }, 0));
         li.append(avatar(r.para.nombre, r.para.perfilId, false, '', r.para), body, again);
         list.append(li);
       }
@@ -407,7 +462,9 @@ export function startRoom(hooks: RoomHooks): void {
       do {
         again = false;
         const before = st;
+        const asked = changes;
         const r = await api<Estado>('GET', `${base}/amigo`);
+        if (r.ok && (pending > 0 || asked !== changes)) continue; // the change on its way asks again when it lands
         if (!r.ok) {
           if (r.status === 401 || r.status === 404) stopped = true;
           if (r.status === 401) return location.replace('/entrar');
@@ -446,8 +503,8 @@ export function startRoom(hooks: RoomHooks): void {
       opened = true;
     });
     es.addEventListener('error', () => {
-      connected = new Set();
-      if (st) renderPresence();
+      connected = null;
+      renderPeople();
       if (es.readyState !== EventSource.CLOSED) return; // the browser retries by itself
       es.close();
       timer = window.setTimeout(async () => {
@@ -462,7 +519,7 @@ export function startRoom(hooks: RoomHooks): void {
         if (!action) return;
         if (action.kind === 'presence') {
           connected = new Set(action.perfiles);
-          renderPresence();
+          renderPeople();
         } else if (action.kind === 'refresh') refresh(true);
         else play(action.at);
       });
