@@ -127,9 +127,9 @@ import Scene from '../../components/Scene.astro';
 </App>
 
 <script>
-  import { api, busy, showAlert, type Result } from '../../scripts/api';
+  import { api, busy, showAlert } from '../../scripts/api';
   import { avatar, badge, confirmAction, deseos, el, icon, message, stars } from '../../scripts/familias';
-  import { moreMenu, personHue } from '../../scripts/piezas';
+  import { moreMenu, personHue, tone } from '../../scripts/piezas';
   import { setSub, setTitle } from '../../scripts/load';
   import { recall, remember } from '../../lib/recuerdo';
   import { inOrder, moved, serial, tally } from '../../lib/carta-lista';
@@ -137,7 +137,7 @@ import Scene from '../../components/Scene.astro';
   import '../../scripts/sheet';
   import { showToast } from '../../scripts/toast';
   import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
-  import { cartaCandidates, type CartaOccasion } from '../../lib/cartas-ocasion';
+  import type { CartaOccasion, NextCarta } from '../../lib/cartas-ocasion';
   import { occasionTheme } from '../../lib/themes';
   import { cartaPaths } from '../../lib/adelanto';
 
@@ -197,26 +197,14 @@ import Scene from '../../components/Scene.astro';
     return occasionsLoad;
   }
 
-  // Without ?ocasion= (an old link) open the next occasion this perfil has a carta in.
-  // Returns the carta it fetched so load() does not ask for it again.
-  async function pickOccasion(): Promise<Result<Carta> | null> {
-    for (const o of cartaCandidates(occasions, perfil)) {
-      const r = await api<Carta>('GET', `/api/ocasiones/${o.id}/perfiles/${perfil}/carta`);
-      if (r.ok) {
-        ocasion = o.id;
-        history.replaceState(null, '', `/carta?ocasion=${o.id}&perfil=${perfil}`);
-        return r;
-      }
-    }
-    return null;
-  }
-
   async function load() {
-    let fetched: Result<Carta> | null = null;
+    // Without ?ocasion= (from the people of a family, or an old link): the next occasion this perfil has a carta in.
     if (!Number.isInteger(ocasion) || ocasion <= 0) {
-      await ensureOccasions();
-      fetched = await pickOccasion();
-      if (!fetched) return location.replace('/inicio');
+      const next = await api<{ cartas: NextCarta[] }>('GET', `/api/perfiles/${perfil}/cartas`);
+      if (!next.ok) return fail(next.code, next.status);
+      if (!next.data.cartas.length) return location.replace('/inicio');
+      ocasion = next.data.cartas[0].id;
+      history.replaceState(null, '', `/carta?ocasion=${ocasion}&perfil=${perfil}`);
     }
     // The own carta seen before in this tab is there at once. Somebody else's never is: who reserved what is not remembered.
     const kept = carta ? null : (recall<[Carta]>(cartaKey())?.[0] ?? null);
@@ -230,7 +218,7 @@ import Scene from '../../components/Scene.astro';
     }
     // The reservas ride along, unless the carta is already known to be one they are never shown in.
     const [r, rr] = await Promise.all([
-      fetched ?? api<Carta>('GET', base() + '/carta'),
+      api<Carta>('GET', base() + '/carta'),
       propia || kept?.perfil.editable ? null : api<{ reservas: { deseo: number; porTi: boolean }[] }>('GET', base() + '/reservas'),
     ]);
     $('#loading').hidden = true;
@@ -338,7 +326,9 @@ import Scene from '../../components/Scene.astro';
   /** What a wish looks like: the photo of the shop or a drawing, its star, and who gives it when the viewer may know. */
   function thumb(d: Deseo, mine: boolean | undefined): HTMLElement {
     const box = el('div', 'wish__thumb');
-    box.append(icon(mine === undefined ? 'deseo-estrella' : 'regalo'));
+    // Without a photo, a gift; in its own colour while nobody gives it.
+    if (mine === undefined) box.dataset.hue = tone(d.id);
+    box.append(icon('regalo'));
     if (d.preview?.imagen) {
       const img = el('img');
       img.src = d.preview.imagen;

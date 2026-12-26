@@ -682,8 +682,8 @@ func TestCartasOfAPersonAreTheUpcomingOnesOfTheSharedFamilies(t *testing.T) {
 	if strings.Contains(fmt.Sprint(r.body), "reserv") {
 		t.Errorf("mentions reservations: %v", r.body)
 	}
-	if own := e.do(t, ben.cuenta, "GET", url, nil).list("cartas"); len(own) != 4 {
-		t.Errorf("Ben sees %d of his cartas, want 4 (both families)", len(own))
+	if own := e.do(t, ben.cuenta, "GET", url, nil).list("cartas"); len(own) != 3 || own[0]["familiaId"] != float64(onlyBen) {
+		t.Errorf("Ben sees %v, want his next 3 cartas from both families", own)
 	}
 	if s := e.do(t, zoe.cuenta, "GET", url, nil).status; s != 404 {
 		t.Errorf("a stranger = %d, want 404", s)

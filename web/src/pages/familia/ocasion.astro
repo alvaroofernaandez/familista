@@ -90,6 +90,7 @@ import Scene from '../../components/Scene.astro';
   import { OCCASION_WINDOW_DAYS, occasionLook, occasionTheme } from '../../lib/themes';
   import { daysUntil, noDayText } from '../../lib/amigo';
   import { afterOcasion, ocasionPaths } from '../../lib/adelanto';
+  import { leftText, type Left } from '../../lib/cartas-ocasion';
 
   type CartaRow = { perfilId: number; nombre: string; foto: string; color: string; deseos: number; editable: boolean; propia: boolean };
   const params = new URLSearchParams(location.search);
@@ -133,13 +134,33 @@ import Scene from '../../components/Scene.astro';
     const body = el('span', 'tile__body');
     const empty = c.editable ? 'Escribe el primer deseo' : 'Su carta aún está vacía';
     const full = mine ? 'La ve toda la familia' : c.editable ? 'La escribes tú' : 'Mira qué le hace ilusión';
-    body.append(el('span', 'tile__title', mine ? 'Tu carta' : c.nombre), el('span', 'tile__sub', c.deseos === 0 ? empty : full));
+    const sub = el('span', 'tile__sub', c.deseos === 0 ? empty : full);
+    if (!c.editable && c.deseos > 0) sub.dataset.left = String(c.perfilId);
+    body.append(el('span', 'tile__title', mine ? 'Tu carta' : c.nombre), sub);
     link.append(avatar(c.nombre, c.perfilId, c.editable && !mine, 'lg', c), body);
     const count = el('span', 'tile__count');
     count.append(el('b', '', String(c.deseos)), c.deseos === 1 ? 'deseo' : 'deseos');
     link.append(count);
     item.append(link);
     return item;
+  }
+
+  // What is left to give in the cartas of the others. Asked anew on every visit and never remembered in the browser:
+  // on a shared phone it would tell its owner. Without an answer the cards keep their usual line.
+  let left: Map<number, Left> | null = null;
+  async function loadLeft() {
+    const r = await api<{ cartas: (Left & { perfil: number })[] }>('GET', `/api/ocasiones/${ocasion}/reservas`);
+    if (!r.ok) return;
+    left = new Map(r.data.cartas.map((c) => [c.perfil, c]));
+    paintLeft();
+  }
+  function paintLeft() {
+    document.querySelectorAll<HTMLElement>('[data-left]').forEach((sub) => {
+      const c = left?.get(Number(sub.dataset.left));
+      if (!c) return;
+      sub.textContent = leftText(c);
+      sub.toggleAttribute('data-mine', c.porTi > 0);
+    });
   }
 
   /** An amigo invisible has no cartas: the page becomes the live room. */
@@ -196,6 +217,7 @@ import Scene from '../../components/Scene.astro';
   }
 
   let room = false;
+  let askedLeft = false;
   function paint(r: Result<Answer>) {
     if (!r.ok) {
       if (r.status === 401) return location.replace('/entrar');
@@ -219,6 +241,11 @@ import Scene from '../../components/Scene.astro';
     }
     $('#when').textContent = when(o);
     $<HTMLUListElement>('#cartas').replaceChildren(...cartas.map((c) => row(o, c)));
+    if (left) paintLeft();
+    else if (!o.pasada && !askedLeft && document.querySelector('[data-left]')) {
+      askedLeft = true;
+      loadLeft();
+    }
     // The occasion is the subject here, so its theme wins over the season while it is near.
     const theme = occasionTheme(o);
     const near = !o.pasada && o.dias <= OCCASION_WINDOW_DAYS;
@@ -226,6 +253,11 @@ import Scene from '../../components/Scene.astro';
     if (apply) document.documentElement.setAttribute('data-wp-theme', apply);
     warm(afterOcasion(o.id, cartas));
   }
+
+  // Back from a carta with the page kept whole by the browser: something may have been reserved there.
+  addEventListener('pageshow', (e) => {
+    if (e.persisted && askedLeft) loadLeft();
+  });
 
   load();
 </script>

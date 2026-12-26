@@ -1,23 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cartaCandidates } from '../src/lib/cartas-ocasion.ts';
+import { leftText } from '../src/lib/cartas-ocasion.ts';
 
-const o = (id: number, dias: number, extra = {}) => ({ id, familiaId: 1, tipo: 'grupo' as const, dias, ...extra });
-
-test('candidates are the upcoming occasions the perfil takes part in, nearest first', () => {
-  const list = [
-    o(1, 40),
-    o(2, 5, { tipo: 'cumple', perfilId: 9 }),
-    o(3, 10, { tipo: 'cumple', perfilId: 7 }),
-    o(4, 2, { pasada: true }),
-    o(5, 20),
-  ];
-  assert.deepEqual(
-    cartaCandidates(list, 7).map((x) => x.id),
-    [3, 5, 1],
-  );
+test('a carta of somebody else says what is left to give', () => {
+  assert.equal(leftText({ libres: 3, porTi: 0 }), 'Quedan\u00a03 por regalar');
+  assert.equal(leftText({ libres: 1, porTi: 0 }), 'Queda\u00a01 por regalar');
+  assert.equal(leftText({ libres: 0, porTi: 0 }), 'Todo reservado');
 });
 
-test('a birthday only counts for its honoree', () => {
-  assert.deepEqual(cartaCandidates([o(1, 3, { tipo: 'cumple', perfilId: 9 })], 7), []);
+test('and what the viewer already gives', () => {
+  assert.equal(leftText({ libres: 2, porTi: 1 }), 'Le regalas 1 · quedan\u00a02');
+  assert.equal(leftText({ libres: 1, porTi: 3 }), 'Le regalas 3 · queda\u00a01');
+  assert.equal(leftText({ libres: 0, porTi: 1 }), 'Le regalas 1 · todo reservado');
 });

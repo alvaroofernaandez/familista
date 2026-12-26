@@ -369,7 +369,7 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 }
 
 // maxCartasPerfil is how many cartas the page of a person shows.
-const maxCartasPerfil = 6
+const maxCartasPerfil = 3
 
 // handleCartas lists the next cartas of a perfil in the families it shares with
 // the viewer (all of its families for whoever owns or manages it), with how many

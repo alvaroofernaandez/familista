@@ -14,7 +14,7 @@ interface Props {
   hidden?: boolean;
 }
 const { id = 'loading', label, shape, hidden = false } = Astro.props;
-const tiles = { rows: 4, family: 3, occasion: 4 }[shape as string] ?? 0;
+const tiles = { rows: 4, family: 3, occasion: 4, profile: 1 }[shape as string] ?? 0;
 /** The screens led by a tinted header, and what stands in it. */
 const hero = { occasion: 'skeleton--leaf-lg', wishes: 'skeleton--portrait', profile: 'skeleton--portrait' }[shape as string];
 ---
@@ -48,11 +48,11 @@ const hero = { occasion: 'skeleton--leaf-lg', wishes: 'skeleton--portrait', prof
         <span class="loading__lines"><span class="skeleton skeleton--w40"></span><span class="skeleton skeleton--heading"></span><span class="skeleton skeleton--w60"></span></span>
       </div>
     )}
-    {(shape === 'family' || shape === 'occasion') && <span class="skeleton skeleton--title"></span>}
+    {(shape === 'family' || shape === 'occasion' || shape === 'profile') && <span class="skeleton skeleton--title"></span>}
     {tiles > 0 && (
       <div class="tiles">
         {Array.from({ length: tiles }, () => (
-          <div class="tile"><span class="tile__link"><span class:list={['skeleton', shape === 'family' ? 'skeleton--leaf' : 'skeleton--avatar']}></span><span class="loading__lines"><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w40"></span></span></span></div>
+          <div class="tile"><span class="tile__link"><span class:list={['skeleton', shape === 'family' || shape === 'profile' ? 'skeleton--leaf' : 'skeleton--avatar']}></span><span class="loading__lines"><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w40"></span></span></span></div>
         ))}
       </div>
     )}

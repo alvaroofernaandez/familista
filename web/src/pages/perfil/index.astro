@@ -48,19 +48,19 @@ const sizes: [id: string, label: string, drawing: string][] = [
       <div class="hero__body">
         <h2 class="title-screen" id="hero-name"></h2>
         <p id="hero-phrase"></p>
-        <a class="btn" id="hero-carta" href="/inicio">
-          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-carta"></use></svg>
-          <span></span>
-        </a>
       </div>
       <button class="btn btn--ghost btn--icon block__edit" type="button" data-edit="who" id="hero-edit" aria-label="Editar nombre, frase y color" hidden>
         <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-editar"></use></svg>
       </button>
       <input class="file-input" type="file" id="photo-file" accept="image/*" tabindex="-1" aria-label="Foto de perfil" />
     </section>
+    <section class="stack" id="cartas" aria-labelledby="cartas-title" hidden>
+      <h2 class="card__title" id="cartas-title"></h2>
+      <ul class="tiles" id="cartas-list"></ul>
+    </section>
     <div class="blocks" id="blocks"></div>
     <div class="card card--sunken" id="view-empty" hidden>
-      <p class="text-muted">Todavía no ha contado nada más. Mira su carta para ver qué le hace ilusión.</p>
+      <p class="text-muted">Todavía no ha contado sus tallas ni sus gustos.</p>
     </div>
   </div>
 
@@ -154,7 +154,8 @@ const sizes: [id: string, label: string, drawing: string][] = [
   import { recall } from '../../lib/recuerdo';
   import { avatar, el, icon, message, stars, type Perfil } from '../../scripts/familias';
   import { countdownBadge, dateLeaf, personHue } from '../../scripts/piezas';
-  import { nextBirthday } from '../../lib/cuenta';
+  import { countdown, nextBirthday } from '../../lib/cuenta';
+  import type { NextCarta } from '../../lib/cartas-ocasion';
   import { AVATAR_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import { addItems, joinItems, splitItems } from '../../lib/foto';
   import { showToast } from '../../scripts/toast';
@@ -176,6 +177,7 @@ const sizes: [id: string, label: string, drawing: string][] = [
   const from = document.referrer ? new URL(document.referrer) : null;
   if (from?.origin === location.origin && ['/carta', '/familia', '/familia/personas', '/familia/ocasion'].includes(from.pathname.replace(/\/$/, ''))) $<HTMLAnchorElement>('#topbar-back').href = from.pathname + from.search;
   let profile: Profile;
+  let cartas: NextCarta[] = [];
 
   function show(which: '#view' | '#missing' | null) {
     $('#loading').hidden = true;
@@ -201,8 +203,6 @@ const sizes: [id: string, label: string, drawing: string][] = [
     $('#hero-phrase').textContent = p.frase || (p.editable ? own ? 'Añade una frase sobre ti con el lápiz.' : 'Añade una frase con el lápiz.' : '');
     $('#hero-phrase').hidden = !$('#hero-phrase').textContent;
     $('#hero-phrase').toggleAttribute('data-empty', !p.frase);
-    $<HTMLAnchorElement>('#hero-carta').href = `/carta?perfil=${p.perfilId}`;
-    $('#hero-carta span').textContent = own ? 'Ver mi carta' : 'Ver su carta';
     $('#hero-edit').hidden = $('#photo-pick').hidden = !p.editable;
     $('#photo-pick').setAttribute('aria-label', p.foto ? 'Cambiar foto' : 'Elegir foto');
   }
@@ -279,6 +279,28 @@ const sizes: [id: string, label: string, drawing: string][] = [
     return list;
   }
 
+  /** The next cartas, the nearest one first and larger: when it is, and how many wishes it has. */
+  function paintCartas() {
+    const several = new Set(cartas.map((c) => c.familiaId)).size > 1;
+    $('#cartas').hidden = cartas.length === 0;
+    $('#cartas-title').textContent = own ? 'Tus cartas' : 'Sus cartas';
+    $('#cartas-list').replaceChildren(...cartas.map((c, i) => {
+      const item = el('li', `tile${i === 0 ? ' tile--next' : ''}${c.deseos === 0 ? ' tile--quiet' : ''}`);
+      const leaf = dateLeaf(c);
+      if (i === 0) item.dataset.hue = leaf.dataset.hue;
+      const link = el('a', 'tile__link');
+      link.href = `/carta?ocasion=${c.id}&perfil=${profile.perfilId}`;
+      if (!profile.editable) link.dataset.title = `Carta de ${profile.nombre}`;
+      const body = el('span', 'tile__body');
+      body.append(el('span', 'tile__title', c.nombre), el('span', 'tile__sub', several ? `${countdown(c.dias)} · ${c.familia}` : countdown(c.dias)));
+      const count = el('span', 'tile__count');
+      count.append(el('b', '', String(c.deseos)), c.deseos === 1 ? 'deseo' : 'deseos');
+      link.append(leaf, body, count);
+      item.append(link);
+      return item;
+    }));
+  }
+
   function paintBlocks() {
     const your = own ? 'tu' : 'su';
     const blocks = [
@@ -295,6 +317,7 @@ const sizes: [id: string, label: string, drawing: string][] = [
     setTitle(own ? 'Mi perfil' : `Perfil de ${profile.nombre}`);
     setSub(own ? 'Así te ve tu familia' : profile.editable ? 'Lo gestionas tú' : 'Para acertar con su regalo');
     paintHero();
+    paintCartas();
     paintBlocks();
     show('#view');
   }
@@ -503,10 +526,10 @@ const sizes: [id: string, label: string, drawing: string][] = [
       if (!mine) return ps.ok ? missing() : (show(null), showAlert(alert, message(ps.code), load));
       perfilId = mine.id;
     }
-    return fetchAndPaint<[Profile, { perfiles: Perfil[] }]>([`/api/perfiles/${perfilId}/perfil`, '/api/perfiles'], paint);
+    return fetchAndPaint<[Profile, { perfiles: Perfil[] }, { cartas: NextCarta[] }]>([`/api/perfiles/${perfilId}/perfil`, '/api/perfiles', `/api/perfiles/${perfilId}/cartas`], paint);
   }
 
-  function paint(r: Result<Profile>, ps: Result<{ perfiles: Perfil[] }>) {
+  function paint(r: Result<Profile>, ps: Result<{ perfiles: Perfil[] }>, cs: Result<{ cartas: NextCarta[] }>) {
     if (!r.ok) {
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return missing();
@@ -514,6 +537,7 @@ const sizes: [id: string, label: string, drawing: string][] = [
       return showAlert(alert, message(r.code), load);
     }
     profile = r.data;
+    cartas = cs.ok ? cs.data.cartas : [];
     own = ps.ok && ps.data.perfiles.some((p) => p.id === perfilId && p.propio);
     render();
   }
