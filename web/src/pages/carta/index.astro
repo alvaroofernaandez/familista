@@ -33,22 +33,19 @@ import Scene from '../../components/Scene.astro';
     </div>
   </div>
 
-  <a class="row-item" id="who" href="/perfil" hidden>
-    <span id="who-avatar"></span>
-    <span class="row-item__body">
-      <span class="row-item__title" id="who-name"></span>
-      <span class="row-item__sub">Ver perfil, tallas y gustos</span>
-    </span>
-  </a>
-
-  <div class="row row--wrap" id="intro" hidden>
-    <span class="badge badge--highlight" id="intro-occasion" hidden></span>
-    <span class="text-small text-muted" id="intro-text">Tu familia podrá ver tu carta.</span>
-    <button class="btn btn--ghost" type="button" id="copy-open" hidden>
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
-      Copiar de otra ocasión
-    </button>
-  </div>
+  <section class="card" id="intro" aria-label="De quién y para cuándo" hidden>
+    <a class="fam-people__link" id="who" href="/perfil">
+      <span id="who-avatar"></span>
+      <span class="row-item__body">
+        <span class="row-item__title" id="who-name"></span>
+        <span class="row-item__sub">Ver perfil, tallas y gustos</span>
+      </span>
+    </a>
+    <div class="row row--wrap">
+      <span class="badge badge--highlight" id="intro-occasion"></span>
+      <span class="text-small text-muted" id="intro-text">La verá tu familia.</span>
+    </div>
+  </section>
 
   <div class="tabs" role="group" aria-label="Filtrar deseos" id="filters" hidden>
     <button class="chip" type="button" data-filter="todos" aria-pressed="true">Todos</button>
@@ -77,6 +74,11 @@ import Scene from '../../components/Scene.astro';
       <button class="btn btn--secondary" type="button" id="none-all">Ver todos</button>
     </div>
   </div>
+
+  <button class="btn btn--secondary btn--block" type="button" id="copy-open" hidden>
+    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
+    Copiar de otra ocasión
+  </button>
 
   <dialog class="sheet" id="copy-sheet" aria-labelledby="copy-title">
     <div class="sheet__grip" data-drag aria-hidden="true"></div>
@@ -145,12 +147,12 @@ import Scene from '../../components/Scene.astro';
     $('#loading').hidden = true;
     if (status === 401) return location.replace('/entrar');
     if (status === 404) {
-      for (const s of ['#who', '#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link']) $(s).hidden = true;
+      for (const s of ['#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link', '#copy-open']) $(s).hidden = true;
       setTitle('Carta');
       return only('#missing');
     }
     if (code === 'offline') {
-      for (const s of ['#who', '#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link']) $(s).hidden = true;
+      for (const s of ['#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link', '#copy-open']) $(s).hidden = true;
       return only('#offline');
     }
     showAlert(alert, message(code));
@@ -243,14 +245,11 @@ import Scene from '../../components/Scene.astro';
     who.href = `/perfil?perfil=${perfil}`;
     $('#who-avatar').replaceChildren(avatar(name, perfil, editable && !propia, '', carta.perfil));
     $('#who-name').textContent = propia ? 'Tu perfil' : `Perfil de ${name}`;
-    who.hidden = false;
     const badgeEl = $('#intro-occasion');
     badgeEl.replaceChildren(icon('corona'), carta.ocasion.nombre);
-    badgeEl.hidden = false;
     $('#intro-text').hidden = !editable;
     $('#copy-open').hidden = !editable;
     $('#intro').hidden = false;
-    $('#intro-text').textContent = propia ? 'Tu familia podrá ver tu carta.' : `Tu familia podrá ver la carta de ${name}.`;
     $('#filters').hidden = editable || carta.deseos.length === 0;
     paint();
   }
@@ -290,8 +289,10 @@ import Scene from '../../components/Scene.astro';
     main.append(el('h2', 'wish__title', d.titulo));
     if (d.nota) main.append(el('p', 'wish__note', d.nota));
     head.append(thumb, main);
+    const meta = el('div', 'wish__meta');
+    let tools: HTMLElement | undefined;
     if (editable) {
-      const tools = el('div', 'wish__tools');
+      tools = el('div', 'wish__tools');
       const edit = el('a', 'btn btn--ghost btn--icon');
       edit.href = `/carta/deseo?ocasion=${ocasion}&perfil=${perfil}&deseo=${d.id}`;
       edit.setAttribute('aria-label', 'Editar deseo');
@@ -317,12 +318,10 @@ import Scene from '../../components/Scene.astro';
       down.append(icon('bajar'));
       down.addEventListener('click', () => move(index, 1, down));
       tools.append(up, down, edit, del);
-      head.append(tools);
     }
     article.append(head);
 
-    if (d.precioCents !== null || d.enlace) {
-      const meta = el('div', 'wish__meta');
+    if (d.precioCents !== null || d.enlace || editable) {
       if (d.precioCents !== null) meta.append(el('span', 'wish__price', euros(d.precioCents)));
       if (d.enlace) {
         const a = el('a', '', 'Ver en la tienda');
@@ -331,6 +330,7 @@ import Scene from '../../components/Scene.astro';
         a.rel = 'noopener noreferrer nofollow';
         meta.append(a);
       }
+      if (tools) meta.append(tools);
       article.append(meta);
     }
 

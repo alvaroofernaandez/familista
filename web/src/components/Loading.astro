@@ -33,6 +33,7 @@ const people = shape === 'rows' ? 4 : 3;
         ))}
       </div>
     )}
+    {shape === 'family' && <span class="cover--hero skeleton"></span>}
     {shape === 'family' && (
       <div class="card">
         <span class="row"><span class="skeleton skeleton--avatar"></span><span class="loading__lines"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--w60"></span></span></span>
@@ -46,7 +47,12 @@ const people = shape === 'rows' ? 4 : 3;
         <span class="skeleton skeleton--w60"></span>
       </div>
     )}
-    {shape === 'wishes' && <div class="row-item"><span class="skeleton skeleton--avatar"></span><span class="loading__lines"><span class="skeleton skeleton--w40"></span><span class="skeleton skeleton--w60"></span></span></div>}
+    {shape === 'wishes' && (
+      <div class="card">
+        <span class="row"><span class="skeleton skeleton--avatar"></span><span class="loading__lines"><span class="skeleton skeleton--w40"></span><span class="skeleton skeleton--w60"></span></span></span>
+        <span class="skeleton skeleton--badge"></span>
+      </div>
+    )}
     {shape === 'wishes' && [0, 1, 2].map(() => (
       <div class="wish">
         <span class="wish__head"><span class="wish__thumb skeleton"></span><span class="loading__lines"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--w90"></span></span></span>

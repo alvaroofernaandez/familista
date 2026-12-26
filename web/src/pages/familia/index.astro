@@ -42,7 +42,6 @@ import Scene from '../../components/Scene.astro';
         <span class="fam-people__title" id="people-title">Ver la familia</span>
         <span class="text-small text-muted" id="people-sub"></span>
       </span>
-      <svg class="icon fam-people__chevron" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-bajar"></use></svg>
     </a>
     <a class="btn btn--block" id="people-invite" href="/familia/invitar">
       <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
@@ -121,7 +120,9 @@ import Scene from '../../components/Scene.astro';
   import {
     avatar,
     confirmAction,
+    drawnCover,
     el,
+    familyHue,
     icon,
     longDate,
     message,
@@ -146,9 +147,13 @@ import Scene from '../../components/Scene.astro';
     const img = $<HTMLImageElement>('#cover-img');
     if (url) img.src = url;
     else img.removeAttribute('src');
-    // Admins see the empty frame so they can add one; others only see a real photo.
-    $('#cover').hidden = url === '' && !admin;
-    $('#cover').toggleAttribute('data-empty', url === '');
+    // Without a photo the family keeps the drawn cover of its card.
+    const cover = $('#cover');
+    cover.querySelector('.fam-card__cover')?.remove();
+    if (!url) cover.prepend(drawnCover(family));
+    cover.dataset.hue = familyHue(id);
+    cover.hidden = false;
+    cover.toggleAttribute('data-empty', url === '');
     $('#cover-admin').hidden = !admin;
     $('#cover-pick-label').textContent = url ? 'Cambiar portada' : 'Añadir portada';
     $('#cover-remove').hidden = url === '';
@@ -193,6 +198,7 @@ import Scene from '../../components/Scene.astro';
   });
   $('#cover-remove').addEventListener('click', removeCover);
 
+  let family: Detalle;
   let members: Miembro[] = [];
   let canEdit = false;
   let editing: number | null = null;
@@ -227,11 +233,14 @@ import Scene from '../../components/Scene.astro';
     link.href = `/familia/ocasion?id=${id}&ocasion=${o.id}`;
     link.dataset.title = o.nombre;
     const body = el('span', 'row-item__body');
-    const title = el('span', 'row-item__title', o.nombre);
-    body.append(title, el('span', 'row-item__sub', when(o)), el('span', 'row-item__sub', who(o)));
+    const line = el('span', 'row-item__line');
+    line.append(el('span', 'row-item__title', o.nombre));
+    if (next && o.fecha) line.append(el('span', 'badge badge--highlight', 'Próxima'));
+    body.append(line, el('span', 'row-item__sub', when(o)));
+    const whose = who(o);
+    if (whose !== o.nombre) body.append(el('span', 'row-item__sub', whose));
     const owner = members.find((m) => m.perfilId === o.perfilId);
     link.append(owner ? avatar(owner.nombre, owner.perfilId, owner.gestionado, '', owner) : avatar(o.nombre, o.id), body);
-    if (next && o.fecha) link.append(el('span', 'badge badge--highlight', 'Próxima'));
     li.append(link);
     if (canEdit) {
       const edit = el('button', 'btn btn--ghost btn--icon');
@@ -459,7 +468,7 @@ import Scene from '../../components/Scene.astro';
     $<HTMLAnchorElement>('#people-link').href = `/familia/personas?id=${id}`;
     $<HTMLAnchorElement>('#people-invite').href = `/familia/invitar?id=${id}`;
     const others = all.filter((m) => !m.yo);
-    const shown = (others.length ? others : all).slice(0, 4);
+    const shown = (others.length ? others : all).slice(0, 3);
     $('#people-stack').replaceChildren(...shown.map((m) => avatar(m.nombre, m.perfilId, m.gestionado, '', m)));
     const names = others.map((m) => m.nombre);
     $('#people-sub').textContent =
@@ -483,7 +492,7 @@ import Scene from '../../components/Scene.astro';
       $('#loading').hidden = true;
       return showAlert(alert, message(r.code), load);
     }
-    const family = r.data;
+    family = r.data;
     members = family.miembros;
     canEdit = family.rol === 'admin';
     $('#loading').hidden = true;

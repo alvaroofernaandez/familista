@@ -172,3 +172,36 @@ export function confirmAction(title: string, body: string, accept: string, iconN
     dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
   });
 }
+
+const HUES = ['tinta', 'corona', 'lacre', 'acebo', 'ciruela', 'arena'];
+const NS = 'http://www.w3.org/2000/svg';
+// The hand-drawn star of the sprite, scattered: x, y, size, turn in degrees.
+const STARS = [[14, 10, 30, -14], [92, 74, 18, 12], [150, 6, 22, 20], [224, 64, 36, -8], [280, 10, 22, 16], [296, 82, 26, -20], [48, 86, 16, 8], [196, 14, 14, -6]];
+
+/** The tint of a family without a photo, picked by id. */
+export const familyHue = (id: number): string => HUES[id % HUES.length];
+
+/** The drawn cover of a family without a photo: stars on a tint picked by id, and the initial. */
+export function drawnCover(f: { id: number; nombre: string }): HTMLElement {
+  const cover = el('span', 'fam-card__cover');
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'fam-card__stars');
+  svg.setAttribute('viewBox', '0 0 320 120');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+  svg.setAttribute('aria-hidden', 'true');
+  if (f.id % 2 === 1) svg.setAttribute('data-flip', '');
+  for (const [x, y, size, turn] of STARS) {
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', '/icons/sprite.svg#i-deseo-estrella');
+    use.setAttribute('x', String(x));
+    use.setAttribute('y', String(y));
+    use.setAttribute('width', String(size));
+    use.setAttribute('height', String(size));
+    use.setAttribute('transform', `rotate(${turn} ${x + size / 2} ${y + size / 2})`);
+    svg.append(use);
+  }
+  const initial = el('span', 'fam-card__initial', Array.from(f.nombre.trim())[0] ?? '?');
+  initial.setAttribute('aria-hidden', 'true');
+  cover.append(svg, initial);
+  return cover;
+}

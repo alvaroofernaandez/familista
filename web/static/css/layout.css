@@ -146,7 +146,9 @@ html, body { overflow-x: clip; }
 
 /* Signed-in screens: topbar, then the body with the safe-zone offset (--top), then the tabbar (phones). */
 .app-shell > .app-main { display: flex; flex-direction: column; min-width: 0; padding: 0; max-width: none; }
-.app-content { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); width: 100%; max-width: 56rem; padding: var(--space-4); padding-top: var(--top-safe, var(--space-4)); }
+.app-content { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--stack-gap); width: 100%; max-width: 56rem; margin-inline: auto; padding: var(--space-4); padding-top: var(--top-safe, var(--space-4)); }
+/* A title on the page itself stays readable over the drawings. */
+.app-content > :is(h2, p), .wp-body > p { align-self: flex-start; padding-inline: var(--space-2); margin-inline: calc(-1 * var(--space-2)); border-radius: var(--radius-md); background: var(--bg); }
 .app-content:focus { outline: none; }
 .app-shell > .toast-region { inset-block-end: var(--space-20); }
 @media (min-width: 48rem) {
@@ -162,6 +164,15 @@ html, body { overflow-x: clip; }
 .app-head { position: sticky; inset-block-start: 0; z-index: var(--z-sticky); }
 .app-head > .topbar { position: relative; background: var(--surface); border-block-end: var(--border-width-base) solid var(--border-strong); box-shadow: var(--shadow-md); }
 .app-head > .topbar .topbar__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: 1.375rem; color: var(--ink); }
+/* Scrolling down tucks the logo row away and leaves the title, with the wallpaper following it. Only where the
+   browser can tie the wallpaper to the scroll; elsewhere the header stays whole. The strip covers the notch. */
+@supports (animation-timeline: scroll()) {
+  .app-shell { --brand-h: calc(34px + 2 * var(--space-3) + var(--border-width-thick)); }
+  .app-head:has(> .topbar) { inset-block-start: calc(-1 * var(--brand-h)); }
+  .app-head::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--tinta-950); }
+  .app-shell.wallpaper:has(.app-head > .topbar)::before { inset-block-end: calc(-1 * var(--brand-h)); animation: follow-head linear both; animation-timeline: scroll(root); animation-range: 0 var(--brand-h); }
+}
+@keyframes follow-head { to { translate: 0 calc(-1 * var(--brand-h)); } }
 /* First header row: the light logo on the deep ink band of the sign-in, with a crown-gold ribbon below, on every theme. */
 .brandbar { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; padding: var(--space-3); background: radial-gradient(120% 140% at 50% 0%, var(--tinta-800), var(--tinta-950) 70%); color: var(--ink-inverse); border-block-end: var(--border-width-thick) solid var(--corona-400); }
 .brandbar__me .avatar { box-shadow: 0 0 0 2px var(--tinta-950), 0 0 0 4px var(--corona-300); }

@@ -26,46 +26,16 @@ import Scene from '../components/Scene.astro';
 <script>
   import { showAlert, type Result } from '../scripts/api';
   import { load as fetchAndPaint } from '../scripts/load';
-  import { avatar, badge, el, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
+  import { avatar, badge, drawnCover, el, familyHue, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
 
   const alert = document.querySelector<HTMLElement>('#error');
-
-  const HUES = ['tinta', 'corona', 'lacre', 'acebo', 'ciruela', 'arena'];
-  const NS = 'http://www.w3.org/2000/svg';
-  // The hand-drawn star of the sprite, scattered: x, y, size, turn in degrees.
-  const STARS = [[14, 10, 30, -14], [92, 74, 18, 12], [150, 6, 22, 20], [224, 64, 36, -8], [280, 10, 22, 16], [296, 82, 26, -20], [48, 86, 16, 8], [196, 14, 14, -6]];
-
-  /** The drawn cover of a family without a photo: stars on a tint picked by id, and the initial. */
-  function drawnCover(f: Familia): HTMLElement {
-    const cover = el('span', 'fam-card__cover');
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'fam-card__stars');
-    svg.setAttribute('viewBox', '0 0 320 120');
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-    svg.setAttribute('aria-hidden', 'true');
-    if (f.id % 2 === 1) svg.setAttribute('data-flip', '');
-    for (const [x, y, size, turn] of STARS) {
-      const use = document.createElementNS(NS, 'use');
-      use.setAttribute('href', '/icons/sprite.svg#i-deseo-estrella');
-      use.setAttribute('x', String(x));
-      use.setAttribute('y', String(y));
-      use.setAttribute('width', String(size));
-      use.setAttribute('height', String(size));
-      use.setAttribute('transform', `rotate(${turn} ${x + size / 2} ${y + size / 2})`);
-      svg.append(use);
-    }
-    const initial = el('span', 'fam-card__initial', Array.from(f.nombre.trim())[0] ?? '?');
-    initial.setAttribute('aria-hidden', 'true');
-    cover.append(svg, initial);
-    return cover;
-  }
 
   /** One family: the whole card is a single link. */
   function familyCard(f: Familia): HTMLAnchorElement {
     const card = el('a', 'fam-card');
     card.href = `/familia?id=${f.id}`;
     card.dataset.title = f.nombre;
-    card.dataset.hue = HUES[f.id % HUES.length];
+    card.dataset.hue = familyHue(f.id);
     let cover: HTMLElement;
     if (f.portada) {
       cover = el('span', 'fam-card__cover fam-card__cover--photo');
@@ -83,9 +53,11 @@ import Scene from '../components/Scene.astro';
     const stack = el('span', 'avatar-stack');
     for (const p of f.personas ?? []) stack.append(avatar(p.nombre, p.id, false, 'sm', p));
     meta.append(stack, el('span', 'fam-card__count', people(f.miembros)));
-    if (f.rol === 'admin') meta.append(badge('La administras', undefined, 'accent'));
+    if (f.rol === 'admin') cover.append(badge('La administras', undefined, 'accent'));
     body.append(meta);
     card.append(cover, body);
+    // The cover grows into the one of the family screen.
+    card.addEventListener('click', () => cover.style.setProperty('view-transition-name', 'family-cover'));
     return card;
   }
 
