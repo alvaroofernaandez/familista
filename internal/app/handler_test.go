@@ -276,6 +276,24 @@ func TestPagesAndUnhashedAssetsAreRevalidated(t *testing.T) {
 	}
 }
 
+// Pages link their stylesheets and scripts as /css/x.css?v=<content hash>: that address never changes
+// its content, and Cloudflare replaces no-cache with four hours, which paired new pages with old styles.
+func TestVersionedAssetsAreImmutable(t *testing.T) {
+	h := app.NewHandler(deployFS(), okPing, nil)
+	for p, want := range map[string]string{
+		"/css/components.css?v=0a1b2c3d4e": "public, max-age=31536000, immutable",
+		"/js/seasons.js?v=0a1b2c3d4e":      "public, max-age=31536000, immutable",
+		"/entrar?v=0a1b2c3d4e":             "no-cache",
+		"/sw.js?v=0a1b2c3d4e":              "no-cache",
+		"/css/components.css?v=":           "no-cache",
+	} {
+		res, _ := get(t, h, p)
+		if cc := res.Header.Get("Cache-Control"); cc != want {
+			t.Errorf("%s Cache-Control = %q, want %q", p, cc, want)
+		}
+	}
+}
+
 func TestUnhashedAssetsRevalidateWithAnETag(t *testing.T) {
 	h := app.NewHandler(deployFS(), okPing, nil)
 	res, _ := get(t, h, "/css/components.css")

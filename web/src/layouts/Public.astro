@@ -2,6 +2,7 @@
 // Shared shell for the public pages (landing, privacy, terms, 404): the brand topbar, a wallpaper and
 // opaque cards in the safe zone. Own head (SEO tags), so it does not use Base.astro.
 import InstallBanner from '../components/InstallBanner.astro';
+import { versioned } from '../lib/assets';
 import { wallpaperStyle, type Wallpaper } from '../lib/wallpapers';
 interface Props {
   title: string;
@@ -57,9 +58,10 @@ const links = [
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Familista" />
-    <link rel="stylesheet" href="/css/tokens.css" />
-    <link rel="stylesheet" href="/css/components.css" />
-    <link rel="stylesheet" href="/css/layout.css" />
+    <script is:inline src={versioned('/js/preferences.js')}></script>
+    <link rel="stylesheet" href={versioned('/css/tokens.css')} />
+    <link rel="stylesheet" href={versioned('/css/components.css')} />
+    <link rel="stylesheet" href={versioned('/css/layout.css')} />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>

@@ -232,6 +232,9 @@ func serveFile(w http.ResponseWriter, r *http.Request, site *staticSite, name st
 		out := strings.ReplaceAll(string(src), "__REVISION__", cacheSafe(Revision()))
 		body = strings.NewReader(out)
 		h.Set("Cache-Control", "no-cache")
+	case (strings.HasPrefix(name, "css/") || strings.HasPrefix(name, "js/")) && r.URL.Query().Get("v") != "":
+		// Linked with a hash of the content (web/src/lib/assets.ts): a new build has a new address.
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	default:
 		// HTML and every asset that keeps its name between builds (css, js, manifest): revalidated on
 		// each use. Without this a CDN or the browser keeps the old file for hours and a deploy never

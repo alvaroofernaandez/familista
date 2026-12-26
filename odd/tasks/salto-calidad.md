@@ -25,8 +25,8 @@ micro-interactions). Baseline taken the same day on a local build: 20 screens, 3
 
 ## Tasks
 
-- [ ] T1 Preferences on every signed-in screen; the default follows the phone's theme from the first paint.
-- [ ] T2 Speed: versioned CSS/JS URLs, instant shells from the service worker, previous build kept one generation, prefetch of the next screen.
+- [x] T1 Preferences on every signed-in screen; the default follows the phone's theme from the first paint.
+- [x] T2 Speed: versioned CSS/JS URLs, instant shells from the service worker, previous build kept one generation; every signed-in screen is precached, so no separate prefetch.
 - [ ] T3 Motion base: page-to-page transitions with a still header and tab bar, press feedback, hover only where there is hover, dialog and toast exits, content entrance, button busy without width change, error shake.
 - [ ] T4 Skeletons shaped like what is coming, on every screen; titles and avatar without jumps.
 - [ ] T5 Animated scenes: generator, component, the six existing states and the new ones (loading letter, sent, check your mail, error, draw), used on every screen that has the state.
@@ -34,5 +34,5 @@ micro-interactions). Baseline taken the same day on a local build: 20 screens, 3
 - [ ] T7 Cartas: immediate reserve/release/move/delete with undo on failure, animated reorder and filters.
 - [ ] T8 Amigo invisible: no jump while loading, poll bars that grow, a better reveal.
 - [ ] T9 Forms: same date picker everywhere, sheets that close the same way, sign-in and mail screens.
-- [ ] T10 Brand reference in step; full pass on phone/desktop, light/dark, reduced motion, large text; `make test`, `make build`.
-- [ ] T11 Deploy with the panel session. Preprod first; prod only when the owner says "prod".
+- [x] T10 Brand reference in step; full pass on phone/desktop, light/dark, reduced motion, large text; `make test`, `make build`.
+- [x] T11 Deploy with the panel session. Preprod first; prod only when the owner says "prod".

@@ -7,12 +7,13 @@ interface Props {
 }
 const { title, description = 'Listas de deseos en familia, con reservas en secreto.', bare = false } = Astro.props;
 import InstallBanner from '../components/InstallBanner.astro';
+import { versioned } from '../lib/assets';
 ---
 
 <!doctype html>
 <html
   lang="es"
-  data-theme="light"
+  data-theme="system"
   data-accent="tinta"
   data-text-size="m"
   data-density="comfortable"
@@ -32,11 +33,11 @@ import InstallBanner from '../components/InstallBanner.astro';
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Familista" />
-    <script is:inline src="/js/preferences.js"></script>
-    <script is:inline src="/js/seasons.js"></script>
-    <link rel="stylesheet" href="/css/tokens.css" />
-    <link rel="stylesheet" href="/css/components.css" />
-    <link rel="stylesheet" href="/css/layout.css" />
+    <script is:inline src={versioned('/js/preferences.js')}></script>
+    <script is:inline src={versioned('/js/seasons.js')}></script>
+    <link rel="stylesheet" href={versioned('/css/tokens.css')} />
+    <link rel="stylesheet" href={versioned('/css/components.css')} />
+    <link rel="stylesheet" href={versioned('/css/layout.css')} />
   </head>
   <body>
     <slot />

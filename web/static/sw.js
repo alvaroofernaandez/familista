@@ -6,17 +6,20 @@
 //    that includes the /api/ocasiones/{id}/directo event stream, which must never be cached or buffered.
 //  - Precached on install: the static HTML shells (they hold no personal data, the data comes
 //    from /api after load), the offline page and the CSS, fonts, scripts, icons and sprite they use.
-//  - Navigations: network first; a good answer refreshes the cache, a failure or an answer that takes
-//    over 3.5 s falls back to the cached page (the network answer still refreshes the cache) (the query string is ignored: /carta?perfil=3 is the same static page) and then to /sin-conexion.
-//  - A 5xx navigation answer counts as a failure (fallback to the cached page) and is never cached.
+//  - Navigations: a page already in the cache opens at once and is refreshed in the background (the
+//    query string is ignored: /carta?perfil=3 is the same static page). A page never seen, or a reload,
+//    asks the network first; a failure or a 5xx falls back to the cached page and then to /sin-conexion.
+//  - A 5xx navigation answer is never cached.
 //  - Static assets (css, js, fonts, images, icons): stale-while-revalidate.
-// The server replaces __REVISION__ with the build revision when it serves this file, so every deploy installs a new worker and drops the old caches on activate.
+// The server replaces __REVISION__ with the build revision when it serves this file, so every deploy installs a new worker and drops the old caches on activate, except the build just before: a page opened from it still loads its own scripts.
 const VERSION = '__REVISION__';
 const CACHE = 'familista-' + VERSION;
 const OFFLINE = '/sin-conexion';
-const SHELLS = ['/', '/entrar', '/inicio', '/familia', '/carta', '/sugerencias', '/ajustes', OFFLINE];
+const SHELLS = [
+  '/', '/entrar', '/inicio', '/familia', '/familia/personas', '/familia/ocasion', '/familia/invitar', '/carta', '/carta/deseo',
+  '/perfil', '/sugerencias', '/ajustes', OFFLINE,
+];
 const CORE = [
-  '/css/tokens.css', '/css/components.css', '/css/layout.css', '/js/preferences.js', '/js/seasons.js',
   '/icons/sprite.svg', '/img/horizontal.svg', '/img/horizontal-reversed.svg',
   '/img/sin-conexion.svg', '/img/sin-conexion-dark.svg',
   '/fonts/AtkinsonHyperlegibleNext.woff2', '/fonts/SchibstedGrotesk.woff2',
@@ -35,10 +38,10 @@ async function put(cache, request, response) {
   if (response && response.ok && response.type === 'basic') await cache.put(request, response.clone());
 }
 
-// Local assets a shell page links to (/_astro bundles, css, js), found in its HTML.
+// Local assets a shell page links to (/_astro bundles, versioned css and js), found in its HTML.
 function assetsOf(html) {
   const found = new Set();
-  for (const m of html.matchAll(/(?:href|src)="(\/(?:_astro|css|js|fonts|img|icons)\/[^"#?]+)"/g)) found.add(m[1]);
+  for (const m of html.matchAll(/(?:href|src)="(\/(?:_astro|css|js|fonts|img|icons)\/[^"#]+)"/g)) found.add(m[1]);
   return [...found];
 }
 
@@ -88,12 +91,14 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('familista-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => {
+        // keys() lists the caches in creation order: the last one that is not ours is the previous build.
+        const old = keys.filter((k) => k.startsWith('familista-') && k !== CACHE);
+        return Promise.all(old.slice(0, -1).map((k) => caches.delete(k)));
+      })
       .then(() => self.clients.claim()),
   );
 });
-
-const NAV_TIMEOUT_MS = 3500;
 
 async function navigate(event, request, url) {
   const cache = await caches.open(CACHE);
@@ -102,25 +107,19 @@ async function navigate(event, request, url) {
     if (res.ok && !res.redirected) await put(cache, pageKey(url), res);
     return res;
   });
-  const fallback = async () =>
-    (await cache.match(pageKey(url))) || (await cache.match(pageKey(new URL(OFFLINE, url.origin)))) || Response.error();
-  const slow = new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT_MS, null));
-  try {
-    const res = await Promise.race([network, slow]);
-    if (res) return res;
-  } catch (_) {
-    return fallback();
-  }
-  // Too slow: show the cached page now, if there is one, and let the network answer refresh the cache.
   const cached = await cache.match(pageKey(url));
-  if (!cached) return network.catch(fallback);
-  event.waitUntil(network.catch(() => {}));
-  return cached;
+  const reload = request.cache === 'reload' || request.cache === 'no-cache';
+  if (cached && !reload) {
+    event.waitUntil(network.catch(() => {}));
+    return cached;
+  }
+  return network.catch(async () => cached || (await cache.match(pageKey(new URL(OFFLINE, url.origin)))) || Response.error());
 }
 
 async function revalidate(request) {
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
+  // Every cache, not only this build's: a page of the previous build asks for scripts the server no longer has.
+  const cached = (await cache.match(request)) || (await caches.match(request));
   const fresh = fetch(request)
     .then(async (res) => {
       await put(cache, request, res);

@@ -10,7 +10,19 @@ export const EMAIL_KEY = 'familista.email';
 
 export type Result<T> = { ok: true; status: number; data: T } | { ok: false; status: number; code: string };
 
-export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<Result<T>> {
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+// The layout and the page often ask for the same thing at the same moment: one request answers both.
+const inFlight = new Map<string, Promise<Result<unknown>>>();
+
+export function api<T = unknown>(method: Method, path: string, body?: unknown): Promise<Result<T>> {
+  if (method !== 'GET') return request<T>(method, path, body);
+  const running = inFlight.get(path) ?? request(method, path).finally(() => inFlight.delete(path));
+  inFlight.set(path, running);
+  return running as Promise<Result<T>>;
+}
+
+async function request<T>(method: Method, path: string, body?: unknown): Promise<Result<T>> {
   let res: Response;
   try {
     res = await fetch(path, {
