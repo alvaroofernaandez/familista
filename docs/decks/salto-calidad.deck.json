@@ -1,0 +1,343 @@
+{
+ "title": "Salto de calidad",
+ "lang": "es",
+ "slides": [
+  {
+   "layout": "cover",
+   "eyebrow": "plan · salto de calidad",
+   "title": "Familista, más fluida y más viva",
+   "lede": "Mejoramos cada pantalla, sobre todo en el móvil: más rápida, sin saltos y con dibujos que se mueven.",
+   "note": "La app funciona; ahora toca que se sienta bien."
+  },
+  {
+   "layout": "cards",
+   "eyebrow": "Lo que hemos visto",
+   "title": "Lo que falla antes incluso de tocar nada",
+   "items": [
+    {
+     "title": "El modo oscuro no llega",
+     "text": "En un móvil nuevo no se aplica hasta abrir Ajustes.",
+     "tone": "warn"
+    },
+    {
+     "title": "Estilos viejos tras publicar",
+     "text": "Hasta 4 horas con la página nueva y el diseño antiguo.",
+     "tone": "warn"
+    },
+    {
+     "title": "La sala da un salto",
+     "text": "El amigo invisible se recoloca mientras carga.",
+     "tone": "warn"
+    }
+   ]
+  },
+  {
+   "layout": "cards",
+   "eyebrow": "Lo que hemos visto",
+   "title": "Y lo que molesta al usarla",
+   "items": [
+    {
+     "title": "Nombres aplastados",
+     "text": "Las etiquetas parten los nombres en 3-5 líneas.",
+     "tone": "warn"
+    },
+    {
+     "title": "Reservar se hace esperar",
+     "text": "Cuatro peticiones y toda la lista repintada.",
+     "tone": "warn"
+    },
+    {
+     "title": "Una cruz como «elegido»",
+     "text": "El color activo parece un error.",
+     "tone": "warn"
+    }
+   ]
+  },
+  {
+   "layout": "statement",
+   "eyebrow": "La idea",
+   "title": "Que nada aparezca ni desaparezca de golpe",
+   "lede": "Cada cambio en pantalla debe explicar qué ha pasado, y sin hacer esperar."
+  },
+  {
+   "layout": "compare",
+   "eyebrow": "Cambiar de pantalla",
+   "title": "De un parpadeo a un paso suave",
+   "items": [
+    {
+     "tag": "hoy",
+     "title": "La pantalla entera se recarga",
+     "text": "Cabecera y barra de abajo parpadean con cada toque.",
+     "tone": "muted"
+    },
+    {
+     "tag": "con este plan",
+     "title": "Solo cambia el contenido",
+     "text": "La cabecera y la barra se quedan quietas; la pantalla guardada sale al instante.",
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "layout": "compare",
+   "eyebrow": "Mientras carga",
+   "title": "El hueco tendrá la forma de lo que llega",
+   "items": [
+    {
+     "tag": "hoy",
+     "title": "Tres líneas grises en todas partes",
+     "text": "Luego aparece algo con otra forma.",
+     "tone": "muted"
+    },
+    {
+     "tag": "con este plan",
+     "title": "Portadas, filas o deseos",
+     "text": "Cada pantalla reserva su sitio y nada se mueve al llegar.",
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "layout": "cards",
+   "eyebrow": "Dibujos animados",
+   "title": "Los dibujos de Familista cobran vida",
+   "items": [
+    {
+     "title": "La carta que asoma",
+     "text": "Cuando aún no hay deseos."
+    },
+    {
+     "title": "El avión sin conexión",
+     "text": "Planea sobre la hierba."
+    },
+    {
+     "title": "El sobre que se escapa",
+     "text": "Página no encontrada."
+    }
+   ]
+  },
+  {
+   "layout": "cards",
+   "eyebrow": "Dibujos animados",
+   "title": "Y llegan otros nuevos",
+   "items": [
+    {
+     "title": "La casa con humo",
+     "text": "Todavía sin familia."
+    },
+    {
+     "title": "El buzón",
+     "text": "Revisa tu correo.",
+     "tone": "good"
+    },
+    {
+     "title": "El sorteo",
+     "text": "Los papeles giran antes del nombre.",
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "layout": "statement",
+   "eyebrow": "De dónde sale el estilo",
+   "title": "La técnica de HagaHarness, el trazo de Familista",
+   "lede": "Capas de dibujo que se mueven por separado, con nuestra tinta, nuestro amarillo y nuestro pulso."
+  },
+  {
+   "layout": "steps",
+   "eyebrow": "Un ejemplo",
+   "title": "Reservar un regalo, paso a paso",
+   "items": [
+    {
+     "title": "Tocas «Reservar»",
+     "text": "El botón se hunde bajo el dedo."
+    },
+    {
+     "title": "La tarjeta cambia al momento",
+     "text": "Sin esperar al servidor.",
+     "tone": "good"
+    },
+    {
+     "title": "Se confirma por detrás",
+     "text": "La lista no se repinta."
+    },
+    {
+     "title": "Si falla, vuelve atrás",
+     "text": "Con un aviso claro de qué ha pasado.",
+     "tone": "warn"
+    }
+   ]
+  },
+  {
+   "layout": "checklist",
+   "eyebrow": "Lo que no cambia",
+   "title": "Cuatro garantías durante todo el trabajo",
+   "items": [
+    {
+     "title": "El secreto de los regalos",
+     "text": "Quien escribe la carta no ve nada de reservas, tampoco una animación."
+    },
+    {
+     "title": "Quien no quiere movimiento",
+     "text": "Todo se queda quieto y se entiende igual."
+    },
+    {
+     "title": "Tus ajustes",
+     "text": "Tema, letra, contraste y espacio siguen mandando."
+    },
+    {
+     "title": "La privacidad",
+     "text": "Los datos personales no se guardan en la caché de la app."
+    }
+   ]
+  },
+  {
+   "layout": "section",
+   "eyebrow": "Segunda parte",
+   "title": "Por dentro: cómo se hace",
+   "lede": "Las piezas, el orden y las decisiones."
+  },
+  {
+   "layout": "table",
+   "eyebrow": "Decisiones tomadas",
+   "title": "Por qué así",
+   "columns": [
+    "Decidimos",
+    "Porque",
+    "En lugar de"
+   ],
+   "rows": [
+    [
+     "Transiciones del propio navegador",
+     "No añaden peso y, donde no existen, todo sigue igual",
+     "Una librería de animación"
+    ],
+    [
+     "Dibujos generados por la marca",
+     "Mismo trazo y colores del tema",
+     "Dibujos sueltos a mano"
+    ],
+    [
+     "Mover solo posición y opacidad",
+     "Va fluido en móviles modestos",
+     "Animar tamaños y fondos"
+    ],
+    [
+     "Nombre con versión para los estilos",
+     "Publicar se nota al momento",
+     "Esperar a que caduque la copia"
+    ]
+   ]
+  },
+  {
+   "layout": "flow",
+   "eyebrow": "Velocidad",
+   "title": "Abrir una pantalla ya visitada",
+   "items": [
+    {
+     "title": "Toque",
+     "text": "El móvil pide la pantalla."
+    },
+    {
+     "title": "Copia guardada",
+     "text": "Sale al momento, sin datos personales.",
+     "tone": "good"
+    },
+    {
+     "title": "Datos frescos",
+     "text": "Llegan del servidor y rellenan el hueco."
+    },
+    {
+     "title": "Copia al día",
+     "text": "Se renueva por detrás."
+    }
+   ]
+  },
+  {
+   "layout": "groups",
+   "eyebrow": "El orden",
+   "title": "Primero la base, después cada pantalla",
+   "items": [
+    {
+     "title": "Base",
+     "text": "Lo que notan todas las pantallas.",
+     "chips": [
+      "Ajustes en todas",
+      "Velocidad",
+      "Movimiento"
+     ],
+     "tone": "good"
+    },
+    {
+     "title": "Imagen",
+     "text": "Lo que se ve al cargar o cuando no hay nada.",
+     "chips": [
+      "Huecos con forma",
+      "Dibujos animados"
+     ]
+    },
+    {
+     "title": "Pantallas",
+     "text": "Una a una, primero en móvil.",
+     "chips": [
+      "Familia",
+      "Cartas",
+      "Amigo invisible",
+      "Formularios"
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "checklist",
+   "eyebrow": "Cómo lo comprobamos",
+   "title": "Se mira en pantalla, no se supone",
+   "items": [
+    {
+     "title": "Las 20 pantallas",
+     "text": "Antes y después, en móvil y escritorio."
+    },
+    {
+     "title": "Claro y oscuro",
+     "text": "Y con letra grande."
+    },
+    {
+     "title": "Saltos medidos",
+     "text": "Objetivo: menos de 0,05 en todas."
+    },
+    {
+     "title": "Pruebas automáticas",
+     "text": "Todas en verde antes de publicar."
+    }
+   ]
+  },
+  {
+   "layout": "cards",
+   "eyebrow": "Con honestidad",
+   "title": "Lo que conviene saber",
+   "items": [
+    {
+     "title": "Navegadores antiguos",
+     "text": "No verán el paso suave entre pantallas; todo lo demás sí.",
+     "tone": "warn"
+    },
+    {
+     "title": "Justo tras publicar",
+     "text": "La primera pantalla puede ser la versión anterior; la siguiente ya es la nueva.",
+     "tone": "warn"
+    },
+    {
+     "title": "Móviles reales",
+     "text": "Aquí se prueba con tamaños de móvil simulados.",
+     "tone": "warn"
+    }
+   ]
+  },
+  {
+   "layout": "closing",
+   "eyebrow": "Siguiente paso",
+   "title": "Empezamos por la base",
+   "lede": "Luego pantalla a pantalla y publicación en preproducción. Producción, cuando tú lo digas."
+  }
+ ]
+}
