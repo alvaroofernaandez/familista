@@ -13,7 +13,8 @@ import Loading from '../../components/Loading.astro';
     <Alert id="error" />
     <div class="field">
       <label class="field__label" for="enlace">Enlace de la tienda <small>(opcional)</small></label>
-      <input class="input" id="enlace" name="enlace" type="url" inputmode="url" maxlength="2048" autocomplete="off" placeholder="Pega aquí el enlace" aria-describedby="enlace-error" />
+      <input class="input" id="enlace" name="enlace" type="url" inputmode="url" maxlength="2048" autocomplete="off" placeholder="Pega aquí el enlace" aria-describedby="enlace-hint enlace-error" />
+      <span class="field__hint" id="enlace-hint">Al guardar buscamos la foto en la tienda.</span>
       <span class="field__error" id="enlace-error" hidden>Ese enlace no parece una dirección web. Pega el de la tienda o déjalo vacío.</span>
     </div>
     <div class="link-card" id="preview" hidden>
@@ -30,16 +31,19 @@ import Loading from '../../components/Loading.astro';
       <input class="input" id="titulo" name="titulo" maxlength="120" autocomplete="off" required />
     </div>
     <div class="field">
-      <label class="field__label" for="nota">Nota <small>(opcional)</small></label>
-      <textarea class="textarea" id="nota" name="nota" maxlength="1000"></textarea>
+      <label class="field__label" for="precio">Precio aproximado <small>(opcional)</small></label>
+      <div class="input-unit"><input class="input num" id="precio" name="precio" inputmode="decimal" maxlength="12" autocomplete="off" /><span aria-hidden="true">€</span></div>
     </div>
     <div class="field">
-      <label class="field__label" for="precio">Precio aproximado</label>
-      <input class="input num" id="precio" name="precio" inputmode="decimal" maxlength="12" autocomplete="off" />
+      <label class="field__label" for="nota">Nota <small>(opcional)</small></label>
+      <textarea class="textarea" id="nota" name="nota" maxlength="1000" placeholder="La talla, el color o dónde encontrarlo"></textarea>
     </div>
-    <label class="check"><input type="checkbox" id="ilusion" name="ilusion" /><span>Es el que más ilusión me hace</span></label>
+    <label class="check option option--star" data-hue="corona">
+      <input type="checkbox" id="ilusion" name="ilusion" />
+      <span class="check__text">Me hace mucha ilusión<small>Lo destacamos en tu carta</small></span>
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-deseo-estrella"></use></svg>
+    </label>
     <button class="btn btn--block" type="submit" id="submit">Guardar deseo</button>
-    <a class="btn btn--ghost btn--block" id="cancel" href="/inicio">Cancelar</a>
   </form>
 </App>
 
@@ -66,7 +70,6 @@ import Loading from '../../components/Loading.astro';
   if (!Number.isInteger(perfil) || perfil <= 0 || !Number.isInteger(ocasionId) || ocasionId <= 0) location.replace('/inicio');
 
   document.querySelector<HTMLAnchorElement>('#topbar-back')!.href = back;
-  $<HTMLAnchorElement>('#cancel').href = back;
   if (deseoId) {
     $('#topbar-title').textContent = 'Editar deseo';
     document.title = 'Editar deseo · Familista';

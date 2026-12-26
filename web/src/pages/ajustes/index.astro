@@ -18,6 +18,13 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
 ---
 
 <Ajustes title="Ajustes · Familista">
+  <div class="tile tile--mine">
+    <a class="tile__link" href="/perfil">
+      <span class="tile__icon"><Icon name="persona" /></span>
+      <span class="tile__body"><span class="tile__title">Tu perfil</span><span class="tile__sub">Tu foto, tu color, tus tallas y lo que te gusta</span></span>
+    </a>
+  </div>
+  <div class="settings">
   <div class="card">
     <h2 class="card__title">Tema</h2>
     <div class="segmented" role="radiogroup" aria-label="Tema">
@@ -54,41 +61,29 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
     </div>
     <label class="switch"><span class="check__text">Reducir movimiento<small>Sin animaciones</small></span><input type="checkbox" role="switch" data-switch="motion" data-on="reduce" data-off="system" /></label>
   </div>
-  <div class="preview">
-    <h3 class="card__title">Así se verá</h3>
-    <p class="text-muted" style="margin-block:var(--space-1) var(--space-3)">Un texto de ejemplo para ver el tamaño y la letra.</p>
-    <button class="btn" type="button">Guardar deseo</button>
   </div>
-  <button class="btn btn--ghost" type="button" data-signout><Icon name="salir" /> Salir</button>
 
-  <!-- No reference counterpart (U3): the account actions kept from earlier decisions, in reference cards. -->
-  <div class="card">
-    <h2 class="card__title">Tu cuenta</h2>
-    <p class="text-small text-muted" id="who" hidden>Has entrado como <strong id="address"></strong>.</p>
-    <button class="btn btn--secondary btn--block" type="button" id="signout-all">Cerrar sesión en todos tus dispositivos</button>
-    <p class="text-small text-muted">Sales de Familista en el móvil, el ordenador y cualquier otro sitio donde hayas entrado.</p>
-  </div>
-  <div class="card">
-    <h2 class="card__title">Borrar mi cuenta</h2>
-    <p class="text-small text-muted">Se borra tu cuenta y todo lo que guarda, y no se puede deshacer. Te escribiremos un último correo para despedirnos.</p>
-    <div class="field">
-      <label class="field__label" for="delete-confirm">Para confirmar, escribe BORRAR</label>
-      <input class="input" id="delete-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+  <div class="card card--menu">
+    <div class="card--menu__head">
+      <h2 class="card__title">Tu cuenta</h2>
+      <p class="text-small text-muted" id="who" hidden>Has entrado como <strong id="address"></strong></p>
     </div>
-    <button class="btn btn--danger btn--block" type="button" id="delete" disabled>Borrar mi cuenta para siempre</button>
+    <button class="menu__item" type="button" data-signout><Icon name="salir" /> Salir de Familista</button>
+    <button class="menu__item" type="button" id="signout-all"><Icon name="cerrar" /> <span class="check__text">Cerrar sesión en todas partes<small>En el móvil, el ordenador y cualquier otro sitio</small></span></button>
+    <details class="drawer">
+      <summary class="menu__item menu__item--danger"><Icon name="borrar" /> Borrar mi cuenta</summary>
+      <div class="drawer__body">
+        <p class="text-small text-muted">Se borra tu cuenta y todo lo que guarda, y no se puede deshacer. Te escribiremos un último correo para despedirnos.</p>
+        <div class="field">
+          <label class="field__label" for="delete-confirm">Para confirmar, escribe BORRAR</label>
+          <input class="input" id="delete-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        </div>
+        <button class="btn btn--danger btn--block" type="button" id="delete" disabled>Borrar para siempre</button>
+      </div>
+    </details>
   </div>
   <Confirm />
 </Ajustes>
-
-<style>
-  /* The reference showcase's own rule for the preview (brand/components/index.src.html). */
-  .preview {
-    padding: var(--space-4);
-    border-radius: var(--radius-lg);
-    border: var(--border-width-hairline) dashed var(--border-strong);
-    background: var(--surface-sunken);
-  }
-</style>
 
 <script>
   import { api, busy, message } from '../../scripts/api';

@@ -20,17 +20,18 @@ import Scene from '../../components/Scene.astro';
 
   <Alert id="error" />
 
-  <ul class="list" id="members" hidden></ul>
+  <ul class="tiles" id="members" hidden></ul>
 
-  <a class="btn btn--block" id="invite" href="/familia/invitar" hidden>
-    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
-    Invitar
-  </a>
-
-  <button class="btn btn--secondary btn--block" type="button" id="managed-open" hidden>
-    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-persona"></use></svg>
-    Añadir a alguien sin cuenta
-  </button>
+  <div class="tiles">
+    <a class="tile tile--add" id="invite" href="/familia/invitar" hidden>
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
+      Invitar con un enlace
+    </a>
+    <button class="tile tile--add" type="button" id="managed-open" hidden>
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-perfil-gestionado"></use></svg>
+      Añadir a alguien sin cuenta
+    </button>
+  </div>
 
   <form class="card" id="managed-form" hidden novalidate>
     <h2 class="card__title">Añadir a alguien sin cuenta</h2>
@@ -49,8 +50,8 @@ import Scene from '../../components/Scene.astro';
     Añadir 3 miembros de prueba
   </button>
 
-  <div class="card" id="more" hidden>
-    <button class="btn btn--ghost btn--block" type="button" id="rename-open" hidden>Cambiar nombre de la familia</button>
+  <div class="card card--menu" id="more" hidden>
+    <button class="menu__item" type="button" id="rename-open" hidden><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-editar"></use></svg>Cambiar el nombre de la familia</button>
     <form class="stack" id="rename" hidden novalidate>
       <div class="field">
         <label class="field__label" for="rename-input">Nombre de la familia</label>
@@ -58,25 +59,9 @@ import Scene from '../../components/Scene.astro';
       </div>
       <button class="btn btn--block" type="submit" id="rename-save">Guardar nombre</button>
     </form>
-    <button class="btn btn--ghost btn--block" type="button" id="leave">
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-salir"></use></svg>
-      Salir de la familia
-    </button>
+    <button class="menu__item" type="button" id="leave"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-salir"></use></svg>Salir de la familia</button>
   </div>
 
-  <dialog class="dialog" id="manage" aria-labelledby="manage-title">
-    <form method="dialog">
-      <h3 class="dialog__title" id="manage-title"></h3>
-      <div class="dialog__actions">
-        <button class="btn btn--secondary" value="role" id="manage-role"></button>
-        <button class="btn btn--danger" value="remove" id="manage-remove">
-          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-borrar"></use></svg>
-          Quitar de la familia
-        </button>
-        <button class="btn btn--ghost" value="cancel">Cerrar</button>
-      </div>
-    </form>
-  </dialog>
   <Confirm />
 </App>
 
@@ -84,6 +69,7 @@ import Scene from '../../components/Scene.astro';
   import { api, busy, showAlert, type Result } from '../../scripts/api';
   import { load as fetchAndPaint } from '../../scripts/load';
   import { showToast } from '../../scripts/toast';
+  import { moreMenu, type MenuItem } from '../../scripts/piezas';
   import { PRUEBA_LABEL, pruebasOn } from '../../lib/pruebas';
   import {
     avatar,
@@ -161,75 +147,44 @@ import Scene from '../../components/Scene.astro';
 
   // --- Members ----------------------------------------------------------------
 
-  function title(m: Miembro): string {
-    if (m.yo) return `${m.nombre} (tú)`;
-    if (!m.gestionado) return m.nombre;
-    return `${m.nombre} (${m.tuyo ? 'lo gestionas tú' : `lo gestiona ${m.gestor ?? 'otra persona'}`})`;
+  /** The facts of a person in one line. */
+  function facts(m: Miembro): string {
+    const wishes = m.deseos === 0 ? 'Sin deseos todavía' : deseos(m.deseos);
+    if (!m.gestionado) return wishes;
+    return `${wishes} · ${m.tuyo ? 'lo gestionas tú' : `lo gestiona ${m.gestor ?? 'otra persona'}`}`;
   }
 
-  function iconButton(name: string, label: string, onClick: () => void): HTMLButtonElement {
-    const b = el('button', 'btn btn--ghost btn--icon');
-    b.type = 'button';
-    b.setAttribute('aria-label', label);
-    b.append(icon(name));
-    b.addEventListener('click', onClick);
-    return b;
+  /** What the viewer can do with a person; everyone can at least open their carta. */
+  function options(m: Miembro, card: HTMLElement): MenuItem[] {
+    const admin = family.rol === 'admin';
+    const items: MenuItem[] = [m.tuyo && m.gestionado ? { label: 'Escribir su carta', icon: 'editar', href: `/carta?perfil=${m.perfilId}` } : { label: 'Ver su carta', icon: 'carta', href: `/carta?perfil=${m.perfilId}` }];
+    if (admin && !m.gestionado) {
+      const makeAdmin = m.rol !== 'admin';
+      items.push({ label: makeAdmin ? 'Dar permiso para administrar' : 'Quitar permiso para administrar', icon: 'admin', run: () => setRole(m, makeAdmin ? 'admin' : 'miembro') });
+    }
+    if (admin || (m.gestionado && m.tuyo)) items.push({ label: 'Quitar de la familia', icon: 'borrar', danger: true, run: () => remove(m, card) });
+    return items;
   }
 
   function renderMembers() {
-    const list = $<HTMLUListElement>('#members');
-    list.replaceChildren();
-    const admin = family.rol === 'admin';
-    for (const m of family.miembros) {
-      const row = el('li', 'row-item');
-      const body = el('span', 'row-item__body');
-      const line = el('span', 'row-item__line');
-      line.append(el('span', 'row-item__title', title(m)));
-      if (m.rol === 'admin') line.append(badge('Administra', 'admin', 'accent'));
-      if (m.prueba) line.append(badge(PRUEBA_LABEL, undefined, 'warning'));
-      body.append(line, el('span', 'row-item__sub', deseos(m.deseos)));
-      const main = el('a', 'row-item__main');
-      main.href = `/perfil?perfil=${m.perfilId}`;
-      main.dataset.title = m.yo ? 'Mi perfil' : `Perfil de ${m.nombre}`;
-      main.setAttribute('aria-label', `Perfil de ${m.nombre}`);
-      main.append(avatar(m.nombre, m.perfilId, m.gestionado, '', m), body);
-      row.append(main);
-      if (m.gestionado) {
-        if (m.tuyo) {
-          const edit = el('a', 'btn btn--ghost btn--icon');
-          edit.href = `/carta?perfil=${m.perfilId}`;
-          edit.setAttribute('aria-label', `Editar carta de ${m.nombre}`);
-          edit.append(icon('editar'));
-          row.append(edit);
-        }
-        if (admin || m.tuyo) {
-          const del = iconButton('borrar', `Quitar a ${m.nombre} de la familia`, () => remove(m));
-          del.dataset.remove = String(m.perfilId);
-          row.append(del);
-        }
-      } else if (admin && !m.yo) {
-        row.append(iconButton('ajustes', `Opciones de ${m.nombre}`, () => manage(m)));
-      }
-      list.append(row);
-    }
-  }
-
-  const manageDialog = $<HTMLDialogElement>('#manage');
-
-  function manage(m: Miembro) {
-    $('#manage-title').textContent = m.nombre;
-    const makeAdmin = m.rol !== 'admin';
-    $('#manage-role').textContent = makeAdmin ? 'Hacer administradora' : 'Quitar de administradora';
-    manageDialog.returnValue = '';
-    manageDialog.addEventListener(
-      'close',
-      () => {
-        if (manageDialog.returnValue === 'role') setRole(m, makeAdmin ? 'admin' : 'miembro');
-        if (manageDialog.returnValue === 'remove') remove(m);
-      },
-      { once: true },
+    $<HTMLUListElement>('#members').replaceChildren(
+      ...family.miembros.map((m) => {
+        const card = el('li', 'tile');
+        const main = el('a', 'tile__link');
+        main.href = `/perfil?perfil=${m.perfilId}`;
+        main.dataset.title = m.yo ? 'Mi perfil' : `Perfil de ${m.nombre}`;
+        const body = el('span', 'tile__body');
+        body.append(el('span', 'tile__title', m.yo ? `${m.nombre} (tú)` : m.nombre), el('span', 'tile__sub', facts(m)));
+        const state = el('span', 'tile__state');
+        if (m.rol === 'admin') state.append(badge('Administra', 'admin', 'accent'));
+        if (m.prueba) state.append(badge(PRUEBA_LABEL, undefined, 'warning'));
+        if (state.childElementCount) body.append(state);
+        main.append(avatar(m.nombre, m.perfilId, m.gestionado, 'lg', m), body);
+        card.append(main);
+        if (!m.yo) card.append(moreMenu(`Opciones de ${m.nombre}`, options(m, card)));
+        return card;
+      }),
     );
-    manageDialog.showModal();
   }
 
   async function setRole(m: Miembro, rol: 'admin' | 'miembro') {
@@ -239,19 +194,16 @@ import Scene from '../../components/Scene.astro';
     notify(rol === 'admin' ? `${m.nombre} ya administra la familia.` : 'Hecho.');
   }
 
-  async function remove(m: Miembro) {
+  async function remove(m: Miembro, card: HTMLElement) {
     const extra = m.gestionado ? '' : ' También saldrán las personas que gestiona.';
     const ok = await confirmAction(`¿Quitar a ${m.nombre}?`, `Dejará de ver la familia y sus cartas.${extra}`, 'Quitar');
     if (!ok) return;
-    const row = document.querySelector<HTMLButtonElement>(`[data-remove="${m.perfilId}"]`);
-    if (row) {
-      row.disabled = true;
-      row.setAttribute('aria-busy', 'true');
-    }
+    card.inert = true;
+    card.setAttribute('aria-busy', 'true');
     const r = await api('DELETE', `${base}/miembros/${m.perfilId}`);
     if (!r.ok) {
-      row?.removeAttribute('aria-busy');
-      if (row) row.disabled = false;
+      card.inert = false;
+      card.removeAttribute('aria-busy');
       return actionFail(r.code, r.status);
     }
     await load();

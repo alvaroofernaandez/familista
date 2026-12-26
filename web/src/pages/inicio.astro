@@ -6,10 +6,6 @@ import Scene from '../components/Scene.astro';
 ---
 
 <App title="Tus familias · Familista" heading="Tus familias">
-  <a slot="action" class="btn btn--secondary" href="/familia/nueva" id="new" hidden>
-    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
-    Crear familia
-  </a>
   <Alert id="error" />
   <Loading label="Cargando tus familias" shape="families" />
   <ul class="fam-grid" id="families" hidden></ul>
@@ -26,7 +22,9 @@ import Scene from '../components/Scene.astro';
 <script>
   import { showAlert, type Result } from '../scripts/api';
   import { load as fetchAndPaint } from '../scripts/load';
-  import { avatar, badge, drawnCover, el, familyHue, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
+  import { avatar, badge, drawnCover, el, familyHue, icon, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
+  import { dateLeaf } from '../scripts/piezas';
+  import { countdown } from '../lib/cuenta';
 
   const alert = document.querySelector<HTMLElement>('#error');
 
@@ -55,19 +53,32 @@ import Scene from '../components/Scene.astro';
     meta.append(stack, el('span', 'fam-card__count', people(f.miembros)));
     if (f.rol === 'admin') cover.append(badge('La administras', undefined, 'accent'));
     body.append(meta);
-    card.append(cover, body);
+    card.append(cover, body, nextUp(f));
     // The cover grows into the one of the family screen.
     card.addEventListener('click', () => cover.style.setProperty('view-transition-name', 'family-cover'));
     return card;
   }
 
+  /** What the family is waiting for: the foot of its card. */
+  function nextUp(f: Familia): HTMLElement {
+    const foot = el('span', 'fam-card__next');
+    const text = el('span', 'fam-card__next-text');
+    if (f.proxima) {
+      text.append(el('b', '', f.proxima.nombre), el('span', '', countdown(f.proxima.dias)));
+      foot.append(dateLeaf(f.proxima, 'sm'), text);
+    } else {
+      text.append(el('span', '', f.rol === 'admin' ? 'Sin fechas a la vista. Añade una ocasión.' : 'Sin fechas a la vista'));
+      foot.append(icon('ocasion'), text);
+    }
+    return foot;
+  }
+
   /** The last tile of the grid: start another family. */
   function addCard(): HTMLLIElement {
-    const link = el('a', 'fam-card fam-card--add');
+    const link = el('a', 'tile tile--add');
     link.href = '/familia/nueva';
-    link.innerHTML = '<svg class="icon" width="32" height="32" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>';
-    link.append(el('span', 'fam-card__title', 'Crear otra familia'));
-    const item = el('li');
+    link.append(icon('anadir'), 'Crear otra familia');
+    const item = el('li', 'fam-grid__add');
     item.append(link);
     return item;
   }
@@ -82,7 +93,6 @@ import Scene from '../components/Scene.astro';
     const list = document.querySelector<HTMLUListElement>('#families')!;
     const families = r.data.familias;
     document.querySelector<HTMLElement>('#empty')!.hidden = families.length > 0;
-    document.querySelector<HTMLElement>('#new')!.hidden = families.length === 0;
     list.hidden = families.length === 0;
     list.replaceChildren();
     for (const f of families) {

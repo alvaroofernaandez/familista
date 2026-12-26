@@ -152,12 +152,12 @@ export function startRoom(hooks: RoomHooks): void {
 
   function buildCard(p: (typeof POLLS)[number]): Card {
     const section = $(`#room-${p.tipo}`);
-    const head = el('div', 'row row--between');
+    const head = el('div', 'row row--between row--wrap');
     const title = el('h2', 'card__title', p.title);
     title.id = `room-${p.tipo}-title`;
     head.append(title);
     const voters = el('div');
-    const options = el('ul', 'list');
+    const options = el('ul', p.tipo === 'presupuesto' ? 'list list--grid' : 'list');
     const note = el('p', 'text-small text-muted');
     const add = el('div');
     const close = el('button', 'btn btn--secondary');
@@ -257,20 +257,20 @@ export function startRoom(hooks: RoomHooks): void {
   function option(p: (typeof POLLS)[number], o: { id: number; valor: string }): Option {
     const li = el('li');
     li.dataset.key = String(o.id);
-    const label = el('label', 'check amigo-opt');
+    const label = el('label', 'check option');
     const input = el('input');
     input.type = 'radio';
     input.name = `voto-${p.tipo}`;
     input.dataset.focus = `opt-${p.tipo}-${o.id}`;
     input.addEventListener('change', () => vote(p.tipo, voter[p.tipo], o.id));
-    const body = el('span', 'amigo-opt__body');
-    const line = el('span', 'amigo-opt__line');
+    const body = el('span', 'option__body');
+    const line = el('span', 'option__line');
     const won = badge('Ganadora', 'corona', 'highlight');
-    const count = el('span', 'amigo-opt__count');
-    line.append(el('span', 'amigo-opt__value', p.format(o.valor)), won, count);
-    const bar = el('span', 'amigo-opt__bar');
+    const count = el('span', 'option__count');
+    line.append(el('span', 'option__value', p.format(o.valor)), won, count);
+    const bar = el('span', 'option__bar');
     bar.setAttribute('aria-hidden', 'true');
-    const fill = el('span', 'amigo-opt__fill');
+    const fill = el('span', 'option__fill');
     bar.append(fill);
     body.append(line, bar);
     label.append(input, body);
@@ -291,7 +291,7 @@ export function startRoom(hooks: RoomHooks): void {
     card.head.replaceChildren(card.head.firstElementChild!, v.cerrada ? badge(pollBadge(true, s.sorteado), 'exito', 'success') : badge(pollBadge(false, s.sorteado), undefined, 'info'));
 
     // With several perfiles to vote for (a child you manage), pick whose vote you are casting.
-    if (voters.length > 1) {
+    if (voters.length > 1 && !locked) {
       const seg = el('div', 'segmented');
       seg.setAttribute('role', 'radiogroup');
       seg.setAttribute('aria-label', `Quién vota en ${p.label.toLowerCase()}`);
@@ -316,9 +316,12 @@ export function startRoom(hooks: RoomHooks): void {
 
     const own = v.misVotos[String(active)];
     card.options.hidden = v.opciones.length === 0;
+    const rows = pollRows(v);
+    const settled = rows.some((row) => row.ganadora);
     place(
       card.options,
-      pollRows(v).map((row) => {
+      // Once closed, only what was decided stays.
+      rows.filter((row) => !v.cerrada || !settled || row.ganadora).map((row) => {
         const o = options.get(row.id) ?? option(p, row);
         options.set(row.id, o);
         o.label.toggleAttribute('data-lider', row.lider);
@@ -374,23 +377,30 @@ export function startRoom(hooks: RoomHooks): void {
       if (s.resultados.length === 0) {
         nodes.push(el('p', 'notice', 'No participas en este sorteo.'));
       }
-      const list = el('ul', 'list');
+      const list = el('ul', 'tiles');
       for (const r of s.resultados) {
-        const li = el('li', 'row-item amigo-result');
-        const body = el('span', 'row-item__body');
+        const li = el('li', 'tile tile--mine tile--wrap');
+        const link = el('a', 'tile__link');
+        link.href = `/perfil?perfil=${r.para.perfilId}&id=${s.ocasion.familiaId}`;
+        link.dataset.title = `Perfil de ${r.para.nombre}`;
+        const body = el('span', 'tile__body');
         body.append(
-          el('span', 'row-item__sub', s.resultados.length > 1 ? `${r.nombre} regala a` : 'Regalas a'),
-          el('span', 'row-item__title', r.para.nombre),
+          el('span', 'tile__sub', s.resultados.length > 1 ? `${r.nombre} regala a` : 'Regalas a'),
+          el('span', 'tile__title tile__title--big', r.para.nombre),
+          el('span', 'tile__sub', 'Mira sus tallas y lo que le gusta'),
         );
+        link.append(avatar(r.para.nombre, r.para.perfilId, false, 'xl', r.para), body);
         const again = el('button', 'btn btn--ghost');
         again.type = 'button';
         again.append(icon('ojo'), ' Volver a ver');
         again.setAttribute('aria-label', `Volver a ver el resultado de ${r.nombre}`);
         again.addEventListener('click', () => hooks.onDraw?.({ ...st!, resultados: [r] }, 0));
-        li.append(avatar(r.para.nombre, r.para.perfilId, false, '', r.para), body, again);
+        li.append(link, again);
         list.append(li);
       }
       nodes.push(list);
+      // Whom to give to is now what people come for: it goes first.
+      $('#room-live').after($('#room-draw'));
       if (s.esAdmin) {
         const redo = el('button', 'btn btn--secondary');
         redo.type = 'button';

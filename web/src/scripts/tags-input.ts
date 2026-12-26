@@ -8,6 +8,8 @@ export function tagsInput(area: HTMLTextAreaElement, entry: HTMLInputElement, ad
   const set = (items: string[]) => {
     area.value = joinItems(items);
     render();
+    // The form hears about it like any other field.
+    area.dispatchEvent(new Event('change', { bubbles: true }));
   };
 
   const chip = (text: string, i: number) => {

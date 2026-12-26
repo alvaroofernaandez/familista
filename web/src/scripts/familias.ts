@@ -9,7 +9,7 @@ export const PENDING_INVITE_KEY = 'familista.invitacion';
 
 /** A member shown in the avatar stack of a family card. */
 export type Persona = { id: number; nombre: string; foto: string; color: string };
-export type Familia = { id: number; nombre: string; rol: 'admin' | 'miembro'; miembros: number; portada: string; personas: Persona[] };
+export type Familia = { id: number; nombre: string; rol: 'admin' | 'miembro'; miembros: number; portada: string; personas: Persona[]; proxima: Ocasion | null };
 export type Miembro = {
   perfilId: number;
   nombre: string;
@@ -181,15 +181,14 @@ const STARS = [[14, 10, 30, -14], [92, 74, 18, 12], [150, 6, 22, 20], [224, 64, 
 /** The tint of a family without a photo, picked by id. */
 export const familyHue = (id: number): string => HUES[id % HUES.length];
 
-/** The drawn cover of a family without a photo: stars on a tint picked by id, and the initial. */
-export function drawnCover(f: { id: number; nombre: string }): HTMLElement {
-  const cover = el('span', 'fam-card__cover');
+/** The hand-drawn stars behind a cover or a header. */
+export function stars(flip = false): SVGSVGElement {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'fam-card__stars');
   svg.setAttribute('viewBox', '0 0 320 120');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
   svg.setAttribute('aria-hidden', 'true');
-  if (f.id % 2 === 1) svg.setAttribute('data-flip', '');
+  if (flip) svg.setAttribute('data-flip', '');
   for (const [x, y, size, turn] of STARS) {
     const use = document.createElementNS(NS, 'use');
     use.setAttribute('href', '/icons/sprite.svg#i-deseo-estrella');
@@ -200,8 +199,14 @@ export function drawnCover(f: { id: number; nombre: string }): HTMLElement {
     use.setAttribute('transform', `rotate(${turn} ${x + size / 2} ${y + size / 2})`);
     svg.append(use);
   }
+  return svg;
+}
+
+/** The drawn cover of a family without a photo: stars on a tint picked by id, and the initial. */
+export function drawnCover(f: { id: number; nombre: string }): HTMLElement {
+  const cover = el('span', 'fam-card__cover');
   const initial = el('span', 'fam-card__initial', Array.from(f.nombre.trim())[0] ?? '?');
   initial.setAttribute('aria-hidden', 'true');
-  cover.append(svg, initial);
+  cover.append(stars(f.id % 2 === 1), initial);
   return cover;
 }

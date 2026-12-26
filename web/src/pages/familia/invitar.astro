@@ -19,50 +19,44 @@ import Scene from '../../components/Scene.astro';
     </div>
   </div>
 
-  <div class="card" id="page" hidden>
-    <CardHead level="h2" title="Invita a tu familia" icon="invitar" ledeId="intro" />
+  <div class="stack" id="page" hidden>
     <Alert id="error" />
-
-    <div class="stack" id="link-block" hidden>
-      <div class="card card--sunken card--flat" style="flex-direction:row;align-items:center">
-        <svg class="icon icon--lg" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
-        <span class="grow">
-          <strong>Enlace de invitación</strong><br />
-          <span class="text-small text-muted" id="link-note"></span>
-        </span>
+    <section class="card" aria-label="Con un enlace">
+      <span class="card__more" id="link-more"></span>
+      <CardHead level="h2" title="Invita a tu familia" icon="invitar" ledeId="intro" />
+      <div class="stack" id="link-block" hidden>
+        <div class="field">
+          <label class="field__label" for="invite-url">Tu enlace</label>
+          <input class="input" id="invite-url" type="text" readonly autocomplete="off" spellcheck="false" aria-describedby="link-note" />
+          <span class="field__hint" id="link-note"></span>
+        </div>
+        <button class="btn btn--block" type="button" id="invite-share" hidden>
+          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-compartir"></use></svg>
+          Compartir enlace
+        </button>
+        <button class="btn btn--secondary btn--block" type="button" id="invite-copy">
+          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
+          Copiar enlace
+        </button>
       </div>
-      <div class="field">
-        <label class="field__label" for="invite-url">Tu enlace</label>
-        <input class="input" id="invite-url" type="text" readonly autocomplete="off" spellcheck="false" />
-      </div>
-      <button class="btn btn--block" type="button" id="invite-share" hidden>
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-compartir"></use></svg>
-        Compartir enlace
+      <button class="btn btn--block" type="button" id="invite-create" hidden>
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
+        Crear enlace de invitación
       </button>
-      <button class="btn btn--secondary btn--block" type="button" id="invite-copy">Copiar enlace</button>
-    </div>
+    </section>
 
-    <button class="btn btn--secondary btn--block" type="button" id="invite-create" hidden>
-      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-enlace"></use></svg>
-      Crear enlace de invitación
-    </button>
-
-    <form class="stack" id="email-form" novalidate>
+    <form class="card" id="email-form" novalidate>
+      <h2 class="card__title">O por correo</h2>
       <div class="field">
-        <label class="field__label" for="email">O envíalo por correo</label>
+        <label class="field__label" for="email">Su correo</label>
         <input class="input" id="email" name="email" type="email" placeholder="correo@ejemplo.es" autocomplete="off" aria-describedby="email-error" />
         <span class="field__error" id="email-error" hidden>Revisa el correo: parece que le falta algo.</span>
       </div>
-      <button class="btn btn--ghost btn--block" type="submit" id="email-submit">
+      <button class="btn btn--secondary btn--block" type="submit" id="email-submit">
         <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
-        Invitar
+        Enviar invitación
       </button>
     </form>
-
-    <div class="row row--wrap" id="admin-links" hidden style="justify-content:center">
-      <button class="btn btn--ghost" type="button" id="invite-renew">Crear otro enlace</button>
-      <button class="btn btn--ghost" type="button" id="invite-revoke">Anular enlace</button>
-    </div>
   </div>
   <Confirm />
 </App>
@@ -72,6 +66,7 @@ import Scene from '../../components/Scene.astro';
   import { load as fetchAndPaint } from '../../scripts/load';
   import { showToast } from '../../scripts/toast';
   import { confirmAction, message, type Detalle } from '../../scripts/familias';
+  import { moreMenu } from '../../scripts/piezas';
   import { aLaFamilia } from '../../lib/familia';
 
   const id = Number(new URLSearchParams(location.search).get('id'));
@@ -117,12 +112,14 @@ import Scene from '../../components/Scene.astro';
     $('#intro').textContent = `Quien abra el enlace podrá unirse ${aLaFamilia(family.nombre)}.`;
     $('#link-block').hidden = inv === null;
     $('#invite-create').hidden = admin ? inv !== null : true;
-    $('#admin-links').hidden = !(admin && inv);
+    $('#link-more').hidden = !(admin && inv);
     if (!inv) return;
     const n = daysLeft(inv.expiresAt);
-    $('#link-note').textContent = `Listo para compartir. Caduca dentro de ${n} ${n === 1 ? 'día' : 'días'}.`;
+    $('#link-note').textContent = `Caduca dentro de ${n} ${n === 1 ? 'día' : 'días'}.`;
     $<HTMLInputElement>('#invite-url').value = inv.url;
-    $('#invite-share').hidden = typeof navigator.share !== 'function';
+    const canShare = typeof navigator.share === 'function';
+    $('#invite-share').hidden = !canShare;
+    $('#invite-copy').classList.toggle('btn--secondary', canShare); // one main button, whichever this device has
   }
 
   async function load() {
@@ -139,8 +136,8 @@ import Scene from '../../components/Scene.astro';
     render();
   }
 
-  async function createInvite(button: HTMLButtonElement) {
-    const restore = busy(button, 'Creando…');
+  async function createInvite() {
+    const restore = busy($<HTMLButtonElement>(family.invitacion ? '#invite-copy' : '#invite-create'), 'Creando…');
     const r = await api<Detalle['invitacion']>('POST', `${base}/invitacion`);
     restore();
     if (!r.ok) return actionFail(r.code, r.status);
@@ -149,13 +146,12 @@ import Scene from '../../components/Scene.astro';
     toast('Enlace listo para compartir.');
   }
 
-  $<HTMLButtonElement>('#invite-create').addEventListener('click', (e) => createInvite(e.currentTarget as HTMLButtonElement));
-  $<HTMLButtonElement>('#invite-renew').addEventListener('click', async (e) => {
-    const button = e.currentTarget as HTMLButtonElement;
+  $<HTMLButtonElement>('#invite-create').addEventListener('click', createInvite);
+  async function renewInvite() {
     const ok = await confirmAction('¿Crear otro enlace?', 'El enlace de ahora dejará de funcionar.', 'Crear otro', 'enlace');
-    if (ok) createInvite(button);
-  });
-  $<HTMLButtonElement>('#invite-revoke').addEventListener('click', async () => {
+    if (ok) createInvite();
+  }
+  async function revokeInvite() {
     const ok = await confirmAction('¿Anular el enlace?', 'Nadie más podrá unirse con él. Puedes crear otro cuando quieras.', 'Anular enlace', 'enlace');
     if (!ok) return;
     const r = await api('DELETE', `${base}/invitacion`);
@@ -163,7 +159,13 @@ import Scene from '../../components/Scene.astro';
     family.invitacion = null;
     render();
     toast('Enlace anulado.');
-  });
+  }
+  $('#link-more').append(
+    moreMenu('Opciones del enlace', [
+      { label: 'Crear otro enlace', icon: 'enlace', run: renewInvite },
+      { label: 'Anular enlace', icon: 'borrar', danger: true, run: revokeInvite },
+    ]),
+  );
   const urlInput = $<HTMLInputElement>('#invite-url');
   urlInput.addEventListener('focus', () => urlInput.select());
   $<HTMLButtonElement>('#invite-copy').addEventListener('click', async () => {

@@ -14,7 +14,9 @@ interface Props {
   hidden?: boolean;
 }
 const { id = 'loading', label, shape, hidden = false } = Astro.props;
-const people = shape === 'rows' ? 4 : 3;
+const tiles = { rows: 4, family: 3, occasion: 4 }[shape as string] ?? 0;
+/** The screens led by a tinted header, and what stands in it. */
+const hero = { occasion: 'skeleton--leaf-lg', wishes: 'skeleton--portrait', profile: 'skeleton--portrait' }[shape as string];
 ---
 
 <div class:list={['loading', `loading--${shape}`]} id={id} role="status" aria-busy="true" hidden={hidden}>
@@ -29,48 +31,33 @@ const people = shape === 'rows' ? 4 : 3;
               <span class="skeleton skeleton--title"></span>
               <span class="fam-card__meta"><span class="skeleton skeleton--dot"></span><span class="skeleton skeleton--w40"></span></span>
             </span>
+            <span class="fam-card__next"><span class="skeleton skeleton--leaf-sm"></span><span class="loading__lines"><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w40"></span></span></span>
           </div>
         ))}
       </div>
     )}
     {shape === 'family' && <span class="cover--hero skeleton"></span>}
-    {shape === 'family' && (
-      <div class="card">
-        <span class="row"><span class="skeleton skeleton--avatar"></span><span class="loading__lines"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--w60"></span></span></span>
-        <span class="skeleton skeleton--button"></span>
+    {hero && (
+      <div class="hero loading__hero">
+        <span class:list={['skeleton', hero]}></span>
+        <span class="loading__lines"><span class="skeleton skeleton--w40"></span><span class="skeleton skeleton--heading"></span><span class="skeleton skeleton--w60"></span></span>
       </div>
     )}
-    {shape === 'occasion' && (
-      <div class="card">
-        <span class="skeleton skeleton--badge"></span>
-        <span class="skeleton skeleton--heading"></span>
-        <span class="skeleton skeleton--w60"></span>
-      </div>
-    )}
-    {shape === 'wishes' && (
-      <div class="card">
-        <span class="row"><span class="skeleton skeleton--avatar"></span><span class="loading__lines"><span class="skeleton skeleton--w40"></span><span class="skeleton skeleton--w60"></span></span></span>
-        <span class="skeleton skeleton--badge"></span>
-      </div>
-    )}
-    {shape === 'wishes' && [0, 1, 2].map(() => (
-      <div class="wish">
-        <span class="wish__head"><span class="wish__thumb skeleton"></span><span class="loading__lines"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--w90"></span></span></span>
-        <span class="skeleton skeleton--badge"></span>
-      </div>
-    ))}
     {(shape === 'family' || shape === 'occasion') && <span class="skeleton skeleton--title"></span>}
-    {(shape === 'family' || shape === 'occasion' || shape === 'rows') && (
-      <div class="list">
-        {Array.from({ length: people }, () => (
-          <div class="row-item"><span class="skeleton skeleton--avatar"></span><span class="loading__lines"><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w40"></span></span></div>
+    {tiles > 0 && (
+      <div class="tiles">
+        {Array.from({ length: tiles }, () => (
+          <div class="tile"><span class="tile__link"><span class:list={['skeleton', shape === 'family' ? 'skeleton--leaf' : 'skeleton--avatar']}></span><span class="loading__lines"><span class="skeleton skeleton--w60"></span><span class="skeleton skeleton--w40"></span></span></span></div>
         ))}
       </div>
     )}
-    {shape === 'profile' && (
-      <div class="card">
-        <span class="row"><span class="skeleton skeleton--portrait"></span><span class="loading__lines"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--w90"></span></span></span>
-        <span class="skeleton skeleton--button"></span>
+    {shape === 'wishes' && (
+      <div class="wishes">
+        {[0, 1, 2].map(() => (
+          <div class="wish">
+            <span class="wish__head"><span class="wish__thumb skeleton"></span><span class="loading__lines"><span class="skeleton skeleton--title"></span><span class="skeleton skeleton--w40"></span></span></span>
+          </div>
+        ))}
       </div>
     )}
     {(shape === 'form' || shape === 'profile') && (

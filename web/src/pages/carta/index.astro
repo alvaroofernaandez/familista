@@ -33,19 +33,26 @@ import Scene from '../../components/Scene.astro';
     </div>
   </div>
 
-  <section class="card" id="intro" aria-label="De quién y para cuándo" hidden>
-    <a class="fam-people__link" id="who" href="/perfil">
-      <span id="who-avatar"></span>
-      <span class="row-item__body">
-        <span class="row-item__title" id="who-name"></span>
-        <span class="row-item__sub">Ver perfil, tallas y gustos</span>
-      </span>
-    </a>
-    <div class="row row--wrap">
-      <span class="badge badge--highlight" id="intro-occasion"></span>
-      <span class="text-small text-muted" id="intro-text">La verá tu familia.</span>
+  <section class="hero" id="intro" aria-label="De quién y para cuándo" hidden>
+    <span id="who-avatar"></span>
+    <div class="hero__body">
+      <span class="hero__kind" id="intro-occasion"></span>
+      <p class="hero__name" id="who-name"></p>
+      <p class="text-small" id="intro-text"></p>
+      <a class="btn btn--secondary" id="who" href="/perfil">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-persona"></use></svg>
+        <span id="who-label"></span>
+      </a>
     </div>
   </section>
+
+  <div class="bar" id="bar" hidden>
+    <h2 class="card__title" id="bar-count" aria-live="polite"></h2>
+    <button class="btn btn--ghost" type="button" id="sort" aria-pressed="false">
+      <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-ordenar"></use></svg>
+      <span>Ordenar</span>
+    </button>
+  </div>
 
   <div class="tabs" role="group" aria-label="Filtrar deseos" id="filters" hidden>
     <button class="chip" type="button" data-filter="todos" aria-pressed="true">Todos</button>
@@ -53,7 +60,7 @@ import Scene from '../../components/Scene.astro';
     <button class="chip" type="button" data-filter="mias" aria-pressed="false">Mis reservas</button>
   </div>
 
-  <div class="stack" id="wishes" hidden></div>
+  <div class="wishes" id="wishes" hidden></div>
 
   <div class="card" id="empty" hidden>
     <div class="empty">
@@ -75,8 +82,8 @@ import Scene from '../../components/Scene.astro';
     </div>
   </div>
 
-  <button class="btn btn--secondary btn--block" type="button" id="copy-open" hidden>
-    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
+  <button class="tile tile--add" type="button" id="copy-open" hidden>
+    <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-carta"></use></svg>
     Copiar de otra ocasión
   </button>
 
@@ -110,7 +117,8 @@ import Scene from '../../components/Scene.astro';
 
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
-  import { avatar, confirmAction, el, icon, message, badge } from '../../scripts/familias';
+  import { avatar, badge, confirmAction, deseos, el, icon, message, stars } from '../../scripts/familias';
+  import { moreMenu, personHue } from '../../scripts/piezas';
   import { setTitle } from '../../scripts/load';
   import { recall, remember } from '../../lib/recuerdo';
   import { inOrder, moved, serial } from '../../lib/carta-lista';
@@ -119,7 +127,7 @@ import Scene from '../../components/Scene.astro';
   import { showToast } from '../../scripts/toast';
   import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
   import { cartaCandidates, type CartaOccasion } from '../../lib/cartas-ocasion';
-  import { occasionTheme } from '../../lib/themes';
+  import { occasionLook, occasionTheme } from '../../lib/themes';
 
   const params = new URLSearchParams(location.search);
   const perfil = Number(params.get('perfil'));
@@ -137,6 +145,8 @@ import Scene from '../../components/Scene.astro';
   let confirmed: number[] = [];
   const send = serial();
   let filter: 'todos' | 'libres' | 'mias' = 'todos';
+  // The own list while its wishes are being put in order.
+  let sorting = false;
 
   const panels = ['#missing', '#offline'];
   function only(show?: string) {
@@ -147,12 +157,12 @@ import Scene from '../../components/Scene.astro';
     $('#loading').hidden = true;
     if (status === 401) return location.replace('/entrar');
     if (status === 404) {
-      for (const s of ['#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link', '#copy-open']) $(s).hidden = true;
+      for (const s of ['#intro', '#filters', '#bar', '#wishes', '#empty', '#none-free', '#add-link', '#copy-open']) $(s).hidden = true;
       setTitle('Carta');
       return only('#missing');
     }
     if (code === 'offline') {
-      for (const s of ['#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link', '#copy-open']) $(s).hidden = true;
+      for (const s of ['#intro', '#filters', '#bar', '#wishes', '#empty', '#none-free', '#add-link', '#copy-open']) $(s).hidden = true;
       return only('#offline');
     }
     showAlert(alert, message(code));
@@ -257,13 +267,16 @@ import Scene from '../../components/Scene.astro';
     $<HTMLAnchorElement>('#empty-add').href = add.href;
     const who = $<HTMLAnchorElement>('#who');
     who.href = `/perfil?perfil=${perfil}`;
-    $('#who-avatar').replaceChildren(avatar(name, perfil, editable && !propia, '', carta.perfil));
-    $('#who-name').textContent = propia ? 'Tu perfil' : `Perfil de ${name}`;
-    const badgeEl = $('#intro-occasion');
-    badgeEl.replaceChildren(icon('corona'), carta.ocasion.nombre);
-    $('#intro-text').hidden = !editable;
+    $('#who-avatar').replaceChildren(avatar(name, perfil, editable && !propia, 'xl', carta.perfil));
+    $('#who-name').textContent = name;
+    $('#who-label').textContent = propia ? 'Tu perfil' : 'Tallas y gustos';
+    const intro = $('#intro');
+    intro.dataset.hue = personHue(perfil, carta.perfil.color);
+    if (!intro.querySelector('.fam-card__stars')) intro.prepend(stars());
+    $('#intro-occasion').replaceChildren(icon(occasionLook(carta.ocasion).icon), carta.ocasion.nombre);
+    $('#intro-text').textContent = propia ? 'La verá toda tu familia.' : editable ? 'La escribes tú y la verá la familia.' : 'Lo que le haría ilusión.';
     $('#copy-open').hidden = !editable;
-    $('#intro').hidden = false;
+    intro.hidden = false;
     $('#filters').hidden = editable || carta.deseos.length === 0;
     paint();
   }
@@ -283,7 +296,17 @@ import Scene from '../../components/Scene.astro';
       const mine = reservas.get(d.id);
       return filter === 'libres' ? mine === undefined : mine === true;
     });
+    const last = carta.deseos.length - 1;
+    if (last < 1) sorting = false;
+    list.classList.toggle('wishes--sorting', sorting);
     shown.forEach((d) => list.append(wish(d)));
+    $('#bar').hidden = !editable || last < 0;
+    $('#bar-count').textContent = deseos(last + 1);
+    const sort = $('#sort');
+    sort.hidden = last < 1;
+    sort.setAttribute('aria-pressed', String(sorting));
+    sort.querySelector('span')!.textContent = sorting ? 'Listo' : 'Ordenar';
+    sort.querySelector('use')!.setAttribute('href', `/icons/sprite.svg#i-${sorting ? 'exito' : 'ordenar'}`);
     list.querySelector(`[data-key="${fresh}"]`)?.setAttribute('data-fresh', '');
     list.hidden = shown.length === 0;
     const none = carta.deseos.length === 0;
@@ -296,80 +319,101 @@ import Scene from '../../components/Scene.astro';
     $('#none-text').textContent = filter === 'libres' ? 'Ya no queda ningún deseo libre.' : 'Lo que reserves aparecerá aquí.';
   }
 
+  /** What a wish looks like: the photo of the shop, or a drawing. */
+  function thumb(d: Deseo, drawing: string): HTMLElement {
+    const box = el('div', 'wish__thumb');
+    box.append(icon(drawing));
+    if (d.preview?.imagen) {
+      const img = el('img');
+      img.src = d.preview.imagen;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('error', () => img.remove(), { once: true });
+      box.append(img);
+    }
+    return box;
+  }
+
   function wish(d: Deseo): HTMLElement {
     const editable = carta.perfil.editable;
     const mine = editable ? undefined : reservas.get(d.id);
-    const article = el('article', d.ilusion ? 'wish wish--priority' : 'wish');
+    const article = el('article', 'wish');
     article.dataset.key = String(d.id);
     if (!editable) article.dataset.reservation = mine === undefined ? 'free' : mine ? 'mine' : 'other';
 
-    const head = el('div', 'wish__head');
-    const thumb = el('div', 'wish__thumb');
-    thumb.append(icon(editable || mine === undefined ? 'deseo-estrella' : 'regalo'));
     const main = el('div', 'wish__main');
-    main.append(el('h2', 'wish__title', d.titulo));
-    if (d.nota) main.append(el('p', 'wish__note', d.nota));
-    head.append(thumb, main);
-    const meta = el('div', 'wish__meta');
-    let tools: HTMLElement | undefined;
+    if (d.ilusion) main.append(badge('Mucha ilusión', 'deseo-estrella', 'highlight'));
+    const title = el('h2', 'wish__title');
+    const edit = `/carta/deseo?ocasion=${ocasion}&perfil=${perfil}&deseo=${d.id}`;
+    if (editable && !sorting) {
+      // The whole card opens the wish; the menu and the shop stay above it.
+      const open = el('a', 'wish__open', d.titulo);
+      open.href = edit;
+      title.append(open);
+    } else title.textContent = d.titulo;
+    main.append(title);
+    if (d.precioCents !== null) main.append(el('p', 'wish__price', euros(d.precioCents)));
+
+    const head = el('div', 'wish__head');
+    head.append(thumb(d, editable || mine === undefined ? 'deseo-estrella' : 'regalo'), main);
     if (editable) {
-      tools = el('div', 'wish__tools');
-      const edit = el('a', 'btn btn--ghost btn--icon');
-      edit.href = `/carta/deseo?ocasion=${ocasion}&perfil=${perfil}&deseo=${d.id}`;
-      edit.setAttribute('aria-label', 'Editar deseo');
-      edit.append(icon('editar'));
-      const del = el('button', 'btn btn--ghost btn--icon');
-      del.type = 'button';
-      del.setAttribute('aria-label', 'Quitar deseo');
-      del.append(icon('borrar'));
-      del.addEventListener('click', () => remove(d));
-      const index = carta.deseos.indexOf(d);
-      const up = el('button', 'btn btn--ghost btn--icon');
-      up.type = 'button';
-      up.setAttribute('aria-label', `Subir ${d.titulo}`);
-      up.dataset.move = `${d.id}:-1`;
-      up.disabled = index === 0;
-      up.append(icon('subir'));
-      up.addEventListener('click', () => move(d, -1));
-      const down = el('button', 'btn btn--ghost btn--icon');
-      down.type = 'button';
-      down.setAttribute('aria-label', `Bajar ${d.titulo}`);
-      down.dataset.move = `${d.id}:1`;
-      down.disabled = index === carta.deseos.length - 1;
-      down.append(icon('bajar'));
-      down.addEventListener('click', () => move(d, 1));
-      tools.append(up, down, edit, del);
+      head.append(
+        sorting
+          ? movers(d)
+          : moreMenu(`Opciones de ${d.titulo}`, [
+              { label: 'Editar', icon: 'editar', href: edit },
+              { label: 'Quitar', icon: 'borrar', danger: true, run: () => remove(d) },
+            ]),
+      );
     }
     article.append(head);
+    if (d.nota && !sorting) article.append(el('p', 'wish__note', d.nota));
 
-    if (d.precioCents !== null || d.enlace || editable) {
-      if (d.precioCents !== null) meta.append(el('span', 'wish__price', euros(d.precioCents)));
-      if (d.enlace) {
-        const a = el('a', '', 'Ver en la tienda');
-        a.href = d.enlace;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer nofollow';
-        meta.append(a);
-      }
-      if (tools) meta.append(tools);
-      article.append(meta);
+    const foot = el('div', 'wish__foot');
+    if (d.enlace && !sorting) {
+      const a = el('a', 'wish__shop');
+      a.href = d.enlace;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer nofollow';
+      a.append(icon('tienda'), el('span', '', d.preview?.sitio || 'Ver en la tienda'));
+      if (d.preview?.sitio) a.setAttribute('aria-label', `Ver en ${d.preview.sitio}`);
+      foot.append(a);
     }
-
-    if (!editable) article.append(reservation(d, mine));
+    if (!editable) foot.append(reservation(d, mine));
+    if (foot.childElementCount) article.append(foot);
     return article;
+  }
+
+  /** Up and down, while the list is being put in order. */
+  function movers(d: Deseo): HTMLElement {
+    const index = carta.deseos.indexOf(d);
+    const box = el('div', 'wish__tools');
+    for (const [by, name, drawing, end] of [[-1, 'Subir', 'subir', 0], [1, 'Bajar', 'bajar', carta.deseos.length - 1]] as const) {
+      const b = el('button', 'btn btn--secondary btn--icon');
+      b.type = 'button';
+      b.setAttribute('aria-label', `${name} ${d.titulo}`);
+      b.dataset.move = `${d.id}:${by}`;
+      b.disabled = index === end;
+      b.append(icon(drawing));
+      b.addEventListener('click', () => move(d, by));
+      box.append(b);
+    }
+    return box;
   }
 
   function reservation(d: Deseo, mine: boolean | undefined): HTMLElement {
     const box = el('div', 'wish__reservation');
     if (mine === undefined) {
-      const b = el('button', 'btn btn--secondary');
+      const b = el('button', 'btn');
       b.type = 'button';
-      b.append(icon('reservar'), ' Reservar');
+      b.append(icon('reservar'), 'Reservar');
       b.addEventListener('click', () => reserve(d));
       box.append(b);
     } else if (mine) {
       box.append(badge('Reservado por ti', 'reservado', 'success'));
-      const b = el('button', 'btn btn--ghost', 'Cancelar reserva');
+      const b = el('button', 'btn btn--ghost', 'Cancelar');
+      b.setAttribute('aria-label', `Cancelar la reserva de ${d.titulo}`);
       b.type = 'button';
       b.addEventListener('click', () => release(d));
       box.append(b);
@@ -471,6 +515,10 @@ import Scene from '../../components/Scene.astro';
       paint();
     }),
   );
+  $('#sort').addEventListener('click', () => {
+    sorting = !sorting;
+    paint();
+  });
   $('#none-all').addEventListener('click', () => $<HTMLButtonElement>('[data-filter="todos"]').click());
   $('#retry').addEventListener('click', () => {
     only();

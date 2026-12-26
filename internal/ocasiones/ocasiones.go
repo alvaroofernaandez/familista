@@ -305,6 +305,7 @@ type cartaView struct {
 	Color    string `json:"color"`
 	Deseos   int    `json:"deseos"`
 	Editable bool   `json:"editable"` // the viewer owns or manages this perfil
+	Propia   bool   `json:"propia"`   // it is the viewer's own carta
 }
 
 // handleDetail returns an occasion with the cartas the viewer can open: every
@@ -338,11 +339,11 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.nombre,
 		   coalesce((SELECT '/api/fotos/' || f.id || '?v=' || substr(f.sha256, 1, 16) FROM fotos f WHERE f.id = p.foto_id), ''), p.color,
-		   (SELECT count(*) FROM deseos d WHERE d.ocasion_id = ? AND d.perfil_id = p.id), p.cuenta_id = ?
+		   (SELECT count(*) FROM deseos d WHERE d.ocasion_id = ? AND d.perfil_id = p.id), p.cuenta_id = ?, p.cuenta_id = ? AND p.propio = 1
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id
 		 WHERE m.familia_id = ? AND ? <> 'amigo' AND (? = 0 OR p.id = ?)
 		 ORDER BY (p.cuenta_id = ? AND p.propio = 1) DESC, (p.cuenta_id = ?) DESC, m.joined_at, p.id`,
-		o.ID, v.CuentaID, id, o.Tipo, o.PerfilID, o.PerfilID, v.CuentaID, v.CuentaID)
+		o.ID, v.CuentaID, v.CuentaID, id, o.Tipo, o.PerfilID, o.PerfilID, v.CuentaID, v.CuentaID)
 	if err != nil {
 		s.fail(w, "list cartas", err)
 		return
@@ -351,7 +352,7 @@ func (s *Service) handleDetail(w http.ResponseWriter, r *http.Request, v Viewer)
 	cartas := []cartaView{}
 	for rows.Next() {
 		var c cartaView
-		if err := rows.Scan(&c.PerfilID, &c.Nombre, &c.Foto, &c.Color, &c.Deseos, &c.Editable); err != nil {
+		if err := rows.Scan(&c.PerfilID, &c.Nombre, &c.Foto, &c.Color, &c.Deseos, &c.Editable, &c.Propia); err != nil {
 			s.fail(w, "scan carta", err)
 			return
 		}

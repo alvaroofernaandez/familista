@@ -625,6 +625,11 @@ func TestDetailListsTheViewersOwnCartaFirstThenTheOnesTheyManage(t *testing.T) {
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("carta order = %v, want own, managed, rest = %v", got, want)
 	}
+	for perfil, own := range map[int64]bool{ben.perfil: true, peque: false, ana.perfil: false} {
+		if c := cartaOfPerfil(r, perfil); c["propia"] != own {
+			t.Errorf("carta of %d propia = %v, want %v", perfil, c["propia"], own)
+		}
+	}
 }
 
 func TestDetailOfAGroupOccasionListsEveryMembersCartaWithWishCounts(t *testing.T) {

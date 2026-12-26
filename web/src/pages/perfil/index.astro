@@ -33,36 +33,28 @@ const colors: [value: string, label: string][] = [
 
   <!-- Someone else's profile: read only. -->
   <div class="stack" id="view" hidden>
-    <div class="card">
-      <div class="profile-head">
-        <span id="view-avatar"></span>
-        <div class="profile-head__text">
-          <h2 class="profile-head__name" id="view-name"></h2>
-          <p class="text-muted" id="view-phrase" hidden></p>
-        </div>
+    <section class="hero hero--person" id="view-hero" aria-labelledby="view-name">
+      <span id="view-avatar"></span>
+      <div class="hero__body">
+        <h2 class="title-screen" id="view-name"></h2>
+        <p id="view-phrase" hidden></p>
+        <a class="btn" id="view-carta" href="/inicio">
+          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-carta"></use></svg>
+          Ver su carta
+        </a>
       </div>
-      <a class="btn btn--secondary" id="view-carta" href="/inicio">
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-carta"></use></svg>
-        Ver su carta
-      </a>
-    </div>
-    <div class="card" id="view-facts-card" hidden>
-      <h2 class="card__title">Para acertar</h2>
-      <dl class="facts" id="view-facts"></dl>
-    </div>
-    <div class="card" id="view-loves-card" hidden>
-      <h2 class="card__title">
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-deseo-estrella"></use></svg>
-        Me encanta
-      </h2>
-      <ul class="tags" id="view-loves"></ul>
-    </div>
-    <div class="card" id="view-avoid-card" hidden>
-      <h2 class="card__title">
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-aviso"></use></svg>
-        Mejor no me regales
-      </h2>
-      <ul class="tags" id="view-avoid"></ul>
+    </section>
+    <section class="tile" id="view-birthday" aria-label="Cumpleaños" hidden></section>
+    <section class="sizes" id="view-sizes" aria-label="Tallas" hidden></section>
+    <div class="likes">
+      <section class="card likes__yes" id="view-loves-card" aria-labelledby="view-loves-title" hidden>
+        <h2 class="card__title" id="view-loves-title"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corazon"></use></svg> Me encanta</h2>
+        <ul class="tags" id="view-loves"></ul>
+      </section>
+      <section class="card likes__no" id="view-avoid-card" aria-labelledby="view-avoid-title" hidden>
+        <h2 class="card__title" id="view-avoid-title"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-aviso"></use></svg> Mejor no me regales</h2>
+        <ul class="tags" id="view-avoid"></ul>
+      </section>
     </div>
     <div class="card card--sunken" id="view-empty" hidden>
       <p class="text-muted">Todavía no ha contado nada más. Mira su carta para ver qué le hace ilusión.</p>
@@ -71,22 +63,24 @@ const colors: [value: string, label: string][] = [
 
   <!-- Own or managed profile: editable. -->
   <form class="stack" id="form" hidden novalidate>
-    <div class="card">
-      <h2 class="card__title">Foto y nombre</h2>
-      <div class="profile-photo">
-        <span id="photo-avatar"></span>
+    <section class="hero hero--person" id="form-hero" aria-label="Foto de perfil">
+      <span id="photo-avatar"></span>
+      <div class="hero__body">
+        <p class="hero__name" id="form-name"></p>
+        <p id="form-phrase"></p>
         <div class="profile-photo__actions">
           <button class="btn btn--secondary" type="button" id="photo-pick">
             <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-subir"></use></svg>
-            Elegir foto
+            <span id="photo-pick-label">Elegir foto</span>
           </button>
-          <button class="btn btn--ghost" type="button" id="photo-remove" hidden>
-            <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-borrar"></use></svg>
-            Quitar foto
-          </button>
+          <button class="btn btn--ghost" type="button" id="photo-remove" hidden>Quitar</button>
         </div>
         <input class="file-input" type="file" id="photo-file" accept="image/*" tabindex="-1" aria-label="Foto de perfil" />
       </div>
+    </section>
+
+    <div class="card">
+      <h2 class="card__title">Quién eres</h2>
       <div class="field">
         <label class="field__label" for="nombre">Nombre</label>
         <input class="input" id="nombre" maxlength="60" autocomplete="off" required />
@@ -95,31 +89,48 @@ const colors: [value: string, label: string][] = [
         <label class="field__label" for="frase">Una frase sobre ti <small>(opcional)</small></label>
         <input class="input" id="frase" maxlength="120" autocomplete="off" placeholder="Siempre con un libro en la mano" />
       </div>
+      <div class="field">
+        <span class="field__label" id="color-label">Tu color</span>
+        <div class="swatches" role="radiogroup" aria-labelledby="color-label">
+          {colors.map(([value, label]) => (
+            <label class="swatch" data-for={value || 'none'}>
+              <input type="radio" name="color" value={value} />
+              <span class="swatch__dot"><svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-exito"></use></svg></span>{label}
+            </label>
+          ))}
+        </div>
+      </div>
     </div>
 
     <div class="card">
-      <h2 class="card__title">Para acertar con el regalo</h2>
+      <h2 class="card__title">Cumpleaños y tallas</h2>
       <div class="field">
-        <span class="field__label" id="cumple-label">Cumpleaños <small>(el año es opcional)</small></span>
+        <span class="field__label" id="cumple-label"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-tarta"></use></svg>Cumpleaños <small>(el año es opcional)</small></span>
         <button class="input date-field" type="button" id="cumple" aria-haspopup="dialog" aria-labelledby="cumple-label cumple-value" aria-describedby="cumple-error">
           <span class="date-field__value" id="cumple-value">Elige el día</span>
         </button>
         <span class="field__error" id="cumple-error" hidden>Esa fecha no existe. Revisa el día y el mes.</span>
       </div>
-      <div class="field">
-        <label class="field__label" for="talla-ropa">Talla de la parte de arriba</label>
-        <div class="select-wrap"><select class="select" id="talla-ropa"></select></div>
+      <div class="field-grid">
+        <div class="field">
+          <label class="field__label" for="talla-ropa"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-camiseta"></use></svg>Parte de arriba</label>
+          <div class="select-wrap"><select class="select" id="talla-ropa"></select></div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="talla-pantalon"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-pantalon"></use></svg>Pantalón</label>
+          <div class="select-wrap"><select class="select" id="talla-pantalon"></select></div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="talla-calzado"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-zapatilla"></use></svg>Calzado</label>
+          <div class="select-wrap"><select class="select" id="talla-calzado"></select></div>
+        </div>
       </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Para acertar con el regalo</h2>
       <div class="field">
-        <label class="field__label" for="talla-pantalon">Talla de pantalón</label>
-        <div class="select-wrap"><select class="select" id="talla-pantalon"></select></div>
-      </div>
-      <div class="field">
-        <label class="field__label" for="talla-calzado">Talla de calzado</label>
-        <div class="select-wrap"><select class="select" id="talla-calzado"></select></div>
-      </div>
-      <div class="field">
-        <label class="field__label" for="encanta-new">Me encanta</label>
+        <label class="field__label" for="encanta-new"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corazon"></use></svg>Me encanta</label>
         <ul class="tags tag-input__list" id="encanta-list" aria-label="Me encanta" hidden></ul>
         <div class="tag-input__row">
           <input class="input" type="text" id="encanta-new" placeholder="Libros de misterio" maxlength="80" enterkeyhint="done" autocomplete="off" aria-describedby="encanta-hint" />
@@ -131,7 +142,7 @@ const colors: [value: string, label: string][] = [
         <span class="field__hint" id="encanta-hint">Escribe una cosa y pulsa Enter o +. Hasta 10.</span>
       </div>
       <div class="field">
-        <label class="field__label" for="evitar-new">Mejor no me regales</label>
+        <label class="field__label" for="evitar-new"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-aviso"></use></svg>Mejor no me regales</label>
         <ul class="tags tag-input__list" id="evitar-list" aria-label="Mejor no me regales" hidden></ul>
         <div class="tag-input__row">
           <input class="input" type="text" id="evitar-new" placeholder="Bufandas" maxlength="80" enterkeyhint="done" autocomplete="off" aria-describedby="evitar-hint" />
@@ -144,20 +155,10 @@ const colors: [value: string, label: string][] = [
       </div>
     </div>
 
-    <div class="card">
-      <h2 class="card__title">Color</h2>
-      <p class="text-small text-muted">Se ve en tu círculo cuando no hay foto.</p>
-      <div class="swatches" role="radiogroup" aria-label="Color del avatar">
-        {colors.map(([value, label]) => (
-          <label class="swatch" data-for={value || 'none'}>
-            <input type="radio" name="color" value={value} />
-            <span class="swatch__dot"><svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-exito"></use></svg></span>{label}
-          </label>
-        ))}
-      </div>
+    <div class="save-bar" id="save-bar">
+      <span class="save-bar__text" id="save-text" aria-live="polite"></span>
+      <button class="btn" type="submit" id="save">Guardar perfil</button>
     </div>
-
-    <button class="btn btn--block" type="submit" id="save">Guardar perfil</button>
   </form>
 
   <PhotoCrop />
@@ -168,7 +169,9 @@ const colors: [value: string, label: string][] = [
   import { api, busy, showAlert, type Result } from '../../scripts/api';
   import { load as fetchAndPaint, setTitle } from '../../scripts/load';
   import { recall } from '../../lib/recuerdo';
-  import { avatar, el, message, type Perfil } from '../../scripts/familias';
+  import { avatar, el, icon, message, stars, type Perfil } from '../../scripts/familias';
+  import { countdownBadge, dateLeaf, personHue } from '../../scripts/piezas';
+  import { nextBirthday } from '../../lib/cuenta';
   import { AVATAR_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import { fotoId, joinItems, splitItems } from '../../lib/foto';
   import { showToast } from '../../scripts/toast';
@@ -231,33 +234,52 @@ const colors: [value: string, label: string][] = [
 
   // --- Read only -------------------------------------------------------------------
 
-  function fact(list: HTMLElement, label: string, value: string) {
-    list.append(el('dt', '', label), el('dd', '', value));
-  }
-
   function tags(list: HTMLElement, items: string[]) {
     list.replaceChildren(...items.map((t) => el('li', 'badge', t)));
   }
 
+  /** A person's header takes the colour of their circle. */
+  function tint(hero: HTMLElement, color: string) {
+    hero.dataset.hue = personHue(profile.perfilId, color);
+    if (!hero.querySelector('.fam-card__stars')) hero.prepend(stars());
+  }
+
+  /** The next birthday: its day on a leaf, how old they turn when the year is known, and how long is left. */
+  function birthdayCard(c: Cumple) {
+    const next = nextBirthday(c, new Date());
+    const body = el('span', 'tile__body');
+    const state = el('span', 'tile__state');
+    state.append(countdownBadge(next.dias));
+    body.append(el('span', 'tile__title', birthdayText({ ...c, anio: null })), el('span', 'tile__sub', next.edad ? `Cumple ${next.edad} años` : 'Su cumpleaños'), state);
+    const row = el('div', 'tile__link');
+    row.append(dateLeaf({ nombre: '', tipo: 'cumple', proxima: next.fecha }), body);
+    $('#view-birthday').replaceChildren(row);
+  }
+
+  function sizeTile(drawing: string, label: string, value: string): HTMLElement {
+    const tile = el('div', 'size');
+    tile.append(icon(drawing), el('span', value.length > 7 ? 'size__value size__value--long' : 'size__value', value), el('span', 'size__label', label));
+    return tile;
+  }
+
   function renderView() {
     const p = profile;
+    tint($('#view-hero'), p.color);
     $('#view-avatar').replaceChildren(avatar(p.nombre, p.perfilId, false, 'xxl', p));
     $('#view-name').textContent = p.nombre;
     const phrase = $('#view-phrase');
     phrase.textContent = p.frase;
     phrase.hidden = p.frase === '';
-    const facts = $('#view-facts');
-    facts.replaceChildren();
-    if (p.cumple) fact(facts, 'Cumpleaños', birthdayText(p.cumple));
-    if (p.tallaRopa) fact(facts, 'Parte de arriba', p.tallaRopa);
-    if (p.tallaPantalon) fact(facts, 'Pantalón', p.tallaPantalon);
-    if (p.tallaCalzado) fact(facts, 'Calzado', p.tallaCalzado);
-    $('#view-facts-card').hidden = facts.children.length === 0;
+    $('#view-birthday').hidden = !p.cumple;
+    if (p.cumple) birthdayCard(p.cumple);
+    const sizes = ([['camiseta', 'Parte de arriba', p.tallaRopa], ['pantalon', 'Pantalón', p.tallaPantalon], ['zapatilla', 'Calzado', p.tallaCalzado]] as const).filter(([, , value]) => value);
+    $('#view-sizes').replaceChildren(...sizes.map(([drawing, label, value]) => sizeTile(drawing, label, value)));
+    $('#view-sizes').hidden = sizes.length === 0;
     tags($('#view-loves'), p.meEncanta);
     $('#view-loves-card').hidden = p.meEncanta.length === 0;
     tags($('#view-avoid'), p.noRegalar);
     $('#view-avoid-card').hidden = p.noRegalar.length === 0;
-    $('#view-empty').hidden = !(facts.children.length === 0 && p.meEncanta.length === 0 && p.noRegalar.length === 0);
+    $('#view-empty').hidden = Boolean(p.cumple || sizes.length || p.meEncanta.length || p.noRegalar.length);
     show('#view');
   }
 
@@ -275,6 +297,10 @@ const colors: [value: string, label: string][] = [
     const name = input('nombre').value.trim() || profile.nombre;
     $('#photo-avatar').replaceChildren(avatar(name, profile.perfilId, !own, 'xxl', { foto, color: chosenColor() }));
     $('#photo-remove').hidden = foto === '';
+    $('#photo-pick-label').textContent = foto ? 'Cambiar foto' : 'Elegir foto';
+    $('#form-name').textContent = name;
+    $('#form-phrase').textContent = input('frase').value.trim();
+    tint($('#form-hero'), chosenColor());
   }
 
   function renderForm() {
@@ -296,6 +322,7 @@ const colors: [value: string, label: string][] = [
     paintAvatar();
     saved = fields();
     show('#form');
+    showDirty();
   }
 
   /** Fills a size select from its list, plus the stored value when it is old free text. */
@@ -313,6 +340,12 @@ const colors: [value: string, label: string][] = [
   ]);
   let saved = '';
   const dirty = () => !$('#form').hidden && fields() !== saved;
+  /** The save bar says whether there is something to save. */
+  function showDirty() {
+    const on = dirty();
+    $('#save-bar').toggleAttribute('data-dirty', on);
+    $('#save-text').textContent = on ? 'Cambios sin guardar' : 'Todo guardado';
+  }
   window.addEventListener('beforeunload', (e) => {
     if (dirty()) e.preventDefault();
   });
@@ -370,6 +403,7 @@ const colors: [value: string, label: string][] = [
     birthday = picked;
     $('#cumple-error').hidden = true;
     showBirthday();
+    showDirty();
   });
 
   async function pickPhoto(file: File) {
@@ -469,7 +503,8 @@ const colors: [value: string, label: string][] = [
     await savePhoto(null, 'Foto quitada.');
     $('#photo-pick').focus();
   });
-  input('nombre').addEventListener('input', paintAvatar);
+  for (const id of ['nombre', 'frase']) input(id).addEventListener('input', paintAvatar);
+  for (const type of ['input', 'change']) $('#form').addEventListener(type, showDirty);
   for (const i of colorInputs()) i.addEventListener('change', paintAvatar);
   $<HTMLFormElement>('#form').addEventListener('submit', save);
 

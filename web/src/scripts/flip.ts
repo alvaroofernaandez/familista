@@ -17,8 +17,9 @@ export function flip(list: HTMLElement, change: () => void): void {
       item.animate([{ opacity: 0, transform: 'scale(0.96)' }, {}], { duration: 260, easing: EASE });
       continue;
     }
-    const dy = old.box.top - item.getBoundingClientRect().top;
-    if (Math.abs(dy) > 1) item.animate([{ transform: `translateY(${dy}px)` }, {}], { duration: 320, easing: EASE });
+    const now = item.getBoundingClientRect();
+    const [dx, dy] = [old.box.left - now.left, old.box.top - now.top];
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) item.animate([{ transform: `translate(${dx}px, ${dy}px)` }, {}], { duration: 320, easing: EASE });
   }
   // What left fades out where it was, over the rest closing the gap.
   const frame = list.getBoundingClientRect();

@@ -22,16 +22,20 @@ import Scene from '../../components/Scene.astro';
   <Alert id="error" />
 
   <div class="stack" id="page" hidden>
-    <div class="card card--accent">
-      <span class="badge badge--highlight" style="align-self:flex-start" id="kind">
-        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corona"></use></svg>
-        <span id="kind-text"></span>
-      </span>
-      <h2 class="title-screen" style="color:var(--accent-soft-fg)" id="name"></h2>
-      <p id="when"></p>
+    <div class="hero" id="hero">
+      <span id="hero-leaf"></span>
+      <div class="hero__body">
+        <span class="hero__kind" id="kind">
+          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corona"></use></svg>
+          <span id="kind-text"></span>
+        </span>
+        <h2 class="title-screen" id="name"></h2>
+        <p class="text-small" id="when"></p>
+        <span id="countdown"></span>
+      </div>
     </div>
     <h2 class="card__title" id="cartas-title">Cartas</h2>
-    <ul class="list" id="cartas"></ul>
+    <ul class="tiles" id="cartas"></ul>
 
     <!-- The amigo invisible room (scripts/amigo.ts fills it): who is here, polls, the draw. -->
     <div class="stack" id="room" hidden>
@@ -73,11 +77,13 @@ import Scene from '../../components/Scene.astro';
 <script>
   import { showAlert, type Result } from '../../scripts/api';
   import { load as fetchAndPaint, setTitle } from '../../scripts/load';
-  import { avatar, deseos, el, longDate, message, type Ocasion } from '../../scripts/familias';
-  import { OCCASION_WINDOW_DAYS, occasionTheme } from '../../lib/themes';
+  import { avatar, el, longDate, message, stars, type Ocasion } from '../../scripts/familias';
+  import { countdownBadge, dateLeaf } from '../../scripts/piezas';
+  import { leaf } from '../../lib/cuenta';
+  import { OCCASION_WINDOW_DAYS, occasionLook, occasionTheme } from '../../lib/themes';
   import { daysUntil, whenText } from '../../lib/amigo';
 
-  type CartaRow = { perfilId: number; nombre: string; foto: string; color: string; deseos: number; editable: boolean };
+  type CartaRow = { perfilId: number; nombre: string; foto: string; color: string; deseos: number; editable: boolean; propia: boolean };
   const params = new URLSearchParams(location.search);
   const familia = Number(params.get('id'));
   const ocasion = Number(params.get('ocasion'));
@@ -93,21 +99,39 @@ import Scene from '../../components/Scene.astro';
     setTitle('Ocasión');
   }
 
-  function when(o: Ocasion): string {
-    if (o.pasada) return `Fue el ${longDate(o.proxima)}.`;
-    if (o.dias === 0) return `Hoy es ${o.nombre}.`;
-    if (o.dias === 1) return `Falta 1 día · ${longDate(o.proxima)}.`;
-    return `Faltan ${o.dias} días · ${longDate(o.proxima)}.`;
+  /** The header: the day on a calendar leaf, in the colour of the occasion. */
+  function head(o: Ocasion) {
+    const look = occasionLook(o);
+    $('#hero').dataset.hue = look.hue;
+    if (!document.querySelector('#hero > .fam-card__stars')) $('#hero').prepend(stars());
+    $('#kind use').setAttribute('href', `/icons/sprite.svg#i-${look.icon}`);
+    $('#hero-leaf').replaceChildren(dateLeaf(o, 'lg'));
+    $('#countdown').replaceChildren(...(o.fecha && !o.pasada ? [countdownBadge(o.dias)] : []));
   }
 
+  function when(o: Ocasion): string {
+    if (o.pasada) return `Fue el ${longDate(o.proxima)}`;
+    const { semana } = leaf(o.proxima);
+    return `${semana[0].toUpperCase()}${semana.slice(1)}, ${longDate(o.proxima)}`;
+  }
+
+  /** One carta: whose it is and how full it is. */
   function row(o: Ocasion, c: CartaRow): HTMLElement {
-    const link = el('a', 'row-item');
+    const mine = c.propia;
+    const item = el('li', mine ? 'tile tile--mine' : c.deseos === 0 ? 'tile tile--quiet' : 'tile');
+    const link = el('a', 'tile__link');
     link.href = `/carta?ocasion=${o.id}&perfil=${c.perfilId}`;
     if (!c.editable) link.dataset.title = `Carta de ${c.nombre}`;
-    const body = el('span', 'row-item__body');
-    body.append(el('span', 'row-item__title', c.editable ? `Tu carta · ${c.nombre}` : `Carta de ${c.nombre}`), el('span', 'row-item__sub', deseos(c.deseos)));
-    link.append(avatar(c.nombre, c.perfilId, false, '', c), body);
-    const item = el('li');
+    const body = el('span', 'tile__body');
+    const empty = c.editable ? 'Escribe el primer deseo' : 'Su carta aún está vacía';
+    const full = mine ? 'La ve toda la familia' : c.editable ? 'La escribes tú' : 'Mira qué le hace ilusión';
+    body.append(el('span', 'tile__title', mine ? 'Tu carta' : c.nombre), el('span', 'tile__sub', c.deseos === 0 ? empty : full));
+    link.append(avatar(c.nombre, c.perfilId, c.editable && !mine, 'lg', c), body);
+    if (c.deseos > 0) {
+      const count = el('span', 'tile__count');
+      count.append(el('b', '', String(c.deseos)), c.deseos === 1 ? 'deseo' : 'deseos');
+      link.append(count);
+    }
     item.append(link);
     return item;
   }
@@ -117,7 +141,6 @@ import Scene from '../../components/Scene.astro';
     $('#cartas-title').hidden = true;
     $('#cartas').hidden = true;
     $('#room').hidden = false;
-    document.querySelector('#kind use')!.setAttribute('href', '/icons/sprite.svg#i-sorpresa');
     let startRoom: typeof import('../../scripts/amigo').startRoom;
     let playReveal: typeof import('../../scripts/reveal').playReveal;
     try {
@@ -134,6 +157,8 @@ import Scene from '../../components/Scene.astro';
         show();
         $('#name').textContent = st.ocasion.nombre;
         setTitle(st.ocasion.nombre);
+        const voted = st.ocasion.fecha;
+        head({ ...o, fecha: voted, proxima: voted, pasada: false, dias: voted ? Math.max(0, daysUntil(voted, new Date())) : 0 });
         $('#when').textContent = whenText(st.ocasion.fecha, new Date(), (iso) => longDate(iso));
         // The wallpaper dresses the room until the day is near; once voted, a far day goes back to the season.
         const near = st.ocasion.fecha === '' || daysUntil(st.ocasion.fecha, new Date()) <= OCCASION_WINDOW_DAYS;
@@ -172,6 +197,7 @@ import Scene from '../../components/Scene.astro';
     if (o.tipo !== 'amigo') show(); // the room shows with its first state, in one piece
     setTitle(o.nombre);
     $('#name').textContent = o.nombre;
+    head(o);
     $('#kind-text').textContent = o.tipo === 'cumple' ? 'Cumpleaños' : o.tipo === 'amigo' ? 'Amigo invisible' : 'Para todos';
     if (o.tipo === 'amigo') {
       if (!room) startAmigo(o);

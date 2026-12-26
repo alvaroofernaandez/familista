@@ -111,11 +111,14 @@ import Scene from '../../components/Scene.astro';
     const sub = document.createElement('span');
     sub.className = 'row-item__sub';
     sub.textContent = ago(s.creada);
-    body.append(name, sub);
     const badge = badges.querySelector(`[data-estado="${s.estado}"]`) ?? badges.querySelector('[data-estado="recibida"]')!;
     const clone = badge.cloneNode(true) as HTMLElement;
     clone.removeAttribute('data-estado');
-    li.append(body, clone);
+    const line = document.createElement('span');
+    line.className = 'row-item__line';
+    line.append(clone, sub);
+    body.append(name, line);
+    li.append(body);
     return li;
   }
 

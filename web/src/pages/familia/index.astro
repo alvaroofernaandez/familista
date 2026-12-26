@@ -35,26 +35,26 @@ import Scene from '../../components/Scene.astro';
     </figcaption>
   </figure>
 
-  <section class="card fam-people" id="people" aria-labelledby="people-title" hidden>
-    <a class="fam-people__link" id="people-link" href="/familia/personas">
+  <section class="tile tile--wrap" id="people" aria-labelledby="people-title" hidden>
+    <a class="tile__link" id="people-link" href="/familia/personas">
       <span class="avatar-stack" id="people-stack"></span>
-      <span class="fam-people__text">
-        <span class="fam-people__title" id="people-title">Ver la familia</span>
-        <span class="text-small text-muted" id="people-sub"></span>
+      <span class="tile__body">
+        <span class="tile__title" id="people-title">Personas</span>
+        <span class="tile__sub" id="people-sub"></span>
       </span>
     </a>
-    <a class="btn btn--block" id="people-invite" href="/familia/invitar">
+    <a class="btn btn--secondary" id="people-invite" href="/familia/invitar">
       <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-invitar"></use></svg>
-      Invitar a la familia
+      Invitar
     </a>
   </section>
 
   <Alert id="error" />
 
   <h2 class="card__title" id="ocasiones-title" hidden>Ocasiones</h2>
-  <ul class="list" id="ocasiones" hidden></ul>
+  <ul class="tiles" id="ocasiones" hidden></ul>
   <h2 class="card__title" id="past-title" hidden>Pasadas</h2>
-  <ul class="list" id="past" hidden></ul>
+  <ul class="tiles" id="past" hidden></ul>
 
   <dialog class="sheet" id="occasion-sheet" aria-labelledby="occasion-title">
     <div class="sheet__grip" data-drag aria-hidden="true"></div>
@@ -116,6 +116,9 @@ import Scene from '../../components/Scene.astro';
   import { showToast } from '../../scripts/toast';
   import { dateField } from '../../scripts/fecha';
   import { birthdayOccasion, occasionPresets } from '../../lib/occasions';
+  import { leaf } from '../../lib/cuenta';
+  import { occasionLook } from '../../lib/themes';
+  import { countdownBadge, dateLeaf, moreMenu } from '../../scripts/piezas';
   import type { Day } from '../../lib/calendar';
   import {
     avatar,
@@ -213,59 +216,51 @@ import Scene from '../../components/Scene.astro';
   const tipo = (): Ocasion['tipo'] => (tipoInput('cumple').checked ? 'cumple' : tipoInput('amigo').checked ? 'amigo' : 'grupo');
   const base = `/api/familias/${id}/ocasiones`;
 
-  function when(o: Ocasion): string {
-    if (!o.fecha) return 'El día se vota en la sala';
+  /** The facts of an occasion in one line: for whom, and the day in words. */
+  function facts(o: Ocasion): string {
+    const owner = members.find((m) => m.perfilId === o.perfilId)?.nombre;
+    const whom = o.tipo === 'amigo' ? 'Sorteo secreto' : o.tipo === 'cumple' ? `Cumpleaños de ${owner ?? 'alguien'}` : 'Para todos';
+    if (!o.fecha) return `${whom} · el día se vota`;
     if (o.pasada) return `Fue el ${longDate(o.proxima)}`;
-    if (o.dias === 0) return 'Es hoy';
-    if (o.dias === 1) return 'Mañana';
-    return `${longDate(o.proxima)} · dentro de ${o.dias} días`;
+    const day = `Cae en ${leaf(o.proxima).semana}`;
+    return owner && o.nombre.includes(owner) ? day : `${whom} · ${day.toLowerCase()}`;
   }
 
-  function who(o: Ocasion): string {
-    if (o.tipo === 'amigo') return 'Sorteo secreto · sin cartas';
-    if (o.tipo !== 'cumple') return 'Para todos';
-    return `Cumpleaños de ${members.find((m) => m.perfilId === o.perfilId)?.nombre ?? 'alguien'}`;
-  }
-
-  function row(o: Ocasion, next: boolean): HTMLElement {
-    const li = el('li', 'row-item');
-    const link = el('a', 'row-item__main');
+  function tile(o: Ocasion, next: boolean): HTMLElement {
+    const li = el('li', next ? 'tile tile--next' : o.pasada ? 'tile tile--quiet' : 'tile');
+    li.dataset.hue = occasionLook(o).hue;
+    const link = el('a', 'tile__link');
     link.href = `/familia/ocasion?id=${id}&ocasion=${o.id}`;
     link.dataset.title = o.nombre;
-    const body = el('span', 'row-item__body');
-    const line = el('span', 'row-item__line');
-    line.append(el('span', 'row-item__title', o.nombre));
-    if (next && o.fecha) line.append(el('span', 'badge badge--highlight', 'Próxima'));
-    body.append(line, el('span', 'row-item__sub', when(o)));
-    const whose = who(o);
-    if (whose !== o.nombre) body.append(el('span', 'row-item__sub', whose));
-    const owner = members.find((m) => m.perfilId === o.perfilId);
-    link.append(owner ? avatar(owner.nombre, owner.perfilId, owner.gestionado, '', owner) : avatar(o.nombre, o.id), body);
+    const body = el('span', 'tile__body');
+    if (next) body.append(el('span', 'hero__kind tile__sub', 'Lo próximo'));
+    body.append(el('span', 'tile__title', o.nombre), el('span', 'tile__sub', facts(o)));
+    if (o.fecha) body.append(el('span', 'sr-only', longDate(o.proxima)));
+    if (o.fecha && !o.pasada) {
+      const state = el('span', 'tile__state');
+      state.append(countdownBadge(o.dias));
+      body.append(state);
+    }
+    link.append(dateLeaf(o), body);
     li.append(link);
     if (canEdit) {
-      const edit = el('button', 'btn btn--ghost btn--icon');
-      edit.type = 'button';
-      edit.setAttribute('aria-label', `Editar ${o.nombre}`);
-      edit.append(icon('editar'));
-      edit.addEventListener('click', () => openForm(o));
-      const del = el('button', 'btn btn--ghost btn--icon');
-      del.type = 'button';
-      del.setAttribute('aria-label', `Borrar ${o.nombre}`);
-      del.append(icon('borrar'));
-      del.addEventListener('click', () => remove(o, del));
-      li.append(edit, del);
+      li.append(
+        moreMenu(`Opciones de ${o.nombre}`, [
+          { label: 'Editar', icon: 'editar', run: () => openForm(o) },
+          { label: 'Borrar', icon: 'borrar', danger: true, run: () => remove(o, li) },
+        ]),
+      );
     }
     return li;
   }
 
   function addTile(): HTMLLIElement {
-    const tile = el('button', 'fam-card fam-card--add');
-    tile.type = 'button';
-    tile.style.width = '100%';
-    tile.append(icon('anadir'), el('span', 'fam-card__title', 'Añadir una ocasión'));
-    tile.addEventListener('click', () => openForm());
+    const add = el('button', 'tile tile--add');
+    add.type = 'button';
+    add.append(icon('anadir'), 'Añadir una ocasión');
+    add.addEventListener('click', () => openForm());
     const item = el('li');
-    item.append(tile);
+    item.append(add);
     return item;
   }
 
@@ -273,7 +268,7 @@ import Scene from '../../components/Scene.astro';
     const upcoming = list.filter((o) => !o.pasada);
     const past = list.filter((o) => o.pasada);
     const ul = $<HTMLUListElement>('#ocasiones');
-    ul.replaceChildren(...upcoming.map((o, i) => row(o, i === 0)));
+    ul.replaceChildren(...upcoming.map((o, i) => tile(o, i === 0 && o.fecha !== '')));
     if (canEdit) ul.append(addTile());
     ul.hidden = ul.childElementCount === 0;
     $('#ocasiones-title').hidden = false;
@@ -284,7 +279,7 @@ import Scene from '../../components/Scene.astro';
       ul.hidden = false;
     }
     const pastUl = $<HTMLUListElement>('#past');
-    pastUl.replaceChildren(...past.map((o) => row(o, false)));
+    pastUl.replaceChildren(...past.map((o) => tile(o, false)));
     pastUl.hidden = past.length === 0;
     $('#past-title').hidden = past.length === 0;
   }
@@ -423,19 +418,19 @@ import Scene from '../../components/Scene.astro';
     showToast(was ? 'Ocasión actualizada.' : 'Ocasión guardada.', { kind: 'success' });
   });
 
-  async function remove(o: Ocasion, button: HTMLButtonElement) {
+  async function remove(o: Ocasion, card: HTMLElement) {
     const ok = await confirmAction(
       `¿Borrar ${o.nombre}?`,
       o.tipo === 'amigo' ? 'También se borrarán el sorteo y las votaciones.' : 'También se borrarán las cartas de esta ocasión y sus reservas.',
       'Borrar',
     );
     if (!ok) return;
-    button.disabled = true;
-    button.setAttribute('aria-busy', 'true');
+    card.inert = true;
+    card.setAttribute('aria-busy', 'true');
     const r = await api('DELETE', `${base}/${o.id}`);
     if (!r.ok) {
-      button.disabled = false;
-      button.removeAttribute('aria-busy');
+      card.inert = false;
+      card.removeAttribute('aria-busy');
       return showAlert(alert, message(r.code));
     }
     await refresh();

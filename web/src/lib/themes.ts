@@ -62,3 +62,21 @@ export function themeFor(date: Date, occasion?: ThemedOccasion): WpTheme | null 
   }
   return isNavidad(date) ? 'navidad' : null;
 }
+
+const looks: Record<WpTheme, { hue: string; icon: string }> = {
+  cumpleanos: { hue: 'ciruela', icon: 'tarta' },
+  'amigo-invisible': { hue: 'acebo', icon: 'sorpresa' },
+  boda: { hue: 'lacre', icon: 'corazon' },
+  bebe: { hue: 'arena', icon: 'corazon' },
+  navidad: { hue: 'lacre', icon: 'regalo' },
+};
+
+/** The colour (data-hue) and the sprite icon that stand for an occasion in every card. */
+export function occasionLook(o: ThemedOccasion): { hue: string; icon: string } {
+  const theme = occasionTheme(o);
+  if (theme) return looks[theme];
+  const name = plain(o.nombre);
+  if (/\breyes\b/.test(name)) return { hue: 'corona', icon: 'corona' };
+  if (/\bnavidad/.test(name)) return looks.navidad;
+  return { hue: 'tinta', icon: 'ocasion' };
+}
