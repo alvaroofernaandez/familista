@@ -5,7 +5,7 @@ FROM node:26-alpine AS web
 # Node 26 no longer bundles corepack.
 RUN npm install -g pnpm@10
 WORKDIR /src/web
-COPY web/package.json web/pnpm-lock.yaml ./
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
 RUN pnpm build

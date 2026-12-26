@@ -1,0 +1,5 @@
+# svgo 4.1.0 (through astro, build only) still asks for the versions with open security alerts.
+# Remove once svgo moves to css-select 7.
+overrides:
+  svgo>css-select: ^7.0.0
+  svgo>css-what: ^8.1.0
