@@ -2,7 +2,7 @@
 // bars, the participants and the draw. State comes from GET .../amigo and is
 // refetched whenever the live stream (EventSource) says something changed.
 // Every piece of user content goes in through textContent, never innerHTML.
-import { api, busy } from './api';
+import { api, busy, type Result } from './api';
 import { pickBirthday } from './birthday';
 import { avatar, badge, confirmAction, el, icon, longDate, message } from './familias';
 import { showToast } from './toast';
@@ -38,6 +38,8 @@ export interface RoomHooks {
   onError: (text: string) => void;
   /** A draw to play, in every connected browser (wired by the reveal, see scripts/reveal.ts). */
   onDraw?: (st: Estado, at: number) => void;
+  /** The first state, asked for while this code was still on its way. */
+  first?: Promise<Result<Estado>>;
 }
 
 const POLLS: { tipo: Tipo; title: string; label: string; hint: string; icon: string; format: (valor: string) => string; short: (valor: string) => string }[] = [
@@ -525,6 +527,7 @@ export function startRoom(hooks: RoomHooks): void {
 
   let loading: Promise<void> | null = null;
   let again = false;
+  let first = hooks.first;
   /** Fetches the state; `speak` announces what changed in the polls (remote changes only). */
   function refresh(speak: boolean): Promise<void> {
     if (loading) {
@@ -536,7 +539,8 @@ export function startRoom(hooks: RoomHooks): void {
         again = false;
         const before = st;
         const asked = changes;
-        const r = await api<Estado>('GET', `${base}/amigo`);
+        const r = await (first ?? api<Estado>('GET', `${base}/amigo`));
+        first = undefined;
         if (r.ok && (pending > 0 || asked !== changes)) continue; // the change on its way asks again when it lands
         if (!r.ok) {
           if (r.status === 401 || r.status === 404) stopped = true;

@@ -80,7 +80,8 @@ import Scene from '../../components/Scene.astro';
 </App>
 
 <script>
-  import { showAlert, type Result } from '../../scripts/api';
+  import { api, showAlert, type Result } from '../../scripts/api';
+  import type { Estado } from '../../scripts/amigo';
   import { load as fetchAndPaint, setSub, setTitle, warm } from '../../scripts/load';
   import { recall } from '../../lib/recuerdo';
   import { avatar, el, longDate, message, stars, type Ocasion } from '../../scripts/familias';
@@ -148,15 +149,17 @@ import Scene from '../../components/Scene.astro';
     $('#room').hidden = false;
     let startRoom: typeof import('../../scripts/amigo').startRoom;
     let playReveal: typeof import('../../scripts/reveal').playReveal;
+    // The code and the state travel together, not one after the other.
+    const first = api<Estado>('GET', `/api/ocasiones/${ocasion}/amigo`);
     try {
-      ({ startRoom } = await import('../../scripts/amigo'));
-      ({ playReveal } = await import('../../scripts/reveal'));
+      [{ startRoom }, { playReveal }] = await Promise.all([import('../../scripts/amigo'), import('../../scripts/reveal')]);
     } catch {
       $('#loading').hidden = true;
       return showAlert($('#error'), 'No se ha podido abrir la sala. Revisa tu conexión.', () => startAmigo(o));
     }
     startRoom({
       ocasion,
+      first,
       onDraw: (st) => playReveal(st, st.resultados),
       onState: (st) => {
         show();
