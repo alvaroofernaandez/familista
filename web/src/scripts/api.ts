@@ -1,6 +1,7 @@
 // Small client for the JSON API, shared by the sign-in pages.
 import { showToast } from './toast';
 import { ownMessage } from '../lib/messages';
+import { forgetData, forgetPerson } from '../lib/recuerdo';
 
 /** Where the browser goes once signed in (cuentas.AfterSignInPath). */
 export const AFTER_SIGN_IN = '/inicio';
@@ -34,6 +35,9 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   } catch {
     return { ok: false, status: 0, code: 'offline' };
   }
+  // What the tab remembers: void after any change, and gone with the person (signed out, expired, signing in).
+  if (res.status === 401 || (res.ok && method !== 'GET' && path.startsWith('/api/auth/'))) forgetPerson();
+  else if (res.ok && method !== 'GET') forgetData();
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (res.ok) return { ok: true, status: res.status, data: data as T };
   const code = data && typeof data.error === 'string' ? data.error : 'internal';

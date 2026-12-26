@@ -10,7 +10,7 @@ import Loading from '../components/Loading.astro';
     Crear familia
   </a>
   <Alert id="error" />
-  <Loading label="Cargando tus familias" />
+  <Loading label="Cargando tus familias" shape="families" />
   <ul class="fam-grid" id="families" hidden></ul>
   <div class="card" id="empty" hidden>
     <div class="empty">
@@ -24,19 +24,11 @@ import Loading from '../components/Loading.astro';
 </App>
 
 <script>
-  import { api, showAlert } from '../scripts/api';
+  import { showAlert, type Result } from '../scripts/api';
+  import { load as fetchAndPaint } from '../scripts/load';
   import { avatar, badge, el, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
 
   const alert = document.querySelector<HTMLElement>('#error');
-
-  // Someone opened an invite before signing in: take them back to it.
-  const pending = localStorage.getItem(PENDING_INVITE_KEY);
-  if (pending && /^[A-Za-z0-9_-]{22}$/.test(pending)) {
-    localStorage.removeItem(PENDING_INVITE_KEY);
-    location.replace(`/i/${pending}`);
-  } else {
-    load();
-  }
 
   const HUES = ['tinta', 'corona', 'lacre', 'acebo', 'ciruela', 'arena'];
   const NS = 'http://www.w3.org/2000/svg';
@@ -72,6 +64,7 @@ import Loading from '../components/Loading.astro';
   function familyCard(f: Familia): HTMLAnchorElement {
     const card = el('a', 'fam-card');
     card.href = `/familia?id=${f.id}`;
+    card.dataset.title = f.nombre;
     card.dataset.hue = HUES[f.id % HUES.length];
     let cover: HTMLElement;
     if (f.portada) {
@@ -107,8 +100,9 @@ import Loading from '../components/Loading.astro';
     return item;
   }
 
-  async function load() {
-    const r = await api<{ familias: Familia[] }>('GET', '/api/familias');
+  const load = () => fetchAndPaint<[{ familias: Familia[] }]>(['/api/familias'], paint);
+
+  function paint(r: Result<{ familias: Familia[] }>) {
     if (r.status === 401) return location.replace('/entrar');
     document.querySelector<HTMLElement>('#loading')!.hidden = true;
     if (!r.ok) return showAlert(alert, message(r.code), load);
@@ -118,11 +112,21 @@ import Loading from '../components/Loading.astro';
     document.querySelector<HTMLElement>('#empty')!.hidden = families.length > 0;
     document.querySelector<HTMLElement>('#new')!.hidden = families.length === 0;
     list.hidden = families.length === 0;
+    list.replaceChildren();
     for (const f of families) {
       const item = el('li');
       item.append(familyCard(f));
       list.append(item);
     }
     if (families.length > 0) list.append(addCard());
+  }
+
+  // Someone opened an invite before signing in: take them back to it.
+  const pending = localStorage.getItem(PENDING_INVITE_KEY);
+  if (pending && /^[A-Za-z0-9_-]{22}$/.test(pending)) {
+    localStorage.removeItem(PENDING_INVITE_KEY);
+    location.replace(`/i/${pending}`);
+  } else {
+    load();
   }
 </script>

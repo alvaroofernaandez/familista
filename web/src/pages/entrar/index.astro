@@ -36,6 +36,7 @@ import Icon from '../../components/Icon.astro';
 
 <script>
   import { pruebasOn } from '../../lib/pruebas';
+  import { forgetPerson } from '../../lib/recuerdo';
   import { api, busy, message, showAlert, AFTER_SIGN_IN, EMAIL_KEY } from '../../scripts/api';
 
   type Config = { turnstileSiteKey: string; google: boolean; pruebas?: boolean };
@@ -51,6 +52,8 @@ import Icon from '../../components/Icon.astro';
   const alert = document.querySelector<HTMLElement>('#error');
   const submit = document.querySelector<HTMLButtonElement>('#submit')!;
   const box = document.querySelector<HTMLElement>('#turnstile')!;
+
+  forgetPerson(); // whoever comes in next does not see what the last person saw
 
   let challenge = '';
   let widget: string | undefined;

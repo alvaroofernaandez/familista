@@ -93,7 +93,7 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
 <script>
   import { api, busy, message } from '../../scripts/api';
   import { confirmAction } from '../../scripts/familias';
-  import { forget, show, sync, type Preferences } from '../../scripts/preferences';
+  import { forget, kept, show, sync, type Preferences } from '../../scripts/preferences';
   import { showToast } from '../../scripts/toast';
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -106,7 +106,7 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
     $('#who').hidden = false;
   });
 
-  function fill(p: Preferences) {
+  function fill(p: Partial<Preferences>) {
     for (const input of document.querySelectorAll<HTMLInputElement>('input[data-pref]')) {
       input.checked = p[input.dataset.pref as keyof Preferences] === input.value;
     }
@@ -125,6 +125,9 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
     if (current) fill(current);
   }
 
+  // The copy of this device first, so the switches do not start empty and jump.
+  const local = kept();
+  if (local.theme) fill(local);
   sync().then((p) => p && fill(p));
 
   for (const input of document.querySelectorAll<HTMLInputElement>('input[data-pref]')) {

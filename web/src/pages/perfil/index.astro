@@ -16,8 +16,8 @@ const colors: [value: string, label: string][] = [
 ];
 ---
 
-<App title="Mi perfil · Familista" heading="Mi perfil" close="/inicio" wallpaper="perfil">
-  <Loading label="Cargando el perfil" />
+<App title="Mi perfil · Familista" heading="" close="/inicio" wallpaper="perfil">
+  <Loading label="Cargando el perfil" shape="profile" />
 
   <Alert id="error" />
 
@@ -165,7 +165,9 @@ const colors: [value: string, label: string][] = [
 </App>
 
 <script>
-  import { api, busy, showAlert } from '../../scripts/api';
+  import { api, busy, showAlert, type Result } from '../../scripts/api';
+  import { load as fetchAndPaint, setTitle } from '../../scripts/load';
+  import { recall } from '../../lib/recuerdo';
   import { avatar, el, message, type Perfil } from '../../scripts/familias';
   import { AVATAR_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import { fotoId, joinItems, splitItems } from '../../lib/foto';
@@ -193,12 +195,19 @@ const colors: [value: string, label: string][] = [
 
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
-  let perfilId = Number(new URLSearchParams(location.search).get('perfil'));
-  let own = false;
+  const me = recall<{ id: number }>('yo')?.id;
+  let perfilId = Number(new URLSearchParams(location.search).get('perfil')) || (me ?? 0);
+  let own = perfilId === 0 || perfilId === me;
+  hideClose();
   let profile: Profile;
   // Edit state of the photo: the URL shown and the id the save sends.
   let foto = '';
   let fotoRef: number | null = null;
+
+  function missing() {
+    setTitle('Perfil');
+    show('#missing');
+  }
 
   function show(which: '#view' | '#form' | '#missing' | null) {
     $('#loading').hidden = true;
@@ -212,12 +221,16 @@ const colors: [value: string, label: string][] = [
     return c.anio ? `${base} de ${c.anio}` : base;
   }
 
-  function setTitles() {
-    const heading = own ? 'Mi perfil' : `Perfil de ${profile.nombre}`;
-    $('#topbar-title').textContent = heading;
-    document.title = `${heading} · Familista`;
+  /** The own profile is a place of its own in the bar: nothing to close. */
+  function hideClose() {
     const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
     if (close) close.hidden = own;
+  }
+
+  function setTitles() {
+    const heading = own ? 'Mi perfil' : `Perfil de ${profile.nombre}`;
+    setTitle(heading);
+    hideClose();
     $<HTMLAnchorElement>('#view-carta').href = `/carta?perfil=${profile.perfilId}`;
   }
 
@@ -427,16 +440,18 @@ const colors: [value: string, label: string][] = [
       const ps = await api<{ perfiles: Perfil[] }>('GET', '/api/perfiles');
       if (ps.status === 401) return location.replace('/entrar');
       const mine = ps.ok ? ps.data.perfiles.find((p) => p.propio) : undefined;
-      if (!mine) return ps.ok ? show('#missing') : (show(null), showAlert(alert, message(ps.code), load));
+      if (!mine) return ps.ok ? missing() : (show(null), showAlert(alert, message(ps.code), load));
       perfilId = mine.id;
     }
-    const [r, ps] = await Promise.all([
-      api<Profile>('GET', `/api/perfiles/${perfilId}/perfil`),
-      api<{ perfiles: Perfil[] }>('GET', '/api/perfiles'),
-    ]);
+    return fetchAndPaint<[Profile, { perfiles: Perfil[] }]>([`/api/perfiles/${perfilId}/perfil`, '/api/perfiles'], paint);
+  }
+
+  function paint(r: Result<Profile>, ps: Result<{ perfiles: Perfil[] }>) {
+    // Someone already typing keeps what they typed.
+    if (dirty()) return;
     if (!r.ok) {
       if (r.status === 401) return location.replace('/entrar');
-      if (r.status === 404) return show('#missing');
+      if (r.status === 404) return missing();
       show(null);
       return showAlert(alert, message(r.code), load);
     }

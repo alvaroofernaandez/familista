@@ -5,12 +5,12 @@ import Confirm from '../../components/Confirm.astro';
 import Loading from '../../components/Loading.astro';
 ---
 
-<App title="Carta · Familista" heading="Carta" close="/inicio" wallpaper="carta">
+<App title="Carta · Familista" heading="" close="/inicio" wallpaper="carta">
   <a class="btn" slot="action" id="add-link" href="/carta/deseo" hidden>
     <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg> Añadir
   </a>
 
-  <Loading label="Cargando la carta" />
+  <Loading label="Cargando la carta" shape="wishes" />
 
   <Alert id="error" />
 
@@ -112,6 +112,8 @@ import Loading from '../../components/Loading.astro';
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
   import { avatar, confirmAction, el, icon, message, badge } from '../../scripts/familias';
+  import { setTitle } from '../../scripts/load';
+  import { recall } from '../../lib/recuerdo';
   import '../../scripts/sheet';
   import { showToast } from '../../scripts/toast';
   import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
@@ -126,9 +128,16 @@ import Loading from '../../components/Loading.astro';
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
   let carta: Carta;
-  let propia = false;
+  // Known from the start when this tab has seen the own profile: the close button does not come and go.
+  let propia = recall<{ id: number }>('yo')?.id === perfil;
+  if (propia) hideClose();
   let reservas: Reservas = new Map();
   let filter: 'todos' | 'libres' | 'mias' = 'todos';
+
+  function hideClose() {
+    const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
+    if (close) close.hidden = propia;
+  }
 
   const panels = ['#missing', '#offline'];
   function only(show?: string) {
@@ -140,6 +149,7 @@ import Loading from '../../components/Loading.astro';
     if (status === 401) return location.replace('/entrar');
     if (status === 404) {
       for (const s of ['#who', '#intro', '#filters', '#wishes', '#empty', '#none-free', '#add-link']) $(s).hidden = true;
+      setTitle('Carta');
       return only('#missing');
     }
     if (code === 'offline') {
@@ -226,10 +236,8 @@ import Loading from '../../components/Loading.astro';
   function render() {
     const { editable } = carta.perfil;
     const name = carta.perfil.nombre;
-    document.title = `${propia ? 'Tu carta' : `Carta de ${name}`} · Familista`;
-    $('#topbar-title').textContent = propia ? 'Tu carta' : `Carta de ${name}`;
-    const close = document.querySelector<HTMLElement>('.topbar a[aria-label="Cerrar"]');
-    if (close) close.hidden = propia;
+    setTitle(propia ? 'Tu carta' : `Carta de ${name}`);
+    hideClose();
     const add = $<HTMLAnchorElement>('#add-link');
     add.href = `/carta/deseo?ocasion=${ocasion}&perfil=${perfil}`;
     add.hidden = !editable;

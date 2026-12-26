@@ -6,7 +6,7 @@ import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Personas · Familista" heading="Personas" wallpaper="familia">
-  <Loading label="Cargando las personas" />
+  <Loading label="Cargando las personas" shape="rows" />
 
   <div class="card" id="missing" hidden>
     <div class="empty">
@@ -81,7 +81,8 @@ import Loading from '../../components/Loading.astro';
 </App>
 
 <script>
-  import { api, busy, showAlert } from '../../scripts/api';
+  import { api, busy, showAlert, type Result } from '../../scripts/api';
+  import { load as fetchAndPaint } from '../../scripts/load';
   import { showToast } from '../../scripts/toast';
   import { PRUEBA_LABEL, pruebasOn } from '../../lib/pruebas';
   import {
@@ -134,7 +135,10 @@ import Loading from '../../components/Loading.astro';
 
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
-    const [r, p] = await Promise.all([api<Detalle>('GET', base), api<{ perfiles: Perfil[] }>('GET', '/api/perfiles')]);
+    return fetchAndPaint<[Detalle, { perfiles: Perfil[] }]>([base, '/api/perfiles'], paint);
+  }
+
+  function paint(r: Result<Detalle>, p: Result<{ perfiles: Perfil[] }>) {
     if (!r.ok) return fail(r.code, r.status);
     family = r.data;
     $('#loading').hidden = true;
@@ -181,6 +185,7 @@ import Loading from '../../components/Loading.astro';
       body.append(el('span', 'row-item__title', title(m)), el('span', 'row-item__sub', deseos(m.deseos)));
       const main = el('a', 'row-item__main');
       main.href = `/perfil?perfil=${m.perfilId}`;
+      main.dataset.title = m.yo ? 'Mi perfil' : `Perfil de ${m.nombre}`;
       main.setAttribute('aria-label', `Perfil de ${m.nombre}`);
       main.append(avatar(m.nombre, m.perfilId, m.gestionado, '', m), body);
       row.append(main);

@@ -7,7 +7,7 @@ import Loading from '../../components/Loading.astro';
 ---
 
 <App title="Invitar · Familista" heading="Invitar" close="/familia/personas" wallpaper="invitacion">
-  <Loading label="Cargando la invitación" />
+  <Loading label="Cargando la invitación" shape="form" />
 
   <div class="card" id="missing" hidden>
     <div class="empty">
@@ -68,7 +68,8 @@ import Loading from '../../components/Loading.astro';
 </App>
 
 <script>
-  import { api, busy, showAlert } from '../../scripts/api';
+  import { api, busy, showAlert, type Result } from '../../scripts/api';
+  import { load as fetchAndPaint } from '../../scripts/load';
   import { showToast } from '../../scripts/toast';
   import { confirmAction, message, type Detalle } from '../../scripts/familias';
   import { aLaFamilia } from '../../lib/familia';
@@ -127,7 +128,10 @@ import Loading from '../../components/Loading.astro';
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
     document.querySelector('.topbar a[aria-label="Cerrar"]')?.setAttribute('href', `/familia/personas?id=${id}`);
-    const r = await api<Detalle>('GET', base);
+    return fetchAndPaint<[Detalle]>([base], paint);
+  }
+
+  function paint(r: Result<Detalle>) {
     if (!r.ok) return fail(r.code, r.status);
     family = r.data;
     $('#loading').hidden = true;

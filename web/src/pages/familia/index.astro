@@ -7,8 +7,8 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
 import Loading from '../../components/Loading.astro';
 ---
 
-<App title="Tu familia · Familista" heading="Tu familia" wallpaper="familia">
-  <Loading label="Cargando la familia" />
+<App title="Tu familia · Familista" heading="" wallpaper="familia">
+  <Loading label="Cargando la familia" shape="family" />
 
   <div class="card" id="missing" hidden>
     <div class="empty">
@@ -109,7 +109,8 @@ import Loading from '../../components/Loading.astro';
 </App>
 
 <script>
-  import { api, busy, showAlert } from '../../scripts/api';
+  import { api, busy, showAlert, type Result } from '../../scripts/api';
+  import { load as fetchAndPaint, setTitle } from '../../scripts/load';
   import { canSetCover } from '../../lib/foto';
   import { COVER_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
   import '../../scripts/sheet';
@@ -136,8 +137,9 @@ import Loading from '../../components/Loading.astro';
 
   function showMissing() {
     $('#loading').hidden = true;
+    for (const s of ['#cover', '#people', '#ocasiones', '#ocasiones-title', '#past', '#past-title']) $(s).hidden = true;
     $('#missing').hidden = false;
-    $('#topbar-title').textContent = 'Tu familia';
+    setTitle('Tu familia');
   }
 
   function renderCover(url: string, admin: boolean) {
@@ -223,6 +225,7 @@ import Loading from '../../components/Loading.astro';
     const li = el('li', 'row-item');
     const link = el('a', 'row-item__main');
     link.href = `/familia/ocasion?id=${id}&ocasion=${o.id}`;
+    link.dataset.title = o.nombre;
     const body = el('span', 'row-item__body');
     const title = el('span', 'row-item__title', o.nombre);
     body.append(title, el('span', 'row-item__sub', when(o)), el('span', 'row-item__sub', who(o)));
@@ -468,9 +471,12 @@ import Loading from '../../components/Loading.astro';
     $('#people').hidden = false;
   }
 
-  async function load() {
+  function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
-    const [r, o] = await Promise.all([api<Detalle>('GET', `/api/familias/${id}`), api<{ ocasiones: Ocasion[] }>('GET', base)]);
+    return fetchAndPaint<[Detalle, { ocasiones: Ocasion[] }]>([`/api/familias/${id}`, base], paint);
+  }
+
+  function paint(r: Result<Detalle>, o: Result<{ ocasiones: Ocasion[] }>) {
     if (!r.ok) {
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return showMissing();
@@ -481,8 +487,7 @@ import Loading from '../../components/Loading.astro';
     members = family.miembros;
     canEdit = family.rol === 'admin';
     $('#loading').hidden = true;
-    document.title = `${family.nombre} · Familista`;
-    $('#topbar-title').textContent = family.nombre;
+    setTitle(family.nombre);
 
     renderPeople(family.miembros);
 

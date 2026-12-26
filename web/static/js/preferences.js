@@ -30,9 +30,18 @@
     }
   }
 
+  function kept() {
+    try {
+      return JSON.parse(localStorage.getItem(KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  // A single change keeps the rest of the copy.
   function remember(prefs) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(prefs));
+      localStorage.setItem(KEY, JSON.stringify(Object.assign(kept(), prefs)));
     } catch (e) {}
   }
 
@@ -42,8 +51,6 @@
     } catch (e) {}
   }
 
-  try {
-    apply(JSON.parse(localStorage.getItem(KEY)));
-  } catch (e) {}
-  window.familistaPrefs = { apply: apply, remember: remember, forget: forget };
+  apply(kept());
+  window.familistaPrefs = { apply: apply, kept: kept, remember: remember, forget: forget };
 })();

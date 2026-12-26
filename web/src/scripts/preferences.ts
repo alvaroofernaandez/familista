@@ -18,6 +18,7 @@ type Helper = {
   apply(p: Partial<Preferences>): void;
   remember(p: Partial<Preferences>): void;
   forget(): void;
+  kept(): Partial<Preferences>;
 };
 
 declare global {
@@ -31,6 +32,9 @@ export function show(prefs: Partial<Preferences>): void {
   window.familistaPrefs?.apply(prefs);
   window.familistaPrefs?.remember(prefs);
 }
+
+/** The copy of this device, "{}" until the first sync. */
+export const kept = (): Partial<Preferences> => window.familistaPrefs?.kept() ?? {};
 
 /** Drops the local copy, e.g. after the account is deleted. */
 export function forget(): void {

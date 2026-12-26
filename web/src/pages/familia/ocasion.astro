@@ -6,8 +6,8 @@ import BirthdaySheet from '../../components/BirthdaySheet.astro';
 import Loading from '../../components/Loading.astro';
 ---
 
-<App title="Ocasión · Familista" close="/inicio" wallpaper="ocasiones">
-  <Loading label="Cargando la ocasión" />
+<App title="Ocasión · Familista" heading="" close="/inicio" wallpaper="ocasiones">
+  <Loading label="Cargando la ocasión" shape="occasion" />
 
   <div class="card" id="missing" hidden>
     <div class="empty">
@@ -64,7 +64,8 @@ import Loading from '../../components/Loading.astro';
 </App>
 
 <script>
-  import { api, showAlert } from '../../scripts/api';
+  import { showAlert, type Result } from '../../scripts/api';
+  import { load as fetchAndPaint, setTitle } from '../../scripts/load';
   import { avatar, deseos, el, longDate, message, type Ocasion } from '../../scripts/familias';
   import { OCCASION_WINDOW_DAYS, occasionTheme } from '../../lib/themes';
   import { daysUntil, whenText } from '../../lib/amigo';
@@ -82,6 +83,7 @@ import Loading from '../../components/Loading.astro';
     $('#loading').hidden = true;
     $('#page').hidden = true;
     $('#missing').hidden = false;
+    setTitle('Ocasión');
   }
 
   function when(o: Ocasion): string {
@@ -94,6 +96,7 @@ import Loading from '../../components/Loading.astro';
   function row(o: Ocasion, c: CartaRow): HTMLElement {
     const link = el('a', 'row-item');
     link.href = `/carta?ocasion=${o.id}&perfil=${c.perfilId}`;
+    if (!c.editable) link.dataset.title = `Carta de ${c.nombre}`;
     const body = el('span', 'row-item__body');
     body.append(el('span', 'row-item__title', c.editable ? `Tu carta · ${c.nombre}` : `Carta de ${c.nombre}`), el('span', 'row-item__sub', deseos(c.deseos)));
     link.append(avatar(c.nombre, c.perfilId, false, '', c), body);
@@ -121,8 +124,7 @@ import Loading from '../../components/Loading.astro';
       onDraw: (st) => playReveal(st, st.resultados),
       onState: (st) => {
         $('#name').textContent = st.ocasion.nombre;
-        $('#topbar-title').textContent = st.ocasion.nombre;
-        document.title = `${st.ocasion.nombre} · Familista`;
+        setTitle(st.ocasion.nombre);
         $('#when').textContent = whenText(st.ocasion.fecha, new Date(), (iso) => longDate(iso));
         // The wallpaper dresses the room until the day is near; once voted, a far day goes back to the season.
         const near = st.ocasion.fecha === '' || daysUntil(st.ocasion.fecha, new Date()) <= OCCASION_WINDOW_DAYS;
@@ -135,9 +137,14 @@ import Loading from '../../components/Loading.astro';
     });
   }
 
-  async function load() {
+  type Answer = { ocasion: Ocasion; cartas: CartaRow[] };
+  function load() {
     if (!Number.isInteger(familia) || familia <= 0 || !Number.isInteger(ocasion) || ocasion <= 0) return showMissing();
-    const r = await api<{ ocasion: Ocasion; cartas: CartaRow[] }>('GET', `/api/familias/${familia}/ocasiones/${ocasion}`);
+    return fetchAndPaint<[Answer]>([`/api/familias/${familia}/ocasiones/${ocasion}`], paint);
+  }
+
+  let room = false;
+  function paint(r: Result<Answer>) {
     if (!r.ok) {
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return showMissing();
@@ -147,11 +154,14 @@ import Loading from '../../components/Loading.astro';
     const { ocasion: o, cartas } = r.data;
     $('#loading').hidden = true;
     $('#page').hidden = false;
-    document.title = `${o.nombre} · Familista`;
-    $('#topbar-title').textContent = o.nombre;
+    setTitle(o.nombre);
     $('#name').textContent = o.nombre;
     $('#kind-text').textContent = o.tipo === 'cumple' ? 'Cumpleaños' : o.tipo === 'amigo' ? 'Amigo invisible' : 'Para todos';
-    if (o.tipo === 'amigo') return startAmigo(o);
+    if (o.tipo === 'amigo') {
+      if (!room) startAmigo(o);
+      room = true;
+      return;
+    }
     $('#when').textContent = when(o);
     $<HTMLUListElement>('#cartas').replaceChildren(...cartas.map((c) => row(o, c)));
     // The occasion is the subject here, so its theme wins over the season while it is near.

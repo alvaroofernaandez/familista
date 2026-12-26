@@ -5,7 +5,7 @@
 //
 // API for pages:
 //   props  title        <title> of the page.
-//          heading      topbar title (also id="topbar-title", so a page can set it later). Above it, the .brandbar
+//          heading      topbar title (also id="topbar-title"; "" when the page sets it with setTitle() of scripts/load.ts). Above it, the .brandbar
 //                       with the centred logo always shows; the topbar shows only with a heading, close or action.
 //          close        href of a "Cerrar" icon button before the title. The phone tab bar always shows.
 //          current      active nav entry: 'familia' | 'sugerencias' | 'ajustes' (default from the path).
@@ -28,7 +28,7 @@ interface Props {
   top?: string;
 }
 const { title, description, heading, close, wallpaper = 'inicio', top } = Astro.props;
-const hasTopbar = Boolean(heading || close || Astro.slots.has('action'));
+const hasTopbar = Boolean(heading !== undefined || close || Astro.slots.has('action'));
 const path = Astro.url.pathname.replace(/\/+$/, '');
 const current =
   Astro.props.current ??
@@ -100,6 +100,7 @@ const items = [
   import { showToast } from '../scripts/toast';
   import { avatar, type Perfil } from '../scripts/familias';
   import { syncOnce } from '../scripts/preferences';
+  import { recall, remember } from '../lib/recuerdo';
   import '../scripts/select';
 
   syncOnce();
@@ -112,9 +113,18 @@ const items = [
     new ResizeObserver(() => shell.style.setProperty('--head-h', `${head.offsetHeight}px`)).observe(head);
   }
 
+  // A title that comes with the data: the one of the last visit, or of the link that led here.
+  const heading = document.querySelector<HTMLElement>('#topbar-title');
+  if (heading && !heading.textContent) heading.textContent = recall<string>(`title:${location.pathname}${location.search}`) ?? '';
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a[data-title]');
+    if (link) remember(`title:${link.pathname}${link.search}`, link.dataset.title);
+  });
+
   let own: Perfil | undefined;
   const paintMe = () => {
     if (!own) return;
+    remember('yo', own);
     const me = document.querySelector<HTMLAnchorElement>('#me')!;
     me.replaceChildren(avatar(own.nombre, own.id, false, 'sm', own));
     me.hidden = false;
@@ -125,8 +135,11 @@ const items = [
     paintMe();
   });
 
+  own = recall<Perfil>('yo') ?? undefined;
+  paintMe();
   api<{ perfiles: Perfil[] }>('GET', '/api/perfiles').then((r) => {
-    own = r.ok ? r.data.perfiles.find((p) => p.propio) : undefined;
+    if (!r.ok) return;
+    own = r.data.perfiles.find((p) => p.propio);
     if (!own) return;
     // Own avatar in the top bar: the way into "Mi perfil".
     paintMe();
@@ -137,12 +150,7 @@ const items = [
     if (!target) return;
     e.preventDefault();
     const r = await api('POST', '/api/auth/signout');
-    if (r.ok || r.status === 401) {
-      try {
-        sessionStorage.clear(); // what this tab remembers belongs to the person who leaves
-      } catch {}
-      location.replace('/');
-    }
+    if (r.ok || r.status === 401) location.replace('/');
     else showToast(message(r.code), { kind: 'error' });
   });
 </script>
