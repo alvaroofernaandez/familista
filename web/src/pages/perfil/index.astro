@@ -15,6 +15,11 @@ const colors: [value: string, label: string][] = [
   ['ciruela', 'Ciruela'],
   ['arena', 'Arena'],
 ];
+const sizes: [id: string, label: string, drawing: string][] = [
+  ['talla-ropa', 'Camiseta', 'camiseta'],
+  ['talla-pantalon', 'Pantalón', 'pantalon'],
+  ['talla-calzado', 'Calzado', 'zapatilla'],
+];
 ---
 
 <App title="Mi perfil · Familista" heading="" back="/inicio" wallpaper="perfil">
@@ -31,67 +36,59 @@ const colors: [value: string, label: string][] = [
     </div>
   </div>
 
-  <!-- Someone else's profile: read only. -->
+  <!-- One page for everybody. Whoever can edit it gets a pencil on each block (paint() below). -->
   <div class="stack" id="view" hidden>
-    <section class="hero hero--person" id="view-hero" aria-labelledby="view-name">
-      <span id="view-avatar"></span>
+    <section class="hero hero--person" id="hero" aria-labelledby="hero-name">
+      <span class="portrait">
+        <span id="hero-avatar"></span>
+        <button class="btn btn--icon portrait__pick" type="button" id="photo-pick" hidden>
+          <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-subir"></use></svg>
+        </button>
+      </span>
       <div class="hero__body">
-        <h2 class="title-screen" id="view-name"></h2>
-        <p id="view-phrase" hidden></p>
-        <a class="btn" id="view-carta" href="/inicio">
+        <h2 class="title-screen" id="hero-name"></h2>
+        <p id="hero-phrase"></p>
+        <a class="btn" id="hero-carta" href="/inicio">
           <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-carta"></use></svg>
-          Ver su carta
+          <span></span>
         </a>
       </div>
+      <button class="btn btn--ghost btn--icon block__edit" type="button" data-edit="who" id="hero-edit" aria-label="Editar nombre, frase y color" hidden>
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-editar"></use></svg>
+      </button>
+      <input class="file-input" type="file" id="photo-file" accept="image/*" tabindex="-1" aria-label="Foto de perfil" />
     </section>
-    <section class="tile" id="view-birthday" aria-label="Cumpleaños" hidden></section>
-    <section class="sizes" id="view-sizes" aria-label="Tallas" hidden></section>
-    <div class="likes">
-      <section class="card likes__yes" id="view-loves-card" aria-labelledby="view-loves-title" hidden>
-        <h2 class="card__title" id="view-loves-title"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corazon"></use></svg> Me encanta</h2>
-        <ul class="tags" id="view-loves"></ul>
-      </section>
-      <section class="card likes__no" id="view-avoid-card" aria-labelledby="view-avoid-title" hidden>
-        <h2 class="card__title" id="view-avoid-title"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-aviso"></use></svg> Mejor no me regales</h2>
-        <ul class="tags" id="view-avoid"></ul>
-      </section>
-    </div>
+    <div class="blocks" id="blocks"></div>
     <div class="card card--sunken" id="view-empty" hidden>
       <p class="text-muted">Todavía no ha contado nada más. Mira su carta para ver qué le hace ilusión.</p>
     </div>
   </div>
 
-  <!-- Own or managed profile: editable. -->
-  <form class="stack" id="form" hidden novalidate>
-    <section class="hero hero--person" id="form-hero" aria-label="Foto de perfil">
-      <span id="photo-avatar"></span>
-      <div class="hero__body">
-        <p class="hero__name" id="form-name"></p>
-        <p id="form-phrase"></p>
-        <div class="profile-photo__actions">
-          <button class="btn btn--secondary" type="button" id="photo-pick">
-            <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-subir"></use></svg>
-            <span id="photo-pick-label">Elegir foto</span>
-          </button>
-          <button class="btn btn--ghost" type="button" id="photo-remove" hidden>Quitar</button>
-        </div>
-        <input class="file-input" type="file" id="photo-file" accept="image/*" tabindex="-1" aria-label="Foto de perfil" />
+  <dialog class="sheet" id="who-sheet" aria-labelledby="who-title">
+    <div class="sheet__grip" data-drag aria-hidden="true"></div>
+    <div class="sheet__head" data-drag>
+      <h2 class="sheet__title" id="who-title">Quién eres</h2>
+      <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Cerrar"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg></button>
+    </div>
+    <form class="sheet__form" novalidate>
+      <Alert id="who-error" />
+      <div class="tile tile--person" id="who-preview" aria-hidden="true">
+        <span class="tile__link"><span id="who-avatar"></span><span class="tile__body"><span class="tile__title tile__title--line" id="who-name"></span><span class="tile__sub tile__title--line" id="who-phrase"></span></span></span>
       </div>
-    </section>
-
-    <div class="card">
-      <h2 class="card__title">Quién eres</h2>
+      <button class="btn btn--ghost" type="button" id="photo-remove" hidden>
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-borrar"></use></svg> Quitar la foto
+      </button>
       <div class="field">
         <label class="field__label" for="nombre">Nombre</label>
         <input class="input" id="nombre" maxlength="60" autocomplete="off" required />
       </div>
       <div class="field">
-        <label class="field__label" for="frase">Una frase sobre ti <small>(opcional)</small></label>
+        <label class="field__label" for="frase">Una frase <small>(opcional)</small></label>
         <input class="input" id="frase" maxlength="120" autocomplete="off" placeholder="Siempre con un libro en la mano" />
       </div>
       <div class="field">
-        <span class="field__label" id="color-label">Tu color</span>
-        <div class="swatches" role="radiogroup" aria-labelledby="color-label">
+        <span class="field__label" id="color-label">Color</span>
+        <div class="swatches swatches--many" role="radiogroup" aria-labelledby="color-label">
           {colors.map(([value, label]) => (
             <label class="swatch" data-for={value || 'none'}>
               <input type="radio" name="color" value={value} />
@@ -100,66 +97,52 @@ const colors: [value: string, label: string][] = [
           ))}
         </div>
       </div>
-    </div>
+      <button class="btn" type="submit">Guardar</button>
+    </form>
+  </dialog>
 
-    <div class="card">
-      <h2 class="card__title">Cumpleaños y tallas</h2>
-      <div class="field">
-        <span class="field__label" id="cumple-label"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-tarta"></use></svg>Cumpleaños <small>(el año es opcional)</small></span>
-        <button class="input date-field" type="button" id="cumple" aria-haspopup="dialog" aria-labelledby="cumple-label cumple-value" aria-describedby="cumple-error">
-          <span class="date-field__value" id="cumple-value">Elige el día</span>
-        </button>
-        <span class="field__error" id="cumple-error" hidden>Esa fecha no existe. Revisa el día y el mes.</span>
-      </div>
-      <div class="field-grid">
-        <div class="field">
-          <label class="field__label" for="talla-ropa"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-camiseta"></use></svg>Parte de arriba</label>
-          <div class="select-wrap"><select class="select" id="talla-ropa"></select></div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="talla-pantalon"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-pantalon"></use></svg>Pantalón</label>
-          <div class="select-wrap"><select class="select" id="talla-pantalon"></select></div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="talla-calzado"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-zapatilla"></use></svg>Calzado</label>
-          <div class="select-wrap"><select class="select" id="talla-calzado"></select></div>
-        </div>
-      </div>
+  <dialog class="sheet" id="sizes-sheet" aria-labelledby="sizes-title">
+    <div class="sheet__grip" data-drag aria-hidden="true"></div>
+    <div class="sheet__head" data-drag>
+      <h2 class="sheet__title" id="sizes-title">Tallas</h2>
+      <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Cerrar"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg></button>
     </div>
+    <form class="sheet__form" novalidate>
+      <Alert id="sizes-error" />
+      {sizes.map(([id, label, drawing]) => (
+        <div class="field">
+          <label class="field__label" for={id}><svg class="icon" width="24" height="24" aria-hidden="true"><use href={`/icons/sprite.svg#i-${drawing}`}></use></svg>{label}</label>
+          <div class="select-wrap"><select class="select" id={id}></select></div>
+        </div>
+      ))}
+      <button class="btn" type="submit">Guardar</button>
+    </form>
+  </dialog>
 
-    <div class="card">
-      <h2 class="card__title">Para acertar con el regalo</h2>
+  <!-- "Me encanta" and "Mejor no me regales": the same sheet, one list at a time. -->
+  <dialog class="sheet" id="list-sheet" aria-labelledby="list-title">
+    <div class="sheet__grip" data-drag aria-hidden="true"></div>
+    <div class="sheet__head" data-drag>
+      <h2 class="sheet__title" id="list-title"></h2>
+      <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Cerrar"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-cerrar"></use></svg></button>
+    </div>
+    <form class="sheet__form" novalidate>
+      <Alert id="list-error" />
       <div class="field">
-        <label class="field__label" for="encanta-new"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-corazon"></use></svg>Me encanta</label>
-        <ul class="tags tag-input__list" id="encanta-list" aria-label="Me encanta" hidden></ul>
+        <label class="field__label" for="list-new">Añade una cosa</label>
         <div class="tag-input__row">
-          <input class="input" type="text" id="encanta-new" placeholder="Libros de misterio" maxlength="80" enterkeyhint="done" autocomplete="off" aria-describedby="encanta-hint" />
-          <button class="btn btn--secondary btn--icon" type="button" id="encanta-add" aria-label="Añadir a me encanta">
+          <input class="input" type="text" id="list-new" maxlength="80" enterkeyhint="done" autocomplete="off" aria-describedby="list-hint" />
+          <button class="btn btn--secondary btn--icon" type="button" id="list-add" aria-label="Añadir a la lista">
             <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
           </button>
         </div>
-        <textarea id="encanta" hidden></textarea>
-        <span class="field__hint" id="encanta-hint">Escribe una cosa y pulsa Enter o +. Hasta 10.</span>
+        <span class="field__hint" id="list-hint">Pulsa Enter o + después de cada una. Hasta 10.</span>
+        <ul class="tags tag-input__list" id="list-items" aria-labelledby="list-title" hidden></ul>
+        <textarea id="list-value" hidden></textarea>
       </div>
-      <div class="field">
-        <label class="field__label" for="evitar-new"><svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-aviso"></use></svg>Mejor no me regales</label>
-        <ul class="tags tag-input__list" id="evitar-list" aria-label="Mejor no me regales" hidden></ul>
-        <div class="tag-input__row">
-          <input class="input" type="text" id="evitar-new" placeholder="Bufandas" maxlength="80" enterkeyhint="done" autocomplete="off" aria-describedby="evitar-hint" />
-          <button class="btn btn--secondary btn--icon" type="button" id="evitar-add" aria-label="Añadir a mejor no me regales">
-            <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#i-anadir"></use></svg>
-          </button>
-        </div>
-        <textarea id="evitar" hidden></textarea>
-        <span class="field__hint" id="evitar-hint">Escribe una cosa y pulsa Enter o +. Hasta 10.</span>
-      </div>
-    </div>
-
-    <div class="save-bar" id="save-bar">
-      <span class="save-bar__text" id="save-text" aria-live="polite"></span>
-      <button class="btn" type="submit" id="save">Guardar perfil</button>
-    </div>
-  </form>
+      <button class="btn" type="submit">Guardar</button>
+    </form>
+  </dialog>
 
   <PhotoCrop />
   <BirthdaySheet />
@@ -167,162 +150,204 @@ const colors: [value: string, label: string][] = [
 
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
-  import { load as fetchAndPaint, setTitle } from '../../scripts/load';
+  import { load as fetchAndPaint, setSub, setTitle } from '../../scripts/load';
   import { recall } from '../../lib/recuerdo';
   import { avatar, el, icon, message, stars, type Perfil } from '../../scripts/familias';
   import { countdownBadge, dateLeaf, personHue } from '../../scripts/piezas';
   import { nextBirthday } from '../../lib/cuenta';
   import { AVATAR_SPEC, cropPhoto, uploadPhoto } from '../../scripts/crop';
-  import { fotoId, joinItems, splitItems } from '../../lib/foto';
+  import { addItems, joinItems, splitItems } from '../../lib/foto';
   import { showToast } from '../../scripts/toast';
   import { tagsInput } from '../../scripts/tags-input';
   import { pickBirthday } from '../../scripts/birthday';
   import { validBirthday } from '../../lib/calendar';
   import { sizeOptions, type SizeKind } from '../../lib/tallas';
+  import { profileBody, type Profile, type ProfilePatch } from '../../lib/perfil';
 
-  type Cumple = { dia: number; mes: number; anio: number | null };
-  type Profile = {
-    perfilId: number;
-    nombre: string;
-    editable: boolean;
-    foto: string;
-    frase: string;
-    cumple: Cumple | null;
-    tallaRopa: string;
-    tallaPantalon: string;
-    tallaCalzado: string;
-    meEncanta: string[];
-    noRegalar: string[];
-    color: string;
-  };
+  type Block = 'who' | 'birthday' | 'sizes' | 'loves' | 'avoid';
 
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const input = (id: string) => $<HTMLInputElement>(`#${id}`);
   const alert = $('#error');
   const me = recall<{ id: number }>('yo')?.id;
   let perfilId = Number(new URLSearchParams(location.search).get('perfil')) || (me ?? 0);
   let own = perfilId === 0 || perfilId === me;
   // A profile opens from a carta or from the people of a family: back returns there.
   const from = document.referrer ? new URL(document.referrer) : null;
-  if (from?.origin === location.origin && ['/carta', '/familia/personas'].includes(from.pathname.replace(/\/$/, ''))) $<HTMLAnchorElement>('#topbar-back').href = from.pathname + from.search;
+  if (from?.origin === location.origin && ['/carta', '/familia', '/familia/personas'].includes(from.pathname.replace(/\/$/, ''))) $<HTMLAnchorElement>('#topbar-back').href = from.pathname + from.search;
   let profile: Profile;
-  // Edit state of the photo: the URL shown and the id the save sends.
-  let foto = '';
-  let fotoRef: number | null = null;
+
+  function show(which: '#view' | '#missing' | null) {
+    $('#loading').hidden = true;
+    for (const s of ['#view', '#missing']) $(s).hidden = s !== which;
+  }
 
   function missing() {
     setTitle('Perfil');
     show('#missing');
   }
 
-  function show(which: '#view' | '#form' | '#missing' | null) {
-    $('#loading').hidden = true;
-    for (const s of ['#view', '#form', '#missing']) $(s).hidden = s !== which;
-  }
+  const birthdayText = (dia: number, mes: number) => `${dia} de ${new Date(2000, mes - 1, 1).toLocaleDateString('es-ES', { month: 'long' })}`;
 
-  const monthName = (m: number) => new Date(2000, m - 1, 1).toLocaleDateString('es-ES', { month: 'long' });
+  // --- The page ----------------------------------------------------------------------
 
-  function birthdayText(c: Cumple): string {
-    const base = `${c.dia} de ${monthName(c.mes)}`;
-    return c.anio ? `${base} de ${c.anio}` : base;
-  }
-
-  function setTitles() {
-    const heading = own ? 'Mi perfil' : `Perfil de ${profile.nombre}`;
-    setTitle(heading);
-    $<HTMLAnchorElement>('#view-carta').href = `/carta?perfil=${profile.perfilId}`;
-  }
-
-  // --- Read only -------------------------------------------------------------------
-
-  function tags(list: HTMLElement, items: string[]) {
-    list.replaceChildren(...items.map((t) => el('li', 'badge', t)));
-  }
-
-  /** A person's header takes the colour of their circle. */
-  function tint(hero: HTMLElement, color: string) {
-    hero.dataset.hue = personHue(profile.perfilId, color);
+  function paintHero() {
+    const p = profile;
+    const hero = $('#hero');
+    hero.dataset.hue = personHue(p.perfilId, p.color);
     if (!hero.querySelector('.fam-card__stars')) hero.prepend(stars());
+    $('#hero-avatar').replaceChildren(avatar(p.nombre, p.perfilId, p.editable && !own, 'xxl', p));
+    $('#hero-name').textContent = p.nombre;
+    $('#hero-phrase').textContent = p.frase || (p.editable ? own ? 'Añade una frase sobre ti con el lápiz.' : 'Añade una frase con el lápiz.' : '');
+    $('#hero-phrase').hidden = !$('#hero-phrase').textContent;
+    $('#hero-phrase').toggleAttribute('data-empty', !p.frase);
+    $<HTMLAnchorElement>('#hero-carta').href = `/carta?perfil=${p.perfilId}`;
+    $('#hero-carta span').textContent = own ? 'Ver mi carta' : 'Ver su carta';
+    $('#hero-edit').hidden = $('#photo-pick').hidden = !p.editable;
+    $('#photo-pick').setAttribute('aria-label', p.foto ? 'Cambiar foto' : 'Elegir foto');
+  }
+
+  /** One block of the page: its title, its pencil and what it holds, or an invitation to fill it in. */
+  function block(id: Block, drawing: string, title: string, body: HTMLElement | null, ask: string, variant = ''): HTMLElement | null {
+    if (!body && !profile.editable) return null;
+    const card = el('section', `card block ${variant}`.trim());
+    card.dataset.block = id;
+    const heading = el('h2', 'card__title');
+    heading.id = `block-${id}`;
+    heading.append(icon(drawing), title);
+    card.setAttribute('aria-labelledby', heading.id);
+    card.append(heading);
+    const edit = () => open(id);
+    if (!body) {
+      const add = el('button', 'tile tile--add');
+      add.append(icon('anadir'), ask);
+      body = add;
+    } else if (profile.editable) {
+      const pencil = el('button', 'btn btn--ghost btn--icon block__edit');
+      pencil.append(icon('editar'));
+      pencil.setAttribute('aria-label', `Editar ${title.toLowerCase()}`);
+      card.append(pencil);
+    }
+    card.append(body);
+    const button = card.querySelector('button');
+    if (button) {
+      button.type = 'button';
+      button.dataset.edit = id;
+      button.addEventListener('click', edit);
+    }
+    return card;
   }
 
   /** The next birthday: its day on a leaf, how old they turn when the year is known, and how long is left. */
-  function birthdayCard(c: Cumple) {
+  function birthdayBody(): HTMLElement | null {
+    const c = profile.cumple;
+    if (!c) return null;
     const next = nextBirthday(c, new Date());
-    const body = el('span', 'tile__body');
+    const body = el('div', 'tile__body');
     const state = el('span', 'tile__state');
     state.append(countdownBadge(next.dias));
-    body.append(el('span', 'tile__title', birthdayText({ ...c, anio: null })), el('span', 'tile__sub', next.edad ? `Cumple ${next.edad} años` : 'Su cumpleaños'), state);
-    const row = el('div', 'tile__link');
+    body.append(el('p', 'tile__title', birthdayText(c.dia, c.mes)), el('p', 'tile__sub', next.edad ? `Cumple ${next.edad} años` : 'Sin año'), state);
+    const row = el('div', 'block__row');
     row.append(dateLeaf({ nombre: '', tipo: 'cumple', proxima: next.fecha }), body);
-    $('#view-birthday').replaceChildren(row);
+    return row;
   }
 
-  function sizeTile(drawing: string, label: string, value: string): HTMLElement {
-    const tile = el('div', 'size');
-    tile.append(icon(drawing), el('span', value.length > 7 ? 'size__value size__value--long' : 'size__value', value), el('span', 'size__label', label));
-    return tile;
+  function sizesBody(): HTMLElement | null {
+    const all = [['camiseta', 'Camiseta', profile.tallaRopa], ['pantalon', 'Pantalón', profile.tallaPantalon], ['zapatilla', 'Calzado', profile.tallaCalzado]] as const;
+    if (!all.some(([, , value]) => value)) return null;
+    const list = el('dl', 'sizes');
+    list.append(...all.map(([drawing, label, value]) => {
+      const cell = el('div', 'size');
+      const term = el('dt', 'size__label', label);
+      term.prepend(icon(drawing));
+      const said = el('dd', `size__value${value.length > 7 ? ' size__value--long' : ''}`, value || '—');
+      if (value.startsWith('EU ')) said.replaceChildren(value.slice(3), el('small', '', 'EU'));
+      if (!value) {
+        said.toggleAttribute('data-empty', true);
+        said.setAttribute('aria-label', 'Sin decir');
+      }
+      cell.append(term, said);
+      return cell;
+    }));
+    return list;
   }
 
-  function renderView() {
-    const p = profile;
-    tint($('#view-hero'), p.color);
-    $('#view-avatar').replaceChildren(avatar(p.nombre, p.perfilId, false, 'xxl', p));
-    $('#view-name').textContent = p.nombre;
-    const phrase = $('#view-phrase');
-    phrase.textContent = p.frase;
-    phrase.hidden = p.frase === '';
-    $('#view-birthday').hidden = !p.cumple;
-    if (p.cumple) birthdayCard(p.cumple);
-    const sizes = ([['camiseta', 'Parte de arriba', p.tallaRopa], ['pantalon', 'Pantalón', p.tallaPantalon], ['zapatilla', 'Calzado', p.tallaCalzado]] as const).filter(([, , value]) => value);
-    $('#view-sizes').replaceChildren(...sizes.map(([drawing, label, value]) => sizeTile(drawing, label, value)));
-    $('#view-sizes').hidden = sizes.length === 0;
-    tags($('#view-loves'), p.meEncanta);
-    $('#view-loves-card').hidden = p.meEncanta.length === 0;
-    tags($('#view-avoid'), p.noRegalar);
-    $('#view-avoid-card').hidden = p.noRegalar.length === 0;
-    $('#view-empty').hidden = Boolean(p.cumple || sizes.length || p.meEncanta.length || p.noRegalar.length);
+  function tagsBody(items: string[]): HTMLElement | null {
+    if (!items.length) return null;
+    const list = el('ul', 'tags');
+    list.append(...items.map((t) => el('li', 'badge', t)));
+    return list;
+  }
+
+  function paintBlocks() {
+    const your = own ? 'tu' : 'su';
+    const blocks = [
+      block('birthday', 'tarta', 'Cumpleaños', birthdayBody(), `Añade ${your} cumpleaños`),
+      block('sizes', 'camiseta', 'Tallas', sizesBody(), `Añade ${your}s tallas`),
+      block('loves', 'corazon', 'Me encanta', tagsBody(profile.meEncanta), `Añade lo que ${own ? 'te' : 'le'} encanta`, 'likes__yes'),
+      block('avoid', 'aviso', 'Mejor no me regales', tagsBody(profile.noRegalar), 'Añade lo que es mejor evitar', 'likes__no'),
+    ].filter((b) => b !== null);
+    $('#blocks').replaceChildren(...blocks);
+    $('#view-empty').hidden = blocks.length > 0;
+  }
+
+  function render() {
+    setTitle(own ? 'Mi perfil' : `Perfil de ${profile.nombre}`);
+    setSub(own ? 'Así te ve tu familia' : profile.editable ? 'Lo gestionas tú' : 'Para acertar con su regalo');
+    paintHero();
+    paintBlocks();
     show('#view');
   }
 
-  // --- Edit ------------------------------------------------------------------------
+  // --- Saving ------------------------------------------------------------------------
 
-  const input = (id: string) => $<HTMLInputElement>(`#${id}`);
-  const tagField = (id: string) =>
-    tagsInput($<HTMLTextAreaElement>(`#${id}`), input(`${id}-new`), $<HTMLButtonElement>(`#${id}-add`), $<HTMLUListElement>(`#${id}-list`));
-  const syncLoves = tagField('encanta');
-  const syncAvoid = tagField('evitar');
-  const colorInputs = () => Array.from(document.querySelectorAll<HTMLInputElement>('input[name="color"]'));
-  const chosenColor = () => colorInputs().find((i) => i.checked)?.value ?? '';
-
-  function paintAvatar() {
-    const name = input('nombre').value.trim() || profile.nombre;
-    $('#photo-avatar').replaceChildren(avatar(name, profile.perfilId, !own, 'xxl', { foto, color: chosenColor() }));
-    $('#photo-remove').hidden = foto === '';
-    $('#photo-pick-label').textContent = foto ? 'Cambiar foto' : 'Elegir foto';
-    $('#form-name').textContent = name;
-    $('#form-phrase').textContent = input('frase').value.trim();
-    tint($('#form-hero'), chosenColor());
+  /** Tells the top bar to repaint the own avatar (P2). */
+  function announce() {
+    if (own) document.dispatchEvent(new CustomEvent('familista:perfil', { detail: { nombre: profile.nombre, foto: profile.foto, color: profile.color } }));
   }
 
-  function renderForm() {
-    const p = profile;
-    foto = p.foto;
-    fotoRef = fotoId(p.foto);
-    input('nombre').value = p.nombre;
-    input('frase').value = p.frase;
-    birthday = p.cumple;
-    showBirthday();
-    fillSize('talla-ropa', 'ropa', p.tallaRopa);
-    fillSize('talla-pantalon', 'pantalon', p.tallaPantalon);
-    fillSize('talla-calzado', 'calzado', p.tallaCalzado);
-    $<HTMLTextAreaElement>('#encanta').value = joinItems(p.meEncanta);
-    $<HTMLTextAreaElement>('#evitar').value = joinItems(p.noRegalar);
-    syncLoves();
-    syncAvoid();
-    for (const i of colorInputs()) i.checked = i.value === p.color;
-    paintAvatar();
-    saved = fields();
-    show('#form');
-    showDirty();
+  /** Repaints after a save and shows which block changed. The pencil that was pressed is a new one: it gets the focus back. */
+  function saved(id: Block) {
+    render();
+    announce();
+    const box = id === 'who' ? $('#hero') : $(`[data-block="${id}"]`);
+    box.toggleAttribute('data-saved', true);
+    box.addEventListener('animationend', () => box.removeAttribute('data-saved'), { once: true });
+    $(`[data-edit="${id}"]`).focus({ preventScroll: true });
+    showToast('Guardado.', { kind: 'success' });
+  }
+
+  /** Saves one block; returns what went wrong, or "". */
+  async function save(patch: ProfilePatch, nombre = profile.nombre): Promise<string> {
+    // The save replaces the whole profile, and the page may be showing an old one: start from what is stored now.
+    const now = await api<Profile>('GET', `/api/perfiles/${profile.perfilId}/perfil`);
+    if (!now.ok) return message(now.code);
+    if (nombre !== now.data.nombre) {
+      const r = await api('PATCH', `/api/perfiles/${profile.perfilId}`, { nombre });
+      if (!r.ok) return message(r.code);
+    }
+    const r = await api<Profile>('PUT', `/api/perfiles/${profile.perfilId}/perfil`, profileBody(now.data, patch));
+    if (!r.ok) return message(r.code);
+    profile = r.data;
+    return '';
+  }
+
+  // --- The sheets --------------------------------------------------------------------
+
+  const colorInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="color"]'));
+  const chosenColor = () => colorInputs.find((i) => i.checked)?.value ?? '';
+  const listArea = $<HTMLTextAreaElement>('#list-value');
+  const syncList = tagsInput(listArea, input('list-new'), $<HTMLButtonElement>('#list-add'), $<HTMLUListElement>('#list-items'));
+  let list: 'loves' | 'avoid' = 'loves';
+
+  /** The person as they will look, while they are being edited. */
+  function preview() {
+    const nombre = input('nombre').value.trim() || profile.nombre;
+    $('#who-preview').dataset.hue = personHue(profile.perfilId, chosenColor());
+    $('#who-avatar').replaceChildren(avatar(nombre, profile.perfilId, !own, 'lg', { foto: profile.foto, color: chosenColor() }));
+    $('#who-name').textContent = nombre;
+    $('#who-phrase').textContent = input('frase').value.trim() || '\u00a0';
+    $('#photo-remove').hidden = !profile.foto;
   }
 
   /** Fills a size select from its list, plus the stored value when it is old free text. */
@@ -332,137 +357,143 @@ const colors: [value: string, label: string][] = [
     select.value = stored;
   }
 
-  // Unsaved changes (P3). The photo is not part of it: it saves the moment it is picked.
-  const fields = () => JSON.stringify([
-    input('nombre').value, input('frase').value, birthday, input('talla-ropa').value,
-    input('talla-pantalon').value, input('talla-calzado').value,
-    $<HTMLTextAreaElement>('#encanta').value, $<HTMLTextAreaElement>('#evitar').value, chosenColor(),
-  ]);
-  let saved = '';
-  const dirty = () => !$('#form').hidden && fields() !== saved;
-  /** The save bar says whether there is something to save. */
-  function showDirty() {
-    const on = dirty();
-    $('#save-bar').toggleAttribute('data-dirty', on);
-    $('#save-text').textContent = on ? 'Cambios sin guardar' : 'Todo guardado';
-  }
-  window.addEventListener('beforeunload', (e) => {
-    if (dirty()) e.preventDefault();
-  });
+  type Sheet = { fill: () => void; read: () => [patch: ProfilePatch, nombre?: string] | null };
+  const sheets: Record<'who' | 'sizes' | 'list', Sheet> = {
+    who: {
+      fill() {
+        $('#who-title').textContent = own ? 'Quién eres' : 'Quién es';
+        input('nombre').value = profile.nombre;
+        input('nombre').removeAttribute('aria-invalid');
+        input('frase').value = profile.frase;
+        for (const i of colorInputs) i.checked = i.value === profile.color;
+        preview();
+      },
+      read() {
+        const nombre = input('nombre').value.trim();
+        if (nombre) return [{ frase: input('frase').value.trim(), color: chosenColor() }, nombre];
+        input('nombre').setAttribute('aria-invalid', 'true');
+        input('nombre').focus();
+        showAlert($('#who-error'), message('invalid_name'));
+        return null;
+      },
+    },
+    sizes: {
+      fill() {
+        fillSize('talla-ropa', 'ropa', profile.tallaRopa);
+        fillSize('talla-pantalon', 'pantalon', profile.tallaPantalon);
+        fillSize('talla-calzado', 'calzado', profile.tallaCalzado);
+      },
+      read: () => [{ tallaRopa: input('talla-ropa').value, tallaPantalon: input('talla-pantalon').value, tallaCalzado: input('talla-calzado').value }],
+    },
+    list: {
+      fill() {
+        $('#list-title').textContent = list === 'loves' ? 'Me encanta' : 'Mejor no me regales';
+        input('list-new').dataset.placeholder = list === 'loves' ? 'Libros de misterio' : 'Bufandas';
+        input('list-new').value = '';
+        listArea.value = joinItems(list === 'loves' ? profile.meEncanta : profile.noRegalar);
+        syncList();
+      },
+      read() {
+        // What is still in the box counts too: some phones do not leave it when the button is pressed.
+        const items = addItems(splitItems(listArea.value), input('list-new').value);
+        return [list === 'loves' ? { meEncanta: items } : { noRegalar: items }];
+      },
+    },
+  };
 
-  /** Tells the top bar to repaint the own avatar (P2). */
-  function announce() {
-    if (own) document.dispatchEvent(new CustomEvent('familista:perfil', { detail: { nombre: profile.nombre, foto: profile.foto, color: profile.color } }));
-  }
+  /** What is written in a sheet, to know whether closing it would lose something. */
+  const written = (sheet: HTMLElement) =>
+    JSON.stringify([...sheet.querySelectorAll<HTMLInputElement>('input, select, textarea')].map((i) => (i.type === 'radio' ? i.checked : i.value)));
 
-  /** Locks the photo buttons while a photo is on its way. */
-  function setPhotoBusy(on: boolean) {
-    for (const b of ['#photo-pick', '#photo-remove']) {
-      const button = $<HTMLButtonElement>(b);
-      button.disabled = on;
-      button.toggleAttribute('aria-busy', on);
-    }
-  }
-
-  /** Saves the photo on its own route and repaints, so it sticks without "Guardar perfil". */
-  async function savePhoto(id: number | null, done: string) {
-    for (const b of ['#photo-pick', '#photo-remove']) $<HTMLButtonElement>(b).disabled = true;
-    try {
-      const r = await api<{ foto: string }>('PUT', `/api/perfiles/${profile.perfilId}/foto`, { fotoId: id });
-      if (!r.ok) {
-        showAlert(alert, message(r.code));
-        return;
+  for (const [name, { read }] of Object.entries(sheets)) {
+    const sheet = $<HTMLDialogElement>(`#${name}-sheet`);
+    const region = $(`#${name}-error`);
+    sheet.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAlert(region, '');
+      const change = read();
+      if (!change) return;
+      const id = name === 'list' ? list : (name as Block);
+      const done = busy(sheet.querySelector<HTMLButtonElement>('[type="submit"]')!, 'Guardando…');
+      try {
+        const wrong = await save(...change);
+        if (wrong) return showAlert(region, wrong);
+        sheet.dataset.start = written(sheet);
+        sheet.close();
+        saved(id);
+      } finally {
+        done();
       }
-      foto = profile.foto = r.data.foto;
-      fotoRef = fotoId(foto);
-      paintAvatar();
-      announce();
-      showToast(done, { kind: 'success' });
-    } finally {
-      for (const b of ['#photo-pick', '#photo-remove']) $<HTMLButtonElement>(b).disabled = false;
-    }
+    });
+    // Closing by mistake loses nothing: the sheet opens again as it was.
+    sheet.addEventListener('close', () => {
+      if (sheet.open || written(sheet) === sheet.dataset.start) return;
+      showToast('No se ha guardado el cambio.', { ms: 8000, action: { label: 'Seguir editando', run: () => sheet.showModal() } });
+    });
   }
 
-  // Birthday, chosen in the calendar sheet (scripts/birthday.ts).
-  let birthday: Cumple | null = null;
-
-  function showBirthday() {
-    $('#cumple-value').textContent = birthday ? birthdayText(birthday) : 'Elige el día';
-    $('#cumple').toggleAttribute('data-empty', !birthday);
+  function open(id: Block) {
+    if (id === 'birthday') return birthday();
+    if (id === 'loves' || id === 'avoid') list = id;
+    const name = id === 'who' || id === 'sizes' ? id : 'list';
+    const sheet = $<HTMLDialogElement>(`#${name}-sheet`);
+    showAlert($(`#${name}-error`), '');
+    sheets[name].fill();
+    sheet.dataset.start = written(sheet);
+    sheet.showModal();
   }
 
-  /** The birthday as the API takes it; undefined when it does not make a date. */
-  function readBirthday(): Cumple | null | undefined {
-    if (!birthday) return null;
-    return validBirthday(birthday, 1900, new Date().getFullYear()) ? birthday : undefined;
-  }
-
-  $('#cumple').addEventListener('click', async () => {
-    const picked = await pickBirthday(birthday, $('#cumple'));
-    if (picked === undefined) return;
-    birthday = picked;
-    $('#cumple-error').hidden = true;
-    showBirthday();
-    showDirty();
+  window.addEventListener('beforeunload', (e) => {
+    const sheet = document.querySelector<HTMLDialogElement>('.sheet[open][data-start]');
+    if (sheet && written(sheet) !== sheet.dataset.start) e.preventDefault();
   });
+
+  async function birthday() {
+    const cumple = await pickBirthday(profile.cumple, $('[data-edit="birthday"]'), { title: own ? 'Tu cumpleaños' : `Cumpleaños de ${profile.nombre}` });
+    if (cumple === undefined) return;
+    if (cumple && !validBirthday(cumple, 1900, new Date().getFullYear())) return void showToast('Ese día todavía no ha llegado. Revisa el año.', { kind: 'error' });
+    const box = $('[data-block="birthday"]');
+    box.setAttribute('aria-busy', 'true');
+    const wrong = await save({ cumple });
+    box.removeAttribute('aria-busy');
+    if (wrong) showToast(wrong, { kind: 'error' });
+    else saved('birthday');
+  }
+
+  // --- The photo, saved the moment it is picked --------------------------------------
+
+  async function savePhoto(fotoId: number | null): Promise<boolean> {
+    const r = await api<{ foto: string }>('PUT', `/api/perfiles/${profile.perfilId}/foto`, { fotoId });
+    if (!r.ok) {
+      showToast(message(r.code), { kind: 'error' });
+      return false;
+    }
+    profile.foto = r.data.foto;
+    paintHero();
+    announce();
+    showToast(fotoId ? 'Foto guardada.' : 'Foto quitada.', { kind: 'success' });
+    return true;
+  }
 
   async function pickPhoto(file: File) {
-    showAlert(alert, '');
+    const pick = $<HTMLButtonElement>('#photo-pick');
     try {
       const blob = await cropPhoto(file, AVATAR_SPEC);
       if (!blob) return;
-      setPhotoBusy(true);
+      pick.disabled = true;
+      pick.setAttribute('aria-busy', 'true');
       const up = await uploadPhoto(blob);
-      if (!up.ok) return showAlert(alert, message(up.code));
-      await savePhoto(up.data.id, 'Foto guardada.');
+      if (up.ok) await savePhoto(up.data.id);
+      else showToast(message(up.code), { kind: 'error' });
     } catch (e) {
-      showAlert(alert, message(e instanceof Error && e.message === 'too_large' ? 'too_large' : 'unreadable_photo'));
+      showToast(message(e instanceof Error && e.message === 'too_large' ? 'too_large' : 'unreadable_photo'), { kind: 'error' });
     } finally {
-      setPhotoBusy(false);
+      pick.disabled = false;
+      pick.removeAttribute('aria-busy');
     }
   }
 
-  async function save(e: SubmitEvent) {
-    e.preventDefault();
-    showAlert(alert, '');
-    const nombre = input('nombre').value.trim();
-    if (!nombre) {
-      input('nombre').setAttribute('aria-invalid', 'true');
-      input('nombre').focus();
-      return showAlert(alert, message('invalid_name'));
-    }
-    input('nombre').removeAttribute('aria-invalid');
-    const cumple = readBirthday();
-    $('#cumple-error').hidden = cumple !== undefined;
-    if (cumple === undefined) return $('#cumple').focus();
-
-    const done = busy($<HTMLButtonElement>('#save'), 'Guardando…');
-    try {
-      if (nombre !== profile.nombre) {
-        const r = await api('PATCH', `/api/perfiles/${profile.perfilId}`, { nombre });
-        if (!r.ok) return showAlert(alert, message(r.code));
-      }
-      const r = await api<Profile>('PUT', `/api/perfiles/${profile.perfilId}/perfil`, {
-        fotoId: fotoRef,
-        frase: input('frase').value,
-        cumple,
-        tallaRopa: input('talla-ropa').value,
-        tallaPantalon: input('talla-pantalon').value,
-        tallaCalzado: input('talla-calzado').value,
-        meEncanta: splitItems($<HTMLTextAreaElement>('#encanta').value),
-        noRegalar: splitItems($<HTMLTextAreaElement>('#evitar').value),
-        color: chosenColor(),
-      });
-      if (!r.ok) return showAlert(alert, message(r.code));
-      profile = r.data;
-      setTitles();
-      renderForm();
-      announce();
-      showToast('Perfil guardado.', { kind: 'success' });
-    } finally {
-      done();
-    }
-  }
+  // --- Loading -----------------------------------------------------------------------
 
   async function load() {
     if (!Number.isInteger(perfilId) || perfilId <= 0) {
@@ -476,8 +507,6 @@ const colors: [value: string, label: string][] = [
   }
 
   function paint(r: Result<Profile>, ps: Result<{ perfiles: Perfil[] }>) {
-    // Someone already typing keeps what they typed.
-    if (dirty()) return;
     if (!r.ok) {
       if (r.status === 401) return location.replace('/entrar');
       if (r.status === 404) return missing();
@@ -486,13 +515,12 @@ const colors: [value: string, label: string][] = [
     }
     profile = r.data;
     own = ps.ok && ps.data.perfiles.some((p) => p.id === perfilId && p.propio);
-    setTitles();
-    if (profile.editable) renderForm();
-    else renderView();
+    render();
   }
 
-  $('#photo-pick').addEventListener('click', () => $<HTMLInputElement>('#photo-file').click());
-  $<HTMLInputElement>('#photo-file').addEventListener('change', (e) => {
+  $('#hero-edit').addEventListener('click', () => open('who'));
+  $('#photo-pick').addEventListener('click', () => input('photo-file').click());
+  input('photo-file').addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     const file = t.files?.[0];
     // Clearing the input early makes iOS drop the file before it is read.
@@ -500,13 +528,14 @@ const colors: [value: string, label: string][] = [
     else t.value = '';
   });
   $('#photo-remove').addEventListener('click', async () => {
-    await savePhoto(null, 'Foto quitada.');
-    $('#photo-pick').focus();
+    const done = busy($<HTMLButtonElement>('#photo-remove'), 'Quitando…');
+    const ok = await savePhoto(null);
+    done();
+    if (!ok) return;
+    preview();
+    input('nombre').focus();
   });
-  for (const id of ['nombre', 'frase']) input(id).addEventListener('input', paintAvatar);
-  for (const type of ['input', 'change']) $('#form').addEventListener(type, showDirty);
-  for (const i of colorInputs()) i.addEventListener('change', paintAvatar);
-  $<HTMLFormElement>('#form').addEventListener('submit', save);
+  for (const type of ['input', 'change']) $('#who-sheet').addEventListener(type, preview);
 
   load();
 </script>

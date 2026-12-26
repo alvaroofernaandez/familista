@@ -207,6 +207,7 @@
 .sheet__grip::before { content: ""; position: absolute; inset: -12px -40px; }
 .sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); cursor: grab; touch-action: none; }
 .sheet__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: var(--fs-h3); line-height: var(--leading-snug); }
+.sheet__form { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-3); }
 .sheet__actions { display: flex; justify-content: center; margin-top: var(--space-2); }
 
 /* A short screen scrolls what does not fit; the head stays, so the way out is always there. */
@@ -373,6 +374,8 @@ legend.field__label { padding: 0; }
 
 /* Accent swatches (settings). */
 .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.swatches--many { grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); }
+.swatches--many .swatch { font-size: var(--fs-xs); }
 .swatch { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-block: var(--space-1); font-size: var(--fs-small); font-weight: var(--weight-semibold); text-align: center; cursor: pointer; }
 .swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .swatch__dot {
@@ -601,24 +604,57 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .points .icon { flex: none; color: var(--accent-text); }
 
 /* A person's page: their colour, the next birthday, sizes to read at a glance, and what they like. */
-.hero--person { padding-block: var(--space-6); }
-.hero--person .hero__body { gap: var(--space-2); }
-.sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); gap: var(--space-3); }
-.size { display: grid; justify-items: center; align-content: start; gap: var(--space-1); padding: var(--space-4) var(--space-2) var(--space-3); border: var(--border-width-base) solid var(--border); border-radius: var(--card-radius); background: var(--card-bg); box-shadow: var(--shadow-sm); text-align: center; }
-.size > .icon { width: 32px; height: 32px; color: var(--accent-text); }
-.size__value { max-width: 100%; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 1.75rem; line-height: 1.15; overflow-wrap: anywhere; }
-.size__value--long { font-family: inherit; font-size: var(--fs-body); font-weight: var(--weight-bold); line-height: 1.3; }
-.size__label { font-size: var(--fs-xs); color: var(--ink-muted); }
-.likes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--stack-gap); }
-.likes:not(:has(> :not([hidden]))) { display: none; }
-.likes .card__title { display: flex; align-items: center; gap: var(--space-2); }
-.likes .badge { font-size: var(--fs-small); padding: var(--space-2) var(--space-3); }
+.hero--person { flex-direction: column; padding-block: var(--space-6); text-align: center; }
+.hero--person .hero__body { flex: none; width: 100%; align-items: center; gap: var(--space-2); }
+.hero--person p { max-width: 34rem; overflow-wrap: anywhere; }
+.hero--person p[data-empty] { opacity: 0.8; font-size: var(--fs-small); }
+@media (min-width: 40rem) {
+  .hero--person { flex-direction: row; text-align: start; padding-inline: var(--space-6) var(--space-9, 4rem); }
+  .hero--person .hero__body { flex: 1 1 0; align-items: flex-start; }
+}
+/* The photo, with the button that changes it on its edge. */
+.portrait { position: relative; flex: none; display: grid; }
+.portrait__pick.btn { position: absolute; inset: auto -4px -4px auto; margin: 0; border: 3px solid var(--h-bg); border-radius: var(--radius-full); box-shadow: none; }
+/* What is known of a person, one card each: a title, a pencil in the corner, and the same room for all of them. */
+.blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); grid-auto-rows: 1fr; gap: var(--stack-gap); }
+.blocks:empty { display: none; }
+.block { container-type: inline-size; position: relative; justify-content: flex-start; min-height: 10.5rem; }
+.block > .card__title { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); margin-block-start: calc(-1 * var(--space-2)); padding-inline-end: var(--tap); }
+.block > .card__title .icon { flex: none; color: var(--accent-text); }
+.block > :last-child { flex: 1 1 auto; }
+.block > .tile--add { margin: 0; width: 100%; }
+.block > .tags { align-content: flex-start; }
+.block__row { display: flex; align-items: center; gap: var(--space-4); }
+.block__edit.btn { position: absolute; inset: var(--space-2) var(--space-2) auto auto; margin: 0; }
+.block > .block__edit { color: var(--ink-muted); }
+.hero > .block__edit { color: var(--h-ink); }
+.block[aria-busy="true"] { opacity: 0.55; }
+/* The block that has just been saved says so. */
+[data-saved]:is(.block, .hero) { animation: just-saved 900ms var(--ease-out); }
+@keyframes just-saved { 25% { box-shadow: 0 0 0 5px var(--accent-ring); } }
+@media (prefers-reduced-motion: reduce) { [data-saved]:is(.block, .hero) { animation-duration: 1ms; } }
+[data-motion="reduce"] [data-saved]:is(.block, .hero) { animation-duration: 1ms; }
+.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.size { display: flex; flex-direction: column-reverse; justify-content: center; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--space-1); border-radius: var(--radius-lg); background: var(--surface-sunken); text-align: center; }
+.size__value { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 2.5rem; max-width: 100%; margin: 0; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 1.75rem; line-height: 1.1; }
+.size__value--long { font-family: inherit; font-size: var(--fs-small); font-weight: var(--weight-bold); line-height: 1.2; overflow-wrap: anywhere; }
+.size__value small { font-family: var(--font-body); font-size: var(--fs-xs); font-weight: var(--weight-semibold); color: var(--ink-muted); }
+.size__value[data-empty] { color: var(--ink-muted); }
+.size__label { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--ink-muted); }
+.size__label .icon { width: 24px; height: 24px; color: var(--accent-text); }
+@container (max-width: 14rem) {
+  .sizes { grid-template-columns: minmax(0, 1fr); }
+  .size { flex-direction: row-reverse; justify-content: space-between; padding-inline: var(--space-3); }
+  .size__label { flex-direction: row; gap: var(--space-2); font-size: var(--fs-small); }
+}
+:is(.likes__yes, .likes__no) .badge { font-size: var(--fs-small); padding: var(--space-2) var(--space-3); }
 .likes__yes { border-color: var(--success-border); }
-.likes__yes .icon { color: var(--success-fg); }
+.likes__yes > .card__title .icon { color: var(--success-fg); }
 .likes__yes .badge { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-border); }
-.likes__no .icon { color: var(--ink-muted); }
+.likes__no > .card__title .icon { color: var(--ink-muted); }
 .likes__no .badge { background: transparent; border-style: dashed; border-color: var(--border-strong); color: var(--ink); }
-.field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-4) var(--space-3); }
+/* One line, cut with an ellipsis. */
+.tile__title--line { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .field__label > .icon { width: 20px; height: 20px; margin-inline-end: var(--space-1); vertical-align: -4px; color: var(--accent-text); }
 
 /* A choice as a sample of what it does: every sample of a row is the same size (components/Look.astro). */
@@ -706,11 +742,6 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .tile__icon .icon { width: 28px; height: 28px; }
 .tile__title--big { font-size: var(--fs-h2); line-height: var(--leading-snug); }
 
-/* The save button of a long form: over the tab bar, always at hand, while there is something to save. */
-.save-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: var(--border-width-base) solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-lg); }
-.save-bar__text { font-size: var(--fs-small); color: var(--ink-muted); }
-.save-bar[data-dirty] { position: sticky; z-index: var(--z-sticky); inset-block-end: calc(var(--tap) + var(--space-8) + env(safe-area-inset-bottom, 0px)); border-color: var(--accent); }
-.save-bar[data-dirty] .save-bar__text { color: var(--ink); font-weight: var(--weight-semibold); }
 
 /* ---------- Wish item ---------- */
 
@@ -923,7 +954,6 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
   .app-shell { flex-direction: row; }
   .app-shell > .sidebar { display: flex; width: 16rem; position: sticky; inset-block-start: 0; align-self: flex-start; min-height: 100dvh; }
   .app-shell > .tabbar { display: none; }
-  .save-bar[data-dirty] { inset-block-end: var(--space-4); }
   .app-shell > .app-main { padding: var(--space-8); max-width: 56rem; }
 }
 
@@ -1114,11 +1144,9 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .swatch[data-for="none"] { --swatch: var(--surface-sunken); --swatch-fg: var(--ink); }
 
 /* Profile screen. */
-.profile-photo { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
-.profile-photo__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .tags .badge { white-space: normal; padding-block: var(--space-1); }
-.tag-input__list { margin-block-end: var(--space-2); }
+.tag-input__list { margin-block-start: var(--space-2); }
 .tag-input__chip { min-height: 2.25rem; padding-inline-end: 2px; font-size: var(--fs-small); animation: tag-in var(--dur-fast) var(--ease-out); }
 .tag-input__remove {
   display: grid; place-items: center; width: 2rem; height: 2rem; margin-block: -2px; border: 0; border-radius: var(--radius-full);
