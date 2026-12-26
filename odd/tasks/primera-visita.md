@@ -17,4 +17,4 @@ brotli proxy, slow phone (CPU x4, 150 ms): FCP 1.0 s, data on screen 1.1-1.2 s, 
 - [x] T1 Invitation: brand, the family's drawn cover with the face of who invites, three lines on what Familista is; the expired one in step.
 - [x] T2 First visits at once: Inicio warms its families, Familia its next occasions, Ocasión the own carta. RED first.
 - [x] T3 Check what `rediseno-cards` left open: sign-in screens and Firefox; fix what shows up.
-- [ ] T4 Prod.
+- [x] T4 Prod: `sha-3691d86`, 2026-12-26.
