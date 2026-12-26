@@ -501,7 +501,8 @@ import Scene from '../../components/Scene.astro';
 
   /** The control that was tapped is gone after painting: its card, or what replaced it, keeps the focus. */
   function refocus(...targets: string[]) {
-    if (document.activeElement && document.activeElement !== document.body) return;
+    // Safari does not focus a tapped button: it gives the focus to the page around it.
+    if (document.activeElement && !document.activeElement.matches('body, #contenido')) return;
     for (const t of targets) {
       const next = document.querySelector<HTMLElement>(t);
       if (next && !next.hidden && !(next as HTMLButtonElement).disabled) return next.focus({ preventScroll: true });
