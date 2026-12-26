@@ -1,0 +1,28 @@
+{
+ "title": "Pega el enlace y el deseo se rellena solo",
+ "lang": "es",
+ "slides": [
+  {"layout":"cover","eyebrow":"Familista · Añadir deseo","title":"Pega el enlace y el deseo se rellena solo","lede":"El nombre, el precio y la foto salen de la tienda mientras miras, no después de guardar.","note":"Añadir un deseo es lo que más se hace en la app. Lo terminado y verificado va directo a producción."},
+  {"layout":"cards","eyebrow":"El problema","title":"Hoy se escribe a mano lo que la tienda ya dice","items":[
+   {"title":"Pegar no hace nada","text":"Hay que copiar el nombre y el precio uno a uno.","tone":"warn"},
+   {"title":"Guardar se hace largo","text":"La app espera a la tienda, hasta 10 segundos.","tone":"warn"},
+   {"title":"Un viaje por deseo","text":"Para escribir cinco hay que volver cinco veces a la carta.","tone":"warn"}
+  ]},
+  {"layout":"steps","eyebrow":"Cómo queda","title":"Tres pasos en la misma pantalla","items":[
+   {"title":"Pegas el enlace","text":"Una tarjeta avisa de que lo está leyendo."},
+   {"title":"Aparecen foto, nombre y precio","text":"Solo se rellena lo que esté vacío."},
+   {"title":"Guardas, o guardas y añades otro","text":"Sin volver a esperar a la tienda.","tone":"good"}
+  ]},
+  {"layout":"checklist","eyebrow":"Frenos","title":"Leer una tienda ajena tiene límites","items":[
+   {"title":"Solo direcciones públicas","text":"El mismo filtro que ya protege el guardado.","tone":"good"},
+   {"title":"60 lecturas por hora y cuenta","text":"Nadie puede usarlo para lanzar visitas en masa.","tone":"good"},
+   {"title":"Si falla, se escribe a mano","text":"Un enlace que no se deja leer nunca impide guardar.","tone":"good"}
+  ]},
+  {"layout":"table","eyebrow":"Decisiones","title":"Qué se decide y qué se descarta","columns":["Decidimos","Porque","En vez de"],"rows":[
+   ["Recordar lo leído 10 minutos","Guardar no repite la visita a la tienda","Una tabla nueva"],
+   ["No tocar lo que ya escribiste","Tu texto manda","Pisarlo con el de la tienda"],
+   ["Precio solo si la página lo declara en euros","Un precio equivocado es peor que ninguno","Adivinarlo del texto"]
+  ]},
+  {"layout":"closing","title":"Siguiente paso: que el servidor lea el enlace antes de guardar","lede":"Después, el formulario, los avisos de dependencias, la revisión y producción. No todas las tiendas dejan leer su página: eso no se puede garantizar."}
+ ]
+}

@@ -29,4 +29,4 @@ The room is the screen the last rounds did not reach.
 - [x] T3 "Lo acordado" after the draw, and a header that tells the truth and does not repeat itself.
 - [x] T4 Focus stays on the card after reserving.
 - [x] T5 Brand reference; check dark, contrast, very large text, 320 px, WebKit and Firefox.
-- [ ] T6 Prod.
+- [x] T6 Prod: `sha-3e65dd7`, 2026-12-26. Health 200, `/entrar` 200. Not rechecked in high contrast.
