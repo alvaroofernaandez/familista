@@ -27,11 +27,11 @@ Muestra: `index.html` (autocontenida: CSS, iconos, fuentes, fondos e ilustracion
 | `.leaf` | Hoja de calendario de una ocasión, en su color (`data-hue`). Decorativa (`aria-hidden`): la fecha va siempre escrita al lado. `--sm`, `--lg`. |
 | `.hero` | Cabecera de una ocasión, una carta o una persona (`--person`, `--carta`), en su color (`data-hue`). |
 | `.more` + `.menu` | Botón «Más opciones» y su menú (`popover`): editar, borrar y lo que se usa de vez en cuando. |
-| `.size`, `.likes` | Tallas y gustos en el perfil de una persona. |
+| `.size`, `.likes` | Tallas y gustos en el perfil de una persona; `.sizes--facts` para otros datos (lo acordado en el sorteo). |
 | `.blocks` + `.block` | Mi perfil: un bloque por tema con su lápiz (`.block__edit`), que abre una hoja con solo eso. |
 | `.wish` | Un deseo, siempre del mismo alto: foto, título en dos líneas, precio o «Sin precio», una línea de nota y pie. Entero se lee al tocarlo (`.wish__open`). Quien tiene la carta: sin `data-reservation`, `.wish__tag` ni `.wish__reservation`, jamás. Familia: `data-reservation="free"` (botón Reservar), `"mine"` («Lo regalas» + Cancelar), `"other"` («Reservado», sin nombre). |
 | `.tally` | Filtros con su número: Todos, Libres, Mis reservas. |
-| `.faces` + `.face` | Las caras de la familia en una fila que se desliza; `--add` para invitar. |
+| `.faces` + `.face` | Las caras de la familia en una fila que se desliza; `--add` para invitar; `.face__sub` para «Aquí» (guarda su sitio vacía). |
 | `.looks` + `.look` | Elegir viendo el resultado: tema, tamaño, letra, espacio. |
 | `.avatar` | Con cuenta: borde continuo. Perfil gestionado: `--managed` (discontinuo) y siempre «(lo gestionas tú)» en el texto. Tonos `data-tone` 2 a 4. |
 | `.badge`, `.chip` | Badge informa; chip filtra (`aria-pressed`). |

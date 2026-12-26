@@ -1419,6 +1419,8 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 [data-motion="reduce"] [data-saved]:is(.block, .hero) { animation-duration: 1ms; }
 .sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
 .size { display: flex; flex-direction: column-reverse; justify-content: center; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--space-1); border-radius: var(--radius-lg); background: var(--surface-sunken); text-align: center; }
+/* As many boxes as facts, sharing the width (what the amigo invisible room agreed). */
+.sizes--facts { grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); }
 .size__value { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 2.5rem; max-width: 100%; margin: 0; font-family: var(--font-heading); font-weight: var(--heading-weight); font-size: 1.75rem; line-height: 1.1; }
 .size__value--long { font-family: inherit; font-size: var(--fs-small); font-weight: var(--weight-bold); line-height: 1.2; overflow-wrap: anywhere; }
 .size__value small { font-family: var(--font-body); font-size: var(--fs-xs); font-weight: var(--weight-semibold); color: var(--ink-muted); }
@@ -2044,6 +2046,8 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .faces > li { flex: none; scroll-snap-align: start; }
 .face { display: grid; justify-items: center; align-content: start; gap: var(--space-1); width: 5.25rem; padding: var(--space-2) var(--space-1); border-radius: var(--radius-md); color: var(--ink); text-align: center; text-decoration: none; transition: background var(--dur-fast) var(--ease-out); }
 .face__name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-small); font-weight: var(--weight-semibold); line-height: 1.35; }
+/* Who has the room open: the line keeps its place while empty, so faces never move. */
+.face__sub { min-height: 1.35em; font-size: var(--fs-xs); font-weight: var(--weight-semibold); line-height: 1.35; color: var(--success-fg); }
 .face .avatar { transition: transform var(--dur-base) var(--ease-out); }
 @media (hover: hover) { .face:hover { background: var(--surface-sunken); } .face:hover .avatar { transform: translateY(-2px) rotate(-3deg); } }
 .face:active .avatar { transform: scale(0.94); }
@@ -2137,10 +2141,6 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 }
 @starting-style { .option__fill { width: 0; } }
 .option__count { display: inline-block; }
-.option[data-ganadora] { border-color: var(--success-border); }
-.option[data-ganadora] > input { display: none; }
-.option[data-ganadora] input ~ .option__body { color: inherit; }
-.option[data-ganadora] .option__fill { background: var(--success-border); }
 .option[data-lider]:not(:has(input:checked)) .option__value::after { content: " · va ganando"; font-weight: var(--weight-regular, 400); color: var(--ink-muted); font-size: var(--fs-small); }
 @media (forced-colors: active) { .option { border: 2px solid ButtonText; } .option__fill { background: Highlight; } .option__bar { border: 1px solid ButtonText; } }
 
@@ -2402,6 +2402,7 @@ body { overflow-x: clip; }
     <div class="row"><span class="avatar avatar--sm">L</span><span class="avatar">M</span><span class="avatar avatar--lg" data-tone="2">J</span><span class="avatar avatar--xl" data-tone="3">P</span><span class="avatar" data-tone="4">H</span></div>
     <div class="row"><span class="avatar avatar--sm avatar--managed" data-tone="3">P</span><span class="avatar avatar--managed" data-tone="3">P</span><span class="avatar avatar--lg avatar--managed" data-tone="2">H</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-perfil-gestionado"/></svg> Pilar (lo gestionas tú)</span></div>
     <div class="row"><span class="avatar-stack"><span class="avatar">L</span><span class="avatar" data-tone="2">M</span><span class="avatar" data-tone="3">J</span><span class="avatar avatar--managed" data-tone="4">P</span></span><span class="text-small text-muted">Somos 5 en la familia</span></div>
+    <div class="stack stack--tight"><span class="cap">La sala del amigo invisible: lo acordado y quién participa</span><section class="card"><h3 class="card__title">Lo acordado</h3><dl class="sizes sizes--facts"><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-regalo"/></svg>Presupuesto</dt><dd class="size__value">20 €</dd></div><div class="size"><dt class="size__label"><svg class="icon" aria-hidden="true"><use href="#i-ocasion"/></svg>Día del intercambio</dt><dd class="size__value size__value--long" data-empty>Sin decidir</dd></div></dl></section><section class="card"><h3 class="card__title">Quién participa</h3><ul class="faces"><li><a class="face" href="#"><span class="avatar avatar--lg">L</span><span class="face__name">Tú</span><span class="face__sub">Aquí</span></a></li><li><a class="face" href="#"><span class="avatar avatar--lg" data-tone="2">M</span><span class="face__name">Marta</span><span class="face__sub"></span></a></li><li><a class="face" href="#"><span class="avatar avatar--lg" data-tone="3">J</span><span class="face__name">Javier</span><span class="face__sub">Aquí</span></a></li></ul></section></div>
     <div class="stack stack--tight"><span class="cap">Las caras de la familia, en una fila que se desliza</span><section class="card people"><div class="section-head"><h3 class="card__title">Personas</h3><a class="btn btn--ghost" href="#">Ver todas</a></div><ul class="faces"><li><a class="face" href="#"><span class="avatar avatar--lg">L</span><span class="face__name">Tú</span></a></li><li><a class="face face--add" href="#"><span class="avatar avatar--lg"><svg class="icon" aria-hidden="true"><use href="#i-invitar"/></svg></span><span class="face__name">Invitar</span></a></li><li><a class="face" href="#"><span class="avatar avatar--lg" data-tone="2">M</span><span class="face__name">Marta</span></a></li><li><a class="face" href="#"><span class="avatar avatar--lg" data-tone="3">J</span><span class="face__name">Javier</span></a></li><li><a class="face" href="#"><span class="avatar avatar--lg" data-tone="4">P</span><span class="face__name">Pilar</span></a></li></ul></section></div>
   </div>
 </section>
