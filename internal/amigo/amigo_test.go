@@ -187,6 +187,34 @@ func TestStateIsForMembersOnlyAndListsParticipantsAndPeople(t *testing.T) {
 	}
 }
 
+func TestPeopleCarryTheColourTheyChoseInTheRoomAndInTheResult(t *testing.T) {
+	e := newEnv(t)
+	ana, ben, cai := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai")
+	fam := e.family(t, ana, ben, cai)
+	oid := e.amigo(t, fam)
+	chosen := map[int64]string{ana.perfil: "lacre", ben.perfil: "acebo", cai.perfil: ""}
+	for id, color := range chosen {
+		e.exec(t, `UPDATE perfiles SET color = ? WHERE id = ?`, color, id)
+	}
+	if r := e.do(t, ana.cuenta, "POST", p(oid, "/sorteo"), map[string]any{}); r.status != 200 {
+		t.Fatalf("draw = %d %s", r.status, r.raw)
+	}
+	r := e.do(t, ana.cuenta, "GET", p(oid, ""), nil)
+	for _, m := range r.list("miembros") {
+		if id := num(m["perfilId"]); m["color"] != chosen[id] {
+			t.Errorf("color of %v = %v, want %q", m["nombre"], m["color"], chosen[id])
+		}
+	}
+	res := r.list("resultados")
+	if len(res) != 1 {
+		t.Fatalf("resultados = %v, want one", res)
+	}
+	para, _ := res[0]["para"].(map[string]any)
+	if want := chosen[num(para["perfilId"])]; para["color"] != want {
+		t.Errorf("color of the result = %v, want %q", para["color"], want)
+	}
+}
+
 func TestAdminAddsAndRemovesParticipantsUntilTheDraw(t *testing.T) {
 	e := newEnv(t)
 	ana, ben, cai, dan := e.person(t, "Ana"), e.person(t, "Ben"), e.person(t, "Cai"), e.person(t, "Dan")

@@ -13,6 +13,7 @@ type persona struct {
 	PerfilID int64  `json:"perfilId"`
 	Nombre   string `json:"nombre"`
 	Foto     string `json:"foto"`
+	Color    string `json:"color"`  // avatar colour, "" when none
 	Prueba   bool   `json:"prueba"` // a test account (preprod only)
 }
 
@@ -57,7 +58,7 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 		Miembros: []persona{}, Participantes: []int64{}, MisPerfiles: []int64{}, Resultados: []resultado{},
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT p.id, p.nombre, `+fotoURL+`, p.cuenta_id = ?, EXISTS (SELECT 1 FROM amigo_participantes x WHERE x.ocasion_id = ? AND x.perfil_id = p.id),
+		`SELECT p.id, p.nombre, `+fotoURL+`, p.color, p.cuenta_id = ?, EXISTS (SELECT 1 FROM amigo_participantes x WHERE x.ocasion_id = ? AND x.perfil_id = p.id),
 		        EXISTS (SELECT 1 FROM cuentas c WHERE c.id = p.cuenta_id AND c.prueba = 1)
 		 FROM miembros m JOIN perfiles p ON p.id = m.perfil_id WHERE m.familia_id = ? ORDER BY m.joined_at, p.id`, a.cuenta, a.oid, a.familia)
 	if err != nil {
@@ -66,7 +67,7 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 	for rows.Next() {
 		var m persona
 		var mine, in bool
-		if err := rows.Scan(&m.PerfilID, &m.Nombre, &m.Foto, &mine, &in, &m.Prueba); err != nil {
+		if err := rows.Scan(&m.PerfilID, &m.Nombre, &m.Foto, &m.Color, &mine, &in, &m.Prueba); err != nil {
 			rows.Close()
 			return st, err
 		}
@@ -94,7 +95,7 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 	}
 	// Only the pairs of perfiles the viewer's account owns are ever read (A4).
 	rows, err = s.db.QueryContext(ctx,
-		`SELECT g.id, g.nombre, p.id, p.nombre, `+fotoURL+`,
+		`SELECT g.id, g.nombre, p.id, p.nombre, `+fotoURL+`, p.color,
 		        EXISTS (SELECT 1 FROM cuentas c WHERE c.id = p.cuenta_id AND c.prueba = 1)
 		 FROM amigo_parejas x JOIN perfiles g ON g.id = x.da_perfil_id AND g.cuenta_id = ?
 		 JOIN perfiles p ON p.id = x.recibe_perfil_id WHERE x.ocasion_id = ? ORDER BY g.id`, a.cuenta, a.oid)
@@ -104,7 +105,7 @@ func (s *Service) state(ctx context.Context, a roomAccess) (estado, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var x resultado
-		if err := rows.Scan(&x.PerfilID, &x.Nombre, &x.Para.PerfilID, &x.Para.Nombre, &x.Para.Foto, &x.Para.Prueba); err != nil {
+		if err := rows.Scan(&x.PerfilID, &x.Nombre, &x.Para.PerfilID, &x.Para.Nombre, &x.Para.Foto, &x.Para.Color, &x.Para.Prueba); err != nil {
 			return st, err
 		}
 		st.Resultados = append(st.Resultados, x)
