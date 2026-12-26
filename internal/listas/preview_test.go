@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -109,6 +110,23 @@ func TestFallbacksTitleAndTwitterImage(t *testing.T) {
 	}
 	if p.Title != "Just title" || p.Image != srv.URL+"/a/pic.jpg" {
 		t.Fatalf("got %+v", p)
+	}
+}
+
+func TestPriceOnlyInEuros(t *testing.T) {
+	for _, tc := range []struct {
+		amount, currency string
+		want             int64
+	}{
+		{"64.90", "EUR", 6490}, {"64,9", "eur", 6490}, {"1299", "EUR", 129900}, {" 5.00 ", "EUR", 500},
+		{"64.90", "USD", 0}, {"64.90", "", 0}, {"1.299,00", "EUR", 0}, {"-3", "EUR", 0}, {"gratis", "EUR", 0}, {"0", "EUR", 0},
+	} {
+		for _, prefix := range []string{"product:price", "og:price"} {
+			p := parsePreview([]byte(`<meta property="`+prefix+`:amount" content="`+tc.amount+`"><meta property="`+prefix+`:currency" content="`+tc.currency+`">`), &url.URL{})
+			if p.PriceCents != tc.want {
+				t.Errorf("%s %q %q = %d, want %d", prefix, tc.amount, tc.currency, p.PriceCents, tc.want)
+			}
+		}
 	}
 }
 

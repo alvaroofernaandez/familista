@@ -27,6 +27,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/alvaroofernaandez/familista/internal/db"
+	"github.com/alvaroofernaandez/familista/internal/ratelimit"
 )
 
 const (
@@ -37,6 +38,8 @@ const (
 	maxJSON    = 8 << 10
 	// maxDeseos bounds one carta (one perfil in one occasion).
 	maxDeseos = 30
+	// VistasPerHour bounds the links one account can have read before saving.
+	VistasPerHour = 60
 )
 
 // Viewer is the signed-in account, as the composition root resolves it.
@@ -68,6 +71,9 @@ type Service struct {
 	db   *db.DB
 	auth Authenticator
 	cfg  Config
+
+	vistas     vistas
+	vistaLimit *ratelimit.Limiter
 }
 
 // New builds the service.
@@ -84,7 +90,7 @@ func New(d *db.DB, auth Authenticator, cfg Config) *Service {
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
-	return &Service{db: d, auth: auth, cfg: cfg}
+	return &Service{db: d, auth: auth, cfg: cfg, vistaLimit: ratelimit.New(VistasPerHour, time.Hour)}
 }
 
 // Routes registers the cartas API on mux.
@@ -93,6 +99,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos", s.signedIn(s.scoped(s.handleCreate)))
 	mux.HandleFunc("PUT /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos/orden", s.signedIn(s.scoped(s.handleReorder)))
 	mux.HandleFunc("POST /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos/copiar", s.signedIn(s.scoped(s.handleCopy)))
+	mux.HandleFunc("POST /api/enlaces/vista", s.signedIn(s.handleVista))
 	mux.HandleFunc("PATCH /api/deseos/{id}", s.signedIn(s.handleUpdate))
 	mux.HandleFunc("DELETE /api/deseos/{id}", s.signedIn(s.handleDelete))
 	mux.HandleFunc("GET /api/deseos/{id}/imagen", s.signedIn(s.handleImage))
@@ -381,7 +388,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request, v Viewer,
 		writeError(w, http.StatusBadRequest, "invalid_deseo")
 		return
 	}
-	pv, img := s.fetchPreview(ctx, in.Enlace)
+	pv, img := s.readLink(r, v, in.Enlace)
 	now := s.cfg.Now().Unix()
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -442,7 +449,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request, v Viewer)
 			   ilusion = coalesce(?, ilusion), ocasion = coalesce(?, ocasion), updated_at = ? WHERE id = ?`,
 			in.Titulo, in.Nota, in.PrecioCents, in.Ilusion, in.Ocasion, now, id)
 	} else {
-		pv, img := s.fetchPreview(ctx, in.Enlace)
+		pv, img := s.readLink(r, v, in.Enlace)
 		err = s.replaceLink(ctx, id, in, pv, img, now)
 	}
 	if err != nil {

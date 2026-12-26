@@ -1,5 +1,5 @@
 // Package ratelimit is the in-process fixed-window limiter shared by the
-// features that send email.
+// features that send email or read other sites.
 package ratelimit
 
 import (

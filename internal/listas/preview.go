@@ -17,6 +17,8 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -31,6 +33,8 @@ type Preview struct {
 	Image    string
 	SiteName string
 	URL      string
+	// PriceCents is the price the page declares in euros, 0 when it does not.
+	PriceCents int64
 }
 
 var (
@@ -202,7 +206,7 @@ func (f *fetcher) fetch(ctx context.Context, rawURL string) (Preview, error) {
 
 // parsePreview reads the head of an HTML document. Parsing stops at <body>.
 func parsePreview(body []byte, base *url.URL) Preview {
-	var title, ogTitle, ogImage, twImage, site string
+	var title, ogTitle, ogImage, twImage, site, price, currency string
 	z := html.NewTokenizer(strings.NewReader(strings.ToValidUTF8(string(body), "")))
 loop:
 	for {
@@ -243,6 +247,10 @@ loop:
 					set(&twImage)
 				case "og:site_name":
 					set(&site)
+				case "product:price:amount", "og:price:amount":
+					set(&price)
+				case "product:price:currency", "og:price:currency":
+					set(&currency)
 				}
 			}
 		}
@@ -256,7 +264,21 @@ loop:
 	if strings.TrimSpace(img) == "" {
 		img = twImage
 	}
-	return Preview{Title: title, Image: resolveImage(img, base), SiteName: clean(site, maxSiteRunes)}
+	return Preview{Title: title, Image: resolveImage(img, base), SiteName: clean(site, maxSiteRunes), PriceCents: euroCents(price, currency)}
+}
+
+var plainPrice = regexp.MustCompile(`^(\d{1,7})(?:[.,](\d{1,2}))?$`)
+
+// euroCents reads a declared price; 0 unless it is a plain amount in euros. An
+// amount with thousands separators is ambiguous between countries: no price is
+// better than a wrong one.
+func euroCents(amount, currency string) int64 {
+	m := plainPrice.FindStringSubmatch(strings.TrimSpace(amount))
+	if m == nil || !strings.EqualFold(strings.TrimSpace(currency), "EUR") {
+		return 0
+	}
+	cents, _ := strconv.ParseInt(m[1]+(m[2] + "00")[:2], 10, 64)
+	return cents
 }
 
 // clean drops control and format characters, collapses whitespace and trims

@@ -52,7 +52,7 @@ func newEnv(t *testing.T) *env {
 		if strings.Contains(raw, "broken") {
 			return listas.Preview{}, errors.New("boom")
 		}
-		return listas.Preview{Title: "Tienda: " + raw, Image: "https://img.test/" + strings.TrimPrefix(raw, "https://tienda.test/"), SiteName: "Tienda"}, nil
+		return listas.Preview{Title: "Tienda: " + raw, Image: "https://img.test/" + strings.TrimPrefix(raw, "https://tienda.test/"), SiteName: "Tienda", PriceCents: 6490}, nil
 	}
 	image := func(_ context.Context, raw string) (listas.Image, error) {
 		e.mu.Lock()

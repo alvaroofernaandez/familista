@@ -96,6 +96,7 @@ var etiquetasRutas = map[string]string{
 	"POST /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos/copiar": "Copiar deseos de otra carta",
 	"PUT /api/ocasiones/{ocasion}/perfiles/{perfil}/deseos/orden":   "Ordenar los deseos",
 	"GET /api/ocasiones/{ocasion}/perfiles/{perfil}/reservas":       "Ver las reservas de una carta",
+	"POST /api/enlaces/vista":                                       "Leer el enlace de una tienda",
 	"PATCH /api/deseos/{id}":                                        "Editar un deseo",
 	"DELETE /api/deseos/{id}":                                       "Quitar un deseo",
 	"GET /api/deseos/{id}/imagen":                                   "Ver la imagen de un deseo",
