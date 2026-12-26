@@ -9,9 +9,12 @@ import { showToast } from './toast';
 import { serial } from '../lib/carta-lista';
 import { flip, reducedMotion } from './flip';
 import { PRUEBA_LABEL } from '../lib/pruebas';
-import { canClose, castVote, canDraw, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
+import { recall } from '../lib/recuerdo';
+import { shortNames } from '../lib/familia';
+import { leaf } from '../lib/cuenta';
+import { agreed, canClose, castVote, canDraw, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../lib/amigo';
 
-export type Persona = { perfilId: number; nombre: string; foto: string; prueba?: boolean };
+export type Persona = { perfilId: number; nombre: string; foto: string; color: string; prueba?: boolean };
 export type Resultado = { perfilId: number; nombre: string; para: Persona };
 export type Estado = {
   ocasion: { id: number; familiaId: number; nombre: string; fecha: string };
@@ -37,9 +40,9 @@ export interface RoomHooks {
   onDraw?: (st: Estado, at: number) => void;
 }
 
-const POLLS: { tipo: Tipo; title: string; label: string; hint: string; format: (valor: string) => string }[] = [
-  { tipo: 'presupuesto', title: 'Presupuesto máximo', label: 'Presupuesto', hint: 'Cuánto se puede gastar como máximo en el regalo.', format: (v) => `${v} €` },
-  { tipo: 'fecha', title: 'Día del intercambio', label: 'Día del intercambio', hint: 'El día que se entregan los regalos.', format: (v) => longDate(v) },
+const POLLS: { tipo: Tipo; title: string; label: string; hint: string; icon: string; format: (valor: string) => string; short: (valor: string) => string }[] = [
+  { tipo: 'presupuesto', title: 'Presupuesto máximo', label: 'Presupuesto', hint: 'Cuánto se puede gastar como máximo en el regalo.', icon: 'regalo', format: (v) => `${v} €`, short: (v) => `${v} €` },
+  { tipo: 'fecha', title: 'Día del intercambio', label: 'Día del intercambio', hint: 'El día que se entregan los regalos.', icon: 'ocasion', format: (v) => longDate(v), short: (v) => `${leaf(v).dia} ${leaf(v).mes}` },
 ];
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -65,6 +68,7 @@ export function startRoom(hooks: RoomHooks): void {
     await refresh(false);
   }
   let playedAt = 0;
+  const me = recall<{ id: number }>('yo')?.id;
   /** Which of the viewer's own perfiles is voting, per poll (only matters with more than one). */
   const voter: Record<Tipo, number> = { presupuesto: 0, fecha: 0 };
 
@@ -88,7 +92,7 @@ export function startRoom(hooks: RoomHooks): void {
     $('#room-presence').textContent = here ? presenceText(st.miembros.filter((m) => here.has(m.perfilId)).map((m) => m.nombre)) : 'Conectando con la sala…';
   }
 
-  type Person = { li: HTMLElement; sub: HTMLElement; here: HTMLElement; input: HTMLInputElement; toggle: HTMLElement };
+  type Person = { li: HTMLElement; sub: HTMLElement; here: HTMLElement; input: HTMLInputElement };
   // Rows stay in place from one state to the next, so switches slide and bars grow instead of being drawn again.
   const people = new Map<number, Person>();
 
@@ -96,7 +100,7 @@ export function startRoom(hooks: RoomHooks): void {
     const li = el('li', 'row-item');
     li.dataset.key = String(m.perfilId);
     const body = el('span', 'row-item__body');
-    const sub = el('span', 'row-item__sub', 'No participa');
+    const sub = el('span', 'row-item__sub');
     const line = el('span', 'row-item__line');
     const here = badge('Aquí', 'exito', 'success');
     line.append(el('span', 'row-item__title', m.nombre), here);
@@ -111,26 +115,65 @@ export function startRoom(hooks: RoomHooks): void {
     input.addEventListener('change', () => setParticipant(m.perfilId, input.checked));
     toggle.append(input);
     li.append(avatar(m.nombre, m.perfilId, false, '', m), body, toggle);
-    return { li, sub, here, input, toggle };
+    return { li, sub, here, input };
+  }
+
+  type Face = { li: HTMLElement; name: HTMLElement; here: HTMLElement };
+  const faces = new Map<number, Face>();
+
+  /** Who takes part, for whoever cannot change it: a face that opens the profile, where the sizes and tastes are. */
+  function face(m: Persona): Face {
+    const li = el('li');
+    li.dataset.key = String(m.perfilId);
+    const link = el('a', 'face');
+    link.href = `/perfil?perfil=${m.perfilId}&id=${st!.ocasion.familiaId}`;
+    link.dataset.focus = `face-${m.perfilId}`;
+    link.dataset.title = m.perfilId === me ? 'Mi perfil' : `Perfil de ${m.nombre}`;
+    link.title = m.nombre;
+    const name = el('span', 'face__name');
+    const here = el('span', 'face__sub');
+    link.append(avatar(m.nombre, m.perfilId, false, 'lg', m), name, here);
+    li.append(link);
+    return { li, name, here };
   }
 
   function renderPeople() {
     if (!st) return;
     const s = st;
-    const rows = s.miembros
-      .filter((m) => s.esAdmin || s.participantes.includes(m.perfilId))
-      .map((m) => {
-        const row = people.get(m.perfilId) ?? person(m);
-        people.set(m.perfilId, row);
-        const takes = s.participantes.includes(m.perfilId);
-        row.sub.hidden = takes;
-        row.here.hidden = !connected?.has(m.perfilId);
-        row.input.checked = takes;
-        row.toggle.hidden = !s.esAdmin || s.sorteado;
-        return row.li;
-      });
-    place($('#room-people'), rows);
+    const editable = s.esAdmin && !s.sorteado;
+    $('#room-people').hidden = !editable;
+    $('#room-faces').hidden = editable;
+    if (editable) renderRows(s);
+    else renderFaces(s);
     renderPresence();
+  }
+
+  function renderFaces(s: Estado) {
+    const who = s.miembros.filter((m) => s.participantes.includes(m.perfilId)).sort((a, b) => Number(b.perfilId === me) - Number(a.perfilId === me));
+    const names = shortNames(who.map((m) => m.nombre));
+    place(
+      $('#room-faces'),
+      who.map((m, i) => {
+        const f = faces.get(m.perfilId) ?? face(m);
+        faces.set(m.perfilId, f);
+        f.name.textContent = m.perfilId === me ? 'Tú' : names[i];
+        f.here.textContent = connected?.has(m.perfilId) ? 'Aquí' : '';
+        return f.li;
+      }),
+    );
+  }
+
+  function renderRows(s: Estado) {
+    const rows = s.miembros.map((m) => {
+      const row = people.get(m.perfilId) ?? person(m);
+      people.set(m.perfilId, row);
+      const takes = s.participantes.includes(m.perfilId);
+      row.sub.textContent = takes ? 'Participa' : 'No participa';
+      row.here.hidden = !connected?.has(m.perfilId);
+      row.input.checked = takes;
+      return row.li;
+    });
+    place($('#room-people'), rows);
   }
 
   /** Puts the rows in the list only when they are not the ones already there: moving a node drops its focus. */
@@ -249,9 +292,11 @@ export function startRoom(hooks: RoomHooks): void {
     done();
     if (!r.ok) fail(r.code);
     await refresh(false);
+    // The card of the poll is gone: the focus goes to where its result is now.
+    if (r.ok) $('#room-agreed-title').focus();
   }
 
-  type Option = { li: HTMLElement; label: HTMLElement; input: HTMLInputElement; won: HTMLElement; count: HTMLElement; fill: HTMLElement };
+  type Option = { li: HTMLElement; label: HTMLElement; input: HTMLInputElement; count: HTMLElement; fill: HTMLElement };
   const options = new Map<number, Option>();
 
   function option(p: (typeof POLLS)[number], o: { id: number; valor: string }): Option {
@@ -265,9 +310,8 @@ export function startRoom(hooks: RoomHooks): void {
     input.addEventListener('change', () => vote(p.tipo, voter[p.tipo], o.id));
     const body = el('span', 'option__body');
     const line = el('span', 'option__line');
-    const won = badge('Ganadora', 'corona', 'highlight');
     const count = el('span', 'option__count');
-    line.append(el('span', 'option__value', p.format(o.valor)), won, count);
+    line.append(el('span', 'option__value', p.format(o.valor)), count);
     const bar = el('span', 'option__bar');
     bar.setAttribute('aria-hidden', 'true');
     const fill = el('span', 'option__fill');
@@ -275,7 +319,7 @@ export function startRoom(hooks: RoomHooks): void {
     body.append(line, bar);
     label.append(input, body);
     li.append(label);
-    return { li, label, input, won, count, fill };
+    return { li, label, input, count, fill };
   }
 
   function renderPoll(p: (typeof POLLS)[number]) {
@@ -283,12 +327,15 @@ export function startRoom(hooks: RoomHooks): void {
     const s = st;
     const v = s.votaciones[p.tipo];
     const card = cards[p.tipo];
-    const locked = v.cerrada || s.sorteado;
+    const section = $(`#room-${p.tipo}`);
+    section.hidden = agreed(v, s.sorteado) !== null;
+    if (section.hidden) return;
+    const locked = s.sorteado;
     const voters = s.misPerfiles;
     if (!voters.includes(voter[p.tipo])) voter[p.tipo] = voters[0] ?? 0;
     const active = voter[p.tipo];
 
-    card.head.replaceChildren(card.head.firstElementChild!, v.cerrada ? badge(pollBadge(true, s.sorteado), 'exito', 'success') : badge(pollBadge(false, s.sorteado), undefined, 'info'));
+    card.head.replaceChildren(card.head.firstElementChild!, badge(pollBadge(s.sorteado), undefined, 'info'));
 
     // With several perfiles to vote for (a child you manage), pick whose vote you are casting.
     if (voters.length > 1 && !locked) {
@@ -316,17 +363,12 @@ export function startRoom(hooks: RoomHooks): void {
 
     const own = v.misVotos[String(active)];
     card.options.hidden = v.opciones.length === 0;
-    const rows = pollRows(v);
-    const settled = rows.some((row) => row.ganadora);
     place(
       card.options,
-      // Once closed, only what was decided stays.
-      rows.filter((row) => !v.cerrada || !settled || row.ganadora).map((row) => {
+      pollRows(v).map((row) => {
         const o = options.get(row.id) ?? option(p, row);
         options.set(row.id, o);
         o.label.toggleAttribute('data-lider', row.lider);
-        o.label.toggleAttribute('data-ganadora', row.ganadora);
-        o.won.hidden = !row.ganadora;
         o.input.disabled = locked || active === 0;
         o.input.checked = own === row.id;
         const count = row.votos === 1 ? '1 voto' : `${row.votos} votos`;
@@ -336,12 +378,31 @@ export function startRoom(hooks: RoomHooks): void {
         return o.li;
       }),
     );
-    card.note.textContent = pollNote(v, s.sorteado, s.esAdmin, voters.length > 0);
+    card.note.textContent = pollNote(s.sorteado, s.esAdmin, voters.length > 0);
     card.note.hidden = card.note.textContent === '';
     const editable = !locked && voters.length > 0;
     card.add.hidden = !editable;
     // After the draw the admin can still close an open poll (votes and new options stay locked).
     card.close.hidden = !canClose(v, s.esAdmin);
+  }
+
+  /** What the polls decided: one box each, all of one size. */
+  function renderAgreed() {
+    if (!st) return;
+    const s = st;
+    const boxes = POLLS.flatMap((p) => {
+      const a = agreed(s.votaciones[p.tipo], s.sorteado);
+      if (!a) return [];
+      const box = el('div', 'size');
+      const label = el('dt', 'size__label');
+      label.append(icon(p.icon), p.label);
+      const value = el('dd', a.valor ? 'size__value' : 'size__value size__value--long', a.valor ? p.short(a.valor) : 'Sin decidir');
+      value.toggleAttribute('data-empty', !a.valor);
+      box.append(label, value);
+      return [box];
+    });
+    $('#room-agreed').hidden = boxes.length === 0;
+    $('#agreed-list').replaceChildren(...boxes);
   }
 
   // ---- the draw ----
@@ -401,6 +462,7 @@ export function startRoom(hooks: RoomHooks): void {
       nodes.push(list);
       // Whom to give to is now what people come for: it goes first.
       $('#room-live').after($('#room-draw'));
+      $('#room').append($('#room-people-card'));
       if (s.esAdmin) {
         const redo = el('button', 'btn btn--secondary');
         redo.type = 'button';
@@ -449,6 +511,7 @@ export function startRoom(hooks: RoomHooks): void {
     if (!st) return;
     renderPeople();
     for (const p of POLLS) renderPoll(p);
+    renderAgreed();
     renderDraw();
     hooks.onState(st);
   }

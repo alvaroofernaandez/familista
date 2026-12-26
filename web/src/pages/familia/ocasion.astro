@@ -40,10 +40,15 @@ import Scene from '../../components/Scene.astro';
     <!-- The amigo invisible room (scripts/amigo.ts fills it): who is here, polls, the draw. -->
     <div class="stack" id="room" hidden>
       <p class="sr-only" id="room-live" role="status" aria-live="polite"></p>
-      <section class="card" aria-labelledby="room-people-title">
-        <h2 class="card__title" id="room-people-title">En la sala</h2>
+      <section class="card" id="room-people-card" aria-labelledby="room-people-title">
+        <h2 class="card__title" id="room-people-title">Quién participa</h2>
         <p class="text-small text-muted" id="room-presence" aria-live="polite"></p>
-        <ul class="list" id="room-people"></ul>
+        <ul class="list" id="room-people" hidden></ul>
+        <ul class="faces" id="room-faces" hidden></ul>
+      </section>
+      <section class="card" id="room-agreed" aria-labelledby="room-agreed-title" hidden>
+        <h2 class="card__title" id="room-agreed-title" tabindex="-1">Lo acordado</h2>
+        <dl class="sizes sizes--facts" id="agreed-list"></dl>
       </section>
       <section class="card" id="room-presupuesto" aria-labelledby="room-presupuesto-title"></section>
       <section class="card" id="room-fecha" aria-labelledby="room-fecha-title"></section>
@@ -82,7 +87,7 @@ import Scene from '../../components/Scene.astro';
   import { countdownBadge, dateLeaf } from '../../scripts/piezas';
   import { leaf } from '../../lib/cuenta';
   import { OCCASION_WINDOW_DAYS, occasionLook, occasionTheme } from '../../lib/themes';
-  import { daysUntil, whenText } from '../../lib/amigo';
+  import { daysUntil, noDayText } from '../../lib/amigo';
   import { afterOcasion, ocasionPaths } from '../../lib/adelanto';
 
   type CartaRow = { perfilId: number; nombre: string; foto: string; color: string; deseos: number; editable: boolean; propia: boolean };
@@ -158,8 +163,10 @@ import Scene from '../../components/Scene.astro';
         $('#name').textContent = st.ocasion.nombre;
         setTitle(st.ocasion.nombre);
         const voted = st.ocasion.fecha;
-        head({ ...o, fecha: voted, proxima: voted, pasada: false, dias: voted ? Math.max(0, daysUntil(voted, new Date())) : 0 });
-        $('#when').textContent = whenText(st.ocasion.fecha, new Date(), (iso) => longDate(iso));
+        const dias = voted ? daysUntil(voted, new Date()) : 0;
+        const now = { ...o, fecha: voted, proxima: voted, pasada: dias < 0, dias };
+        head(now);
+        $('#when').textContent = voted ? when(now) : noDayText(st.sorteado);
         // The wallpaper dresses the room until the day is near; once voted, a far day goes back to the season.
         const near = st.ocasion.fecha === '' || daysUntil(st.ocasion.fecha, new Date()) <= OCCASION_WINDOW_DAYS;
         const theme = near ? occasionTheme(o) : null;
@@ -200,6 +207,7 @@ import Scene from '../../components/Scene.astro';
     head(o);
     const kind = o.tipo === 'cumple' ? 'Cumpleaños' : o.tipo === 'amigo' ? 'Amigo invisible' : 'Para todos';
     $('#kind-text').textContent = kind;
+    $('#kind').hidden = kind === o.nombre;
     setSub(recall<string>(`title:/familia?id=${familia}`) ?? (o.tipo === 'amigo' && kind === o.nombre ? 'Sorteo secreto' : kind));
     if (o.tipo === 'amigo') {
       if (!room) startAmigo(o);

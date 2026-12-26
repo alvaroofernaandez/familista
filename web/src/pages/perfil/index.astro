@@ -174,7 +174,7 @@ const sizes: [id: string, label: string, drawing: string][] = [
   let own = perfilId === 0 || perfilId === me;
   // A profile opens from a carta or from the people of a family: back returns there.
   const from = document.referrer ? new URL(document.referrer) : null;
-  if (from?.origin === location.origin && ['/carta', '/familia', '/familia/personas'].includes(from.pathname.replace(/\/$/, ''))) $<HTMLAnchorElement>('#topbar-back').href = from.pathname + from.search;
+  if (from?.origin === location.origin && ['/carta', '/familia', '/familia/personas', '/familia/ocasion'].includes(from.pathname.replace(/\/$/, ''))) $<HTMLAnchorElement>('#topbar-back').href = from.pathname + from.search;
   let profile: Profile;
 
   function show(which: '#view' | '#missing' | null) {

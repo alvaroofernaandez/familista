@@ -1,0 +1,27 @@
+{
+ "title": "La sala del amigo invisible",
+ "lang": "es",
+ "slides": [
+  {"layout":"cover","eyebrow":"Familista · Amigo invisible","title":"La sala dice lo importante de un vistazo","lede":"A quién regalas, cuánto se gasta y qué día es, sin recorrer votaciones ya cerradas.","note":"Es la pantalla que las rondas anteriores no tocaron. Lo terminado y verificado va directo a producción."},
+  {"layout":"cards","eyebrow":"El problema","title":"Tras el sorteo, la página habla de lo que ya pasó","items":[
+   {"title":"Las caras cambian de color","text":"Quien es azul en toda la app aparece verde en la sala.","tone":"warn"},
+   {"title":"Mucho sitio para poco dato","text":"Cada votación cerrada ocupa una tarjeta entera para decir una cifra.","tone":"warn"},
+   {"title":"Se repite","text":"«Amigo invisible» sale tres veces antes del primer dato.","tone":"warn"}
+  ]},
+  {"layout":"steps","eyebrow":"Cómo queda","title":"Tres tarjetas, por orden de importancia","items":[
+   {"title":"A quién regalas","text":"Lo primero, con su cara y su color."},
+   {"title":"Lo acordado","text":"Presupuesto y día en dos cajas iguales."},
+   {"title":"Quién participa","text":"Las caras, y quién tiene la sala abierta ahora."}
+  ]},
+  {"layout":"checklist","eyebrow":"Lo que se mantiene","title":"El secreto del sorteo no cambia","items":[
+   {"title":"Solo ves a quién regalas tú","text":"Nadie ve las parejas de los demás.","tone":"good"},
+   {"title":"Votar y sortear funciona igual","text":"Antes del sorteo, las votaciones siguen en directo.","tone":"good"}
+  ]},
+  {"layout":"table","eyebrow":"Decisiones","title":"Qué se decide y qué se descarta","columns":["Decidimos","Porque","En vez de"],"rows":[
+   ["El servidor envía el color elegido","La cara es la misma en toda la app","Adivinarlo en la pantalla"],
+   ["Caras que llevan al perfil","Ahí están las tallas y los gustos","Filas altas sin acción"],
+   ["Una votación con votos sin cerrar mantiene su tarjeta","Quien administra aún puede decidirla","Esconderla al sortear"]
+  ]},
+  {"layout":"closing","title":"Siguiente paso: que cada cara lleve su color","lede":"Después, las caras, lo acordado, la revisión completa y producción."}
+ ]
+}

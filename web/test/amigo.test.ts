@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { castVote, canClose, canDraw, daysUntil, describePoll, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, whenText, type Votacion } from '../src/lib/amigo.ts';
+import { agreed, castVote, canClose, canDraw, daysUntil, describePoll, noDayText, pollBadge, pollNote, pollRows, presenceText, reconnectDelay, routeEvent, type Votacion } from '../src/lib/amigo.ts';
 
 const poll = (votos: number[], over: Partial<Votacion> = {}): Votacion => ({
   opciones: votos.map((n, i) => ({ id: i + 1, valor: String((i + 1) * 10), votos: n })),
@@ -19,12 +19,6 @@ test('pollRows gives each option its share of the votes and marks the leader', (
 test('pollRows has no leader and no share while nobody voted, and no leader on a tie', () => {
   assert.deepEqual(pollRows(poll([0, 0])).map((r) => [r.pct, r.lider]), [[0, false], [0, false]]);
   assert.deepEqual(pollRows(poll([2, 2])).map((r) => r.lider), [false, false]);
-});
-
-test('pollRows marks the stored winner of a closed poll, whatever the live count says', () => {
-  const rows = pollRows(poll([2, 2], { cerrada: true, ganadora: 1 }));
-  assert.deepEqual(rows.map((r) => r.ganadora), [true, false]);
-  assert.deepEqual(rows.map((r) => r.lider), [false, false]);
 });
 
 test('daysUntil counts calendar days and never goes by clock time', () => {
@@ -75,41 +69,32 @@ test('describePoll says who leads, a tie, no votes, or the closing result', () =
   assert.equal(describePoll('Presupuesto', poll([2, 3], { cerrada: true, ganadora: 2 }), euros), 'Presupuesto cerrado: gana 20 €.');
 });
 
-test('whenText counts down to a chosen day and asks for the vote while there is none', () => {
-  const day = (iso: string) => `el ${iso}`;
-  const today = new Date(2026, 11, 2);
-  assert.equal(whenText('', today, day), 'Todavía no hay día: se vota en la sala.');
-  assert.equal(whenText('2026-12-02', today, day), 'Hoy es el intercambio.');
-  assert.equal(whenText('2026-12-03', today, day), 'Mañana · el 2026-12-03.');
-  assert.equal(whenText('2026-12-25', today, day), 'Faltan 23 días · el 2026-12-25.');
-  assert.equal(whenText('2026-11-30', today, day), 'Fue el 2026-11-30.');
+test('noDayText stops asking for the vote once the draw locked it', () => {
+  assert.equal(noDayText(false), 'Todavía no hay día: se vota en la sala.');
+  assert.equal(noDayText(true), 'No se llegó a elegir el día.');
+});
+
+test('a poll is agreed once closed, or once the draw locked it without votes', () => {
+  assert.deepEqual(agreed(poll([1, 3], { cerrada: true, ganadora: 2 }), false), { valor: '20' });
+  assert.deepEqual(agreed(poll([1, 3], { cerrada: true, ganadora: 2 }), true), { valor: '20' });
+  assert.deepEqual(agreed(poll([1], { cerrada: true, ganadora: null }), true), { valor: '' });
+  assert.deepEqual(agreed(poll([]), true), { valor: '' });
+  assert.deepEqual(agreed(poll([0, 0]), true), { valor: '' });
+  assert.equal(agreed(poll([]), false), null);
+  assert.equal(agreed(poll([1]), false), null);
+  assert.equal(agreed(poll([1]), true), null, 'the admin still has to close it');
 });
 
 test('pollBadge never says "Abierta" once the draw froze the votes', () => {
-  assert.equal(pollBadge(false, false), 'Abierta');
-  assert.equal(pollBadge(true, false), 'Cerrada');
-  assert.equal(pollBadge(true, true), 'Cerrada');
-  assert.equal(pollBadge(false, true), 'Votos fijados');
+  assert.equal(pollBadge(false), 'Abierta');
+  assert.equal(pollBadge(true), 'Votos fijados');
 });
 
 test('pollNote explains a frozen poll and what is left to do', () => {
-  assert.equal(pollNote(poll([1]), false, true, true), '');
-  assert.equal(pollNote(poll([1]), false, false, false), 'Solo quienes participan en el sorteo pueden votar.');
-  assert.equal(
-    pollNote(poll([1]), true, true, true),
-    'El sorteo ya está hecho: los votos quedan como están. Cierra la votación para decidirla.',
-  );
-  assert.equal(
-    pollNote(poll([1]), true, false, true),
-    'El sorteo ya está hecho: los votos quedan como están. La votación la cierra quien administra la familia.',
-  );
-  assert.equal(pollNote(poll([1], { cerrada: true, ganadora: 1 }), true, true, true), 'El sorteo ya está hecho: las votaciones quedan como están.');
-});
-
-test('pollNote never asks to close a frozen poll nobody voted in', () => {
-  const nobody = 'El sorteo ya está hecho y nadie votó: esta votación se queda sin decidir.';
-  assert.equal(pollNote(poll([]), true, true, true), nobody);
-  assert.equal(pollNote(poll([0, 0]), true, false, true), nobody);
+  assert.equal(pollNote(false, true, true), '');
+  assert.equal(pollNote(false, false, false), 'Solo quienes participan en el sorteo pueden votar.');
+  assert.equal(pollNote(true, true, true), 'El sorteo ya está hecho: los votos quedan como están. Cierra la votación para decidirla.');
+  assert.equal(pollNote(true, false, true), 'El sorteo ya está hecho: los votos quedan como están. La votación la cierra quien administra la familia.');
 });
 
 test('canClose follows the server: an admin closes an open poll only once someone voted', () => {

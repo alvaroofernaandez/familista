@@ -9,11 +9,9 @@ export type Row = Opcion & {
   pct: number;
   /** Most voted so far, alone: an open poll with a clear leader. */
   lider: boolean;
-  /** The winner stored when the poll closed. */
-  ganadora: boolean;
 };
 
-/** Bars of a poll: shares for the live count, the leader while open, the stored winner once closed. */
+/** Bars of a poll still open: shares for the live count and the leader. */
 export function pollRows(v: Votacion): Row[] {
   const total = v.opciones.reduce((n, o) => n + o.votos, 0);
   const top = Math.max(0, ...v.opciones.map((o) => o.votos));
@@ -21,8 +19,7 @@ export function pollRows(v: Votacion): Row[] {
   return v.opciones.map((o) => ({
     ...o,
     pct: total ? Math.round((o.votos / total) * 100) : 0,
-    lider: !v.cerrada && alone && o.votos === top,
-    ganadora: v.cerrada && o.id === v.ganadora,
+    lider: alone && o.votos === top,
   }));
 }
 
@@ -82,9 +79,9 @@ export function presenceText(names: string[]): string {
 
 /** One sentence about the state of a poll, for the screen-reader live region. */
 export function describePoll(label: string, v: Votacion, format: (valor: string) => string): string {
+  const win = v.cerrada && v.opciones.find((o) => o.id === v.ganadora);
+  if (win) return `${label} cerrado: gana ${format(win.valor)}.`;
   const rows = pollRows(v);
-  const win = rows.find((r) => r.ganadora);
-  if (v.cerrada && win) return `${label} cerrado: gana ${format(win.valor)}.`;
   const top = Math.max(0, ...rows.map((r) => r.votos));
   if (top === 0) return `${label}: aún no hay votos.`;
   const lead = rows.find((r) => r.lider);
@@ -92,34 +89,32 @@ export function describePoll(label: string, v: Votacion, format: (valor: string)
   return `${label}: ${format(lead.valor)} va ganando con ${lead.votos} ${lead.votos === 1 ? 'voto' : 'votos'}.`;
 }
 
-/** Badge of a poll: after the draw an unclosed poll takes no more votes, so it is not "Abierta". */
-export function pollBadge(cerrada: boolean, sorteado: boolean): string {
-  if (cerrada) return 'Cerrada';
+/** Badge of a poll nobody has closed: after the draw it takes no more votes, so it is not "Abierta". */
+export function pollBadge(sorteado: boolean): string {
   return sorteado ? 'Votos fijados' : 'Abierta';
 }
 
 const hasVotes = (v: Votacion) => v.opciones.some((o) => o.votos > 0);
+
+/** What a poll decided ("" when nothing), or null while there is still something to vote or to close. */
+export function agreed(v: Votacion, sorteado: boolean): { valor: string } | null {
+  if (v.cerrada) return { valor: v.opciones.find((o) => o.id === v.ganadora)?.valor ?? '' };
+  return sorteado && !hasVotes(v) ? { valor: '' } : null;
+}
 
 /** The server refuses to close a poll nobody voted in (409 no_votes). */
 export function canClose(v: Votacion, esAdmin: boolean): boolean {
   return esAdmin && !v.cerrada && hasVotes(v);
 }
 
-/** The note under a poll; empty when there is nothing to say. */
-export function pollNote(v: Votacion, sorteado: boolean, esAdmin: boolean, puedeVotar: boolean): string {
+/** The note under a poll nobody has closed; empty when there is nothing to say. */
+export function pollNote(sorteado: boolean, esAdmin: boolean, puedeVotar: boolean): string {
   if (!sorteado) return puedeVotar ? '' : 'Solo quienes participan en el sorteo pueden votar.';
-  if (v.cerrada) return 'El sorteo ya está hecho: las votaciones quedan como están.';
-  if (!hasVotes(v)) return 'El sorteo ya está hecho y nadie votó: esta votación se queda sin decidir.';
   const base = 'El sorteo ya está hecho: los votos quedan como están.';
   return esAdmin ? `${base} Cierra la votación para decidirla.` : `${base} La votación la cierra quien administra la familia.`;
 }
 
-/** The countdown line of the occasion; `format` writes a YYYY-MM-DD day as text. */
-export function whenText(fecha: string, today: Date, format: (iso: string) => string): string {
-  if (!fecha) return 'Todavía no hay día: se vota en la sala.';
-  const days = daysUntil(fecha, today);
-  if (days < 0) return `Fue ${format(fecha)}.`;
-  if (days === 0) return 'Hoy es el intercambio.';
-  if (days === 1) return `Mañana · ${format(fecha)}.`;
-  return `Faltan ${days} días · ${format(fecha)}.`;
+/** What the header says while there is no day. */
+export function noDayText(sorteado: boolean): string {
+  return sorteado ? 'No se llegó a elegir el día.' : 'Todavía no hay día: se vota en la sala.';
 }
