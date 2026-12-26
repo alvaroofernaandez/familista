@@ -295,7 +295,7 @@ export function startRoom(hooks: RoomHooks): void {
   function renderDraw() {
     if (!st) return;
     const s = st;
-    const section = $('#room-draw');
+    $('#draw-art').hidden = s.sorteado;
     const title = el('h2', 'card__title', s.sorteado ? 'Tu amigo invisible' : 'El sorteo');
     title.id = 'room-draw-title';
     const nodes: HTMLElement[] = [title];
@@ -344,7 +344,7 @@ export function startRoom(hooks: RoomHooks): void {
         nodes.push(redo);
       }
     }
-    section.replaceChildren(...nodes);
+    $('#draw-body').replaceChildren(...nodes);
   }
 
   function dayOf(unix: number | null): string {

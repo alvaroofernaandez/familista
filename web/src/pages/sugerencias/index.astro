@@ -2,6 +2,7 @@
 import App from '../../layouts/App.astro';
 import Icon from '../../components/Icon.astro';
 import CardHead from '../../components/CardHead.astro';
+import Scene from '../../components/Scene.astro';
 ---
 
 <App title="Sugerencias · Familista" heading="Sugerencias" current="sugerencias" wallpaper="sugerencias">
@@ -25,6 +26,14 @@ import CardHead from '../../components/CardHead.astro';
     </div>
     <button class="btn btn--block" type="submit" id="idea-send">Enviar sugerencia</button>
   </form>
+  <div class="card" id="idea-sent" hidden>
+    <div class="empty">
+      <Scene name="enviado" />
+      <h2 class="empty__title" id="idea-thanks" tabindex="-1">Gracias, ya la tenemos</h2>
+      <p class="empty__text">La leeremos y aquí abajo verás cómo va.</p>
+      <button class="btn btn--secondary" type="button" id="idea-more">Contar otra idea</button>
+    </div>
+  </div>
   <h2 class="card__title" id="mine-title" hidden>Tus sugerencias</h2>
   <ul class="list" id="mine" aria-labelledby="mine-title" hidden></ul>
   </div>
@@ -45,6 +54,7 @@ import CardHead from '../../components/CardHead.astro';
     gap: var(--space-4);
   }
   .ideas__card { display: grid; gap: var(--space-4); }
+  .ideas__card[hidden] { display: none; }
   .ideas__svg { width: 4rem; height: 4rem; }
   .ideas__bubble { fill: var(--tinta-100); stroke: var(--tinta-800); }
   .ideas__plus { stroke: var(--lacre-500); }
@@ -121,6 +131,15 @@ import CardHead from '../../components/CardHead.astro';
     reveal();
   });
 
+  function sent(yes: boolean) {
+    form.hidden = yes;
+    $('#idea-sent').hidden = !yes;
+  }
+  $('#idea-more').addEventListener('click', () => {
+    sent(false);
+    idea.focus();
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = idea.value.trim();
@@ -135,7 +154,8 @@ import CardHead from '../../components/CardHead.astro';
       form.reset();
       list.prepend(row({ id: 0, texto: text, estado: 'recibida', creada: new Date().toISOString() }));
       reveal();
-      showToast('Gracias, ya la tenemos.', { kind: 'success' });
+      sent(true);
+      $('#idea-thanks').focus();
     } else if (r.status === 401) {
       location.replace('/entrar');
     } else {

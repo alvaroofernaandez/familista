@@ -3,6 +3,7 @@ import App from '../../layouts/App.astro';
 import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
 import Loading from '../../components/Loading.astro';
+import Scene from '../../components/Scene.astro';
 ---
 
 <App title="Carta · Familista" heading="" close="/inicio" wallpaper="carta">
@@ -16,8 +17,7 @@ import Loading from '../../components/Loading.astro';
 
   <div class="card" id="missing" hidden>
     <div class="empty">
-      <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
-      <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
+      <Scene name="no-encontrado" />
       <h2 class="empty__title">No encontramos esta carta</h2>
       <p class="empty__text">Quizá el enlace esté incompleto.</p>
       <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
@@ -26,8 +26,7 @@ import Loading from '../../components/Loading.astro';
 
   <div class="card" id="offline" hidden>
     <div class="empty">
-      <img class="empty__art ill-light" src="/img/sin-conexion.svg" alt="" width="320" height="240" />
-      <img class="empty__art ill-dark" src="/img/sin-conexion-dark.svg" alt="" width="320" height="240" />
+      <Scene name="sin-conexion" />
       <h2 class="empty__title">Parece que no hay conexión</h2>
       <p class="empty__text">Cuando vuelva, lo intentamos de nuevo.</p>
       <button class="btn" type="button" id="retry">Intentar otra vez</button>
@@ -61,8 +60,7 @@ import Loading from '../../components/Loading.astro';
 
   <div class="card" id="empty" hidden>
     <div class="empty">
-      <img class="empty__art ill-light" src="/img/sin-deseos.svg" alt="" width="320" height="240" />
-      <img class="empty__art ill-dark" src="/img/sin-deseos-dark.svg" alt="" width="320" height="240" />
+      <Scene name="sin-deseos" />
       <h2 class="empty__title" id="empty-title"></h2>
       <p class="empty__text" id="empty-text"></p>
       <a class="btn" id="empty-add" href="/carta/deseo" hidden>
@@ -73,8 +71,7 @@ import Loading from '../../components/Loading.astro';
 
   <div class="card" id="none-free" hidden>
     <div class="empty">
-      <img class="empty__art ill-light" src="/img/todo-reservado.svg" alt="" width="320" height="240" />
-      <img class="empty__art ill-dark" src="/img/todo-reservado-dark.svg" alt="" width="320" height="240" />
+      <Scene name="todo-reservado" />
       <h2 class="empty__title" id="none-title"></h2>
       <p class="empty__text" id="none-text"></p>
       <button class="btn btn--secondary" type="button" id="none-all">Ver todos</button>

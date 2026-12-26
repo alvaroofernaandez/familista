@@ -1,0 +1,14 @@
+---
+// An animated drawing of a state (nothing here yet, sent, lost…), written by
+// brand/tools/cmd/illustrations into src/scenes and inlined so it follows the theme and moves with
+// CSS alone (.scene in components.css). Decorative: the heading next to it carries the meaning.
+interface Props {
+  name: 'sin-deseos' | 'sin-familia' | 'invitacion-caducada' | 'no-encontrado' | 'sin-conexion' | 'todo-reservado'
+    | 'buzon' | 'enviado' | 'ups' | 'sorteo' | 'cargando';
+  size?: 'sm';
+}
+const drawings = import.meta.glob<string>('../scenes/*.svg', { query: '?raw', import: 'default', eager: true });
+const { name, size } = Astro.props;
+---
+
+<svg class:list={['scene', `scene--${name}`, size && `scene--${size}`]} viewBox="0 0 320 240" width="320" height="240" aria-hidden="true" focusable="false" set:html={drawings[`../scenes/${name}.svg`]} />

@@ -4,6 +4,7 @@ import Alert from '../../components/Alert.astro';
 import Confirm from '../../components/Confirm.astro';
 import BirthdaySheet from '../../components/BirthdaySheet.astro';
 import Loading from '../../components/Loading.astro';
+import Scene from '../../components/Scene.astro';
 ---
 
 <App title="Ocasión · Familista" heading="" close="/inicio" wallpaper="ocasiones">
@@ -11,8 +12,7 @@ import Loading from '../../components/Loading.astro';
 
   <div class="card" id="missing" hidden>
     <div class="empty">
-      <img class="empty__art ill-light" src="/img/no-encontrado.svg" alt="" width="320" height="240" />
-      <img class="empty__art ill-dark" src="/img/no-encontrado-dark.svg" alt="" width="320" height="240" />
+      <Scene name="no-encontrado" />
       <h2 class="empty__title">No encontramos esta ocasión</h2>
       <p class="empty__text">Puede que el enlace esté incompleto o que ya no exista.</p>
       <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>
@@ -43,7 +43,10 @@ import Loading from '../../components/Loading.astro';
       </section>
       <section class="card" id="room-presupuesto" aria-labelledby="room-presupuesto-title"></section>
       <section class="card" id="room-fecha" aria-labelledby="room-fecha-title"></section>
-      <section class="card" id="room-draw" aria-labelledby="room-draw-title"></section>
+      <section class="card" id="room-draw" aria-labelledby="room-draw-title">
+        <div id="draw-art" hidden><Scene name="sorteo" size="sm" /></div>
+        <div class="stack" id="draw-body"></div>
+      </section>
     </div>
   </div>
   <dialog class="dialog reveal" id="reveal" aria-labelledby="reveal-title">

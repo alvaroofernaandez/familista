@@ -61,6 +61,7 @@ type scene struct {
 	seed, i int
 	sw      float64
 	out     []string
+	live    bool // the animated variant: part() writes its groups
 }
 
 func newScene(name string, t theme, sw float64) *scene {
@@ -114,7 +115,11 @@ func (s *scene) circ(cx, cy, r float64, k o) {
 	if ry == 0 {
 		ry = r
 	}
-	s.add(hand.Ellipse(cx, cy, r, ry, s.nx(), k.Rot, 1.6, 11, 2), k)
+	amp := 1.6
+	if s.live && r < 12 { // small dots stay round
+		amp = r * .06
+	}
+	s.add(hand.Ellipse(cx, cy, r, ry, s.nx(), k.Rot, amp, 11, 2), k)
 }
 
 func (s *scene) star(cx, cy, R, r float64, k o) {
@@ -148,6 +153,18 @@ func (s *scene) g(tf string, fn func()) {
 	s.out = append(s.out, "</g>")
 }
 
+// part names what moves in the animated variant (classes in web/static/css/components.css); the
+// still ones draw the same paths without the group, so their bytes do not change.
+func (s *scene) part(class string, fn func()) {
+	if !s.live {
+		fn()
+		return
+	}
+	s.out = append(s.out, `<g class="`+class+`">`)
+	fn()
+	s.out = append(s.out, "</g>")
+}
+
 func (s *scene) pop(n int) { s.out = s.out[:len(s.out)-n] }
 
 func (s *scene) svg(w, h int) string {
@@ -174,33 +191,41 @@ func sinDeseos(s *scene) {
 	t := s.t
 	s.shadow(160, 208, 104, 9)
 	s.poly(pl(72, 124, 160, 62, 248, 124), o{Fill: t.crown})
-	s.poly(pl(96, 132, 98, 82, 222, 80, 224, 132), o{Fill: t.paper, Amp: 1.4})
-	for _, r := range [][2]float64{{100, 200}, {118, 176}} {
-		s.ln(pl(120, r[0], r[1], r[0]), o{SW: 3, Op: .4, Extra: `stroke-dasharray="1 9"`})
-	}
+	s.part("sc-peek", func() {
+		s.poly(pl(96, 132, 98, 82, 222, 80, 224, 132), o{Fill: t.paper, Amp: 1.4})
+		for _, r := range [][2]float64{{100, 200}, {118, 176}} {
+			s.ln(pl(120, r[0], r[1], r[0]), o{SW: 3, Op: .4, Extra: `stroke-dasharray="1 9"`})
+		}
+	})
 	envelope(s, 72, 124, 176, 78, true, "")
 	s.pop(2)
 	s.poly(pl(72, 124, 248, 124, 248, 202, 72, 202), o{Fill: t.paper})
 	s.ln(pl(76, 128, 160, 178, 244, 128), o{SW: 4})
-	s.poly(pl(270, 206, 276, 174, 294, 120, 306, 126, 284, 178), o{Fill: t.seal, Amp: .8}) // pencil
-	s.poly(pl(270, 206, 276, 174, 284, 178), o{Fill: t.paper, Amp: .4, SW: 3.5})
-	s.sparkle(58, 70, 8, o{})
-	s.star(262, 70, 11, 5, o{})
-	s.sparkle(40, 140, 5, o{})
-	s.circ(282, 92, 3.5, o{Fill: t.seal, SW: 2.5})
+	s.part("sc-write", func() {
+		s.poly(pl(270, 206, 276, 174, 294, 120, 306, 126, 284, 178), o{Fill: t.seal, Amp: .8}) // pencil
+		s.poly(pl(270, 206, 276, 174, 284, 178), o{Fill: t.paper, Amp: .4, SW: 3.5})
+	})
+	s.part("sc-twinkle", func() { s.sparkle(58, 70, 8, o{}) })
+	s.part("sc-twinkle sc-d2", func() { s.star(262, 70, 11, 5, o{}) })
+	s.part("sc-twinkle sc-d3", func() { s.sparkle(40, 140, 5, o{}) })
+	s.part("sc-drift sc-d1", func() { s.circ(282, 92, 3.5, o{Fill: t.seal, SW: 2.5}) })
 }
 
 func sinFamilia(s *scene) {
 	t := s.t
 	s.shadow(160, 210, 126, 9)
-	s.circ(64, 188, 22, o{RY: 20, Fill: t.soft, Stroke: t.ink, Extra: `fill-opacity=".14"`})
-	s.ln(pl(64, 210, 64, 196), o{SW: 4})
-	s.circ(256, 186, 22, o{RY: 20, Fill: t.soft, Stroke: t.ink, Extra: `fill-opacity=".14"`})
-	s.ln(pl(256, 210, 256, 194), o{SW: 4})
+	s.part("sc-sway", func() {
+		s.circ(64, 188, 22, o{RY: 20, Fill: t.soft, Stroke: t.ink, Extra: `fill-opacity=".14"`})
+		s.ln(pl(64, 210, 64, 196), o{SW: 4})
+	})
+	s.part("sc-sway sc-d2", func() {
+		s.circ(256, 186, 22, o{RY: 20, Fill: t.soft, Stroke: t.ink, Extra: `fill-opacity=".14"`})
+		s.ln(pl(256, 210, 256, 194), o{SW: 4})
+	})
 	s.poly(pl(190, 86, 190, 52, 208, 52, 208, 100), o{Fill: t.paper})
 	s.poly(pl(102, 116, 218, 116, 218, 208, 102, 208), o{Fill: t.paper})
 	s.poly(pl(88, 122, 160, 60, 232, 122), o{Fill: t.seal})
-	crownShape(s, 160, 46, 36, 24, 3.5)
+	s.part("sc-hop", func() { crownShape(s, 160, 46, 36, 24, 3.5) })
 	s.poly(pl(146, 208, 146, 166, 152, 154, 160, 150, 168, 154, 174, 166, 174, 208), o{Fill: t.paper})
 	s.circ(167, 184, 2.4, o{Fill: t.ink, Stroke: "none"})
 	for _, x := range []float64{123, 197} {
@@ -208,9 +233,11 @@ func sinFamilia(s *scene) {
 		s.ln0(pl(x, 150, x, 170), o{SW: 3})
 		s.ln0(pl(x-10, 160, x+10, 160), o{SW: 3})
 	}
-	s.ln(pl(160, 214, 152, 226, 170, 236), o{SW: 3.5, Op: .5, Extra: `stroke-dasharray="1 9"`})
-	s.sparkle(40, 80, 7, o{})
-	s.star(280, 96, 9, 4, o{})
+	s.part("sc-march", func() {
+		s.ln(pl(160, 214, 152, 226, 170, 236), o{SW: 3.5, Op: .5, Extra: `stroke-dasharray="1 9"`})
+	})
+	s.part("sc-twinkle", func() { s.sparkle(40, 80, 7, o{}) })
+	s.part("sc-twinkle sc-d2", func() { s.star(280, 96, 9, 4, o{}) })
 }
 
 func invitacionCaducada(s *scene) {
@@ -223,40 +250,44 @@ func invitacionCaducada(s *scene) {
 	})
 	s.circ(236, 164, 38, o{Fill: t.crown, SW: 5.5})
 	s.circ(236, 164, 29, o{Fill: t.paper, SW: 3})
-	s.ln0(pl(236, 164, 236, 144), o{SW: 5, Amp: .3})
-	s.ln0(pl(236, 164, 250, 172), o{SW: 5, Amp: .3})
+	s.part("sc-minute", func() { s.ln0(pl(236, 164, 236, 144), o{SW: 5, Amp: .3}) })
+	s.part("sc-hour", func() { s.ln0(pl(236, 164, 250, 172), o{SW: 5, Amp: .3}) })
 	s.circ(236, 164, 3, o{Fill: t.ink, Stroke: "none"})
 	for _, d := range [][2]float64{{0, -23}, {23, 0}, {0, 23}, {-23, 0}} {
 		s.circ(236+d[0], 164+d[1], 1.6, o{Fill: t.ink, Stroke: "none"})
 	}
-	for _, v := range [][3]float64{{46, 60, 4}, {78, 40, 3}, {270, 70, 4}, {24, 110, 3}} {
-		s.circ(v[0], v[1], v[2], o{Fill: t.seal, SW: 2.5})
+	for i, v := range [][3]float64{{46, 60, 4}, {78, 40, 3}, {270, 70, 4}, {24, 110, 3}} {
+		s.part(fmt.Sprintf("sc-drift sc-d%d", i%4), func() { s.circ(v[0], v[1], v[2], o{Fill: t.seal, SW: 2.5}) })
 	}
-	s.sparkle(100, 52, 6, o{})
+	s.part("sc-twinkle", func() { s.sparkle(100, 52, 6, o{}) })
 }
 
 func noEncontrado(s *scene) {
 	t := s.t
 	s.shadow(160, 218, 118, 7)
-	s.g("translate(190 108) rotate(24)", func() {
-		envelope(s, -52, -34, 104, 68, true, "")
-		s.ln0(pl(-30, 44, -14, 52), o{SW: 3})
+	s.part("sc-float", func() {
+		s.g("translate(190 108) rotate(24)", func() {
+			envelope(s, -52, -34, 104, 68, true, "")
+			s.ln0(pl(-30, 44, -14, 52), o{SW: 3})
+		})
 	})
-	for _, pts := range [][]pt{
+	for i, pts := range [][]pt{
 		pl(20, 84, 62, 78, 104, 86, 132, 78, 146, 66, 136, 58, 128, 68),
 		pl(10, 118, 58, 112, 100, 120, 122, 114),
 		pl(34, 148, 78, 144, 112, 150, 130, 142, 140, 130, 132, 124),
 	} {
-		s.ln(pts, o{SW: 4.5, Amp: .8})
+		s.part(fmt.Sprintf("sc-wind sc-d%d", i), func() { s.ln(pts, o{SW: 4.5, Amp: .8}) })
 	}
-	s.ln(pl(26, 198, 60, 176, 92, 160, 120, 152), o{SW: 3.5, Op: .5, Extra: `stroke-dasharray="1 10"`})
+	s.part("sc-march", func() {
+		s.ln(pl(26, 198, 60, 176, 92, 160, 120, 152), o{SW: 3.5, Op: .5, Extra: `stroke-dasharray="1 10"`})
+	})
 	for _, x := range []float64{232, 244, 256} {
 		s.ln0(pl(x, 214, x+3, 202), o{SW: 3.5, Amp: .2})
 	}
-	s.star(76, 44, 11, 5, o{})
-	s.sparkle(268, 52, 7, o{})
-	s.circ(280, 150, 4, o{Fill: t.seal, SW: 2.5})
-	s.sparkle(30, 190, 5, o{})
+	s.part("sc-twinkle sc-d1", func() { s.star(76, 44, 11, 5, o{}) })
+	s.part("sc-twinkle", func() { s.sparkle(268, 52, 7, o{}) })
+	s.part("sc-drift sc-d2", func() { s.circ(280, 150, 4, o{Fill: t.seal, SW: 2.5}) })
+	s.part("sc-twinkle sc-d3", func() { s.sparkle(30, 190, 5, o{}) })
 }
 
 func sinConexion(s *scene) {
@@ -273,18 +304,20 @@ func sinConexion(s *scene) {
 		s.ln0(pl(x, 210, x+1, 196), o{SW: 3.5, Amp: .2})
 		s.ln0(pl(x, 210, x+7, 199), o{SW: 3.5, Amp: .2})
 	}
-	s.ln(pl(50, 40, 86, 74, 110, 112, 112, 138), o{SW: 3.5, Op: .55, Extra: `stroke-dasharray="1 10"`})
-	for _, r := range []float64{26, 16} {
+	s.part("sc-march", func() {
+		s.ln(pl(50, 40, 86, 74, 110, 112, 112, 138), o{SW: 3.5, Op: .55, Extra: `stroke-dasharray="1 10"`})
+	})
+	for i, r := range []float64{26, 16} {
 		var pts []pt
 		for a := -135; a < -44; a += 22 {
 			pts = append(pts, pt{X: 240 + r*math.Cos(rad(float64(a))), Y: 84 + r*math.Sin(rad(float64(a)))})
 		}
-		s.add(hand.Line(pts, s.nx(), .3, 8, 0, 2), o{SW: 4.5})
+		s.part(fmt.Sprintf("sc-signal sc-d%d", 1-i), func() { s.add(hand.Line(pts, s.nx(), .3, 8, 0, 2), o{SW: 4.5}) })
 	}
 	s.circ(240, 84, 3, o{Fill: t.ink, Stroke: "none"})
 	s.ln(pl(212, 100, 270, 50), o{SW: 5.5, Stroke: t.seal, Amp: .3})
-	s.star(70, 100, 10, 4.5, o{})
-	s.circ(290, 120, 3.5, o{Fill: t.crown, SW: 2.5})
+	s.part("sc-twinkle", func() { s.star(70, 100, 10, 4.5, o{}) })
+	s.part("sc-drift sc-d2", func() { s.circ(290, 120, 3.5, o{Fill: t.crown, SW: 2.5}) })
 }
 
 func cartaCompleta(s *scene) {
@@ -292,23 +325,25 @@ func cartaCompleta(s *scene) {
 	s.shadow(160, 214, 92, 8)
 	s.g("rotate(-3 160 130)", func() {
 		s.poly(pl(98, 62, 222, 62, 226, 202, 94, 202), o{Fill: t.paper, Amp: 1.4})
-		for _, r := range [][2]float64{{96, 66}, {126, 50}, {156, 62}, {184, 38}} {
-			s.star(120, r[0], 9, 4, o{Fill: t.crown})
+		for i, r := range [][2]float64{{96, 66}, {126, 50}, {156, 62}, {184, 38}} {
+			s.part(fmt.Sprintf("sc-tick sc-d%d", i), func() { s.star(120, r[0], 9, 4, o{Fill: t.crown}) })
 			s.ln(pl(140, r[0], 140+r[1], r[0]), o{SW: 4.5})
 		}
 	})
-	s.g("rotate(-8 160 52)", func() { crownShape(s, 160, 52, 72, 44, 5) })
-	s.circ(125, 28, 6, o{Fill: t.seal, SW: 3})
-	s.circ(160, 16, 7, o{Fill: t.seal, SW: 3})
-	s.circ(195, 28, 6, o{Fill: t.seal, SW: 3})
-	s.ln(pl(60, 70, 40, 100, 62, 124, 44, 154), o{SW: 4, Amp: .8, Stroke: t.seal})
-	s.ln(pl(260, 66, 282, 98, 258, 124, 278, 152), o{SW: 4, Amp: .8, Stroke: t.crown})
-	s.star(56, 190, 11, 5, o{})
-	s.star(268, 188, 10, 4.5, o{})
-	s.sparkle(84, 36, 6, o{})
-	s.sparkle(244, 34, 6, o{})
-	s.circ(46, 52, 3.5, o{Fill: t.crown, SW: 2.5})
-	s.circ(280, 60, 3.5, o{Fill: t.seal, SW: 2.5})
+	s.part("sc-hop", func() {
+		s.g("rotate(-8 160 52)", func() { crownShape(s, 160, 52, 72, 44, 5) })
+		s.circ(125, 28, 6, o{Fill: t.seal, SW: 3})
+		s.circ(160, 16, 7, o{Fill: t.seal, SW: 3})
+		s.circ(195, 28, 6, o{Fill: t.seal, SW: 3})
+	})
+	s.part("sc-sway", func() { s.ln(pl(60, 70, 40, 100, 62, 124, 44, 154), o{SW: 4, Amp: .8, Stroke: t.seal}) })
+	s.part("sc-sway sc-d2", func() { s.ln(pl(260, 66, 282, 98, 258, 124, 278, 152), o{SW: 4, Amp: .8, Stroke: t.crown}) })
+	s.part("sc-twinkle", func() { s.star(56, 190, 11, 5, o{}) })
+	s.part("sc-twinkle sc-d2", func() { s.star(268, 188, 10, 4.5, o{}) })
+	s.part("sc-twinkle sc-d1", func() { s.sparkle(84, 36, 6, o{}) })
+	s.part("sc-twinkle sc-d3", func() { s.sparkle(244, 34, 6, o{}) })
+	s.part("sc-drift", func() { s.circ(46, 52, 3.5, o{Fill: t.crown, SW: 2.5}) })
+	s.part("sc-drift sc-d2", func() { s.circ(280, 60, 3.5, o{Fill: t.seal, SW: 2.5}) })
 }
 
 var illu = []struct {
@@ -317,6 +352,152 @@ var illu = []struct {
 }{
 	{"sin-deseos", sinDeseos}, {"sin-familia", sinFamilia}, {"invitacion-caducada", invitacionCaducada},
 	{"no-encontrado", noEncontrado}, {"sin-conexion", sinConexion}, {"todo-reservado", cartaCompleta},
+}
+
+// ---------- animated scenes ----------
+
+// buzon: a letter goes into the mailbox and the flag goes up.
+func buzon(s *scene) {
+	t := s.t
+	s.shadow(168, 214, 96, 8)
+	s.poly(pl(162, 148, 184, 148, 184, 212, 162, 212), o{Fill: t.paper})
+	s.poly(pl(100, 154, 100, 98, 108, 80, 126, 72, 144, 80, 152, 98, 152, 154), o{Fill: t.paper})
+	s.poly(pl(110, 144, 110, 100, 116, 88, 126, 83, 136, 88, 142, 100, 142, 144), o{Fill: t.soft, Stroke: "none", Op: .3})
+	s.part("sc-post", func() {
+		s.poly(pl(52, 104, 118, 102, 120, 142, 54, 144), o{Fill: t.paper, SW: 4})
+		s.ln(pl(55, 107, 86, 126, 115, 105), o{SW: 3.5})
+	})
+	s.poly(pl(126, 72, 222, 72, 240, 80, 248, 98, 248, 154, 152, 154, 152, 98, 144, 80), o{Fill: t.seal})
+	s.part("sc-flag", func() {
+		s.poly(pl(212, 52, 242, 52, 236, 62, 242, 72, 212, 72), o{Fill: t.crown, SW: 4, Amp: .6})
+		s.ln0(pl(212, 50, 212, 112), o{})
+	})
+	s.circ(212, 113, 4, o{Fill: t.ink, Stroke: "none"})
+	s.part("sc-twinkle", func() { s.star(66, 66, 11, 5, o{}) })
+	s.part("sc-twinkle sc-d2", func() { s.sparkle(276, 124, 7, o{}) })
+	s.part("sc-twinkle sc-d3", func() { s.sparkle(104, 46, 5, o{}) })
+	s.part("sc-drift sc-d1", func() { s.circ(38, 170, 3.5, o{Fill: t.crown, SW: 2.5}) })
+	s.part("sc-drift sc-d3", func() { s.circ(284, 74, 3.5, o{Fill: t.seal, SW: 2.5}) })
+}
+
+// enviado: the letter, folded as a plane, on its way with a tick.
+func enviado(s *scene) {
+	t := s.t
+	s.shadow(160, 214, 84, 7)
+	s.part("sc-march", func() {
+		s.ln(pl(30, 196, 72, 204, 104, 184, 92, 160, 70, 172, 88, 194, 128, 176, 152, 146), o{SW: 3.5, Op: .55, Extra: `stroke-dasharray="1 10"`})
+	})
+	s.part("sc-glide", func() {
+		s.poly(pl(250, 48, 112, 92, 156, 118), o{Fill: t.paper, Amp: .7})
+		s.poly(pl(250, 48, 156, 118, 158, 152, 180, 132), o{Fill: t.paper, Amp: .7})
+		s.poly(pl(250, 48, 156, 118, 158, 152, 180, 132), o{Fill: t.soft, Stroke: "none", Op: .22})
+		s.poly(pl(250, 48, 172, 126, 212, 146), o{Fill: t.paper, Amp: .7})
+	})
+	s.part("sc-stamp", func() {
+		s.circ(236, 180, 25, o{Fill: t.crown})
+		s.part("sc-draw", func() {
+			s.add(hand.Line(pl(224, 181, 233, 190, 249, 171), s.nx(), .4, 12, 0, 1), o{SW: 6, Extra: `pathLength="1"`})
+		})
+	})
+	s.part("sc-twinkle", func() { s.star(84, 62, 11, 5, o{}) })
+	s.part("sc-twinkle sc-d2", func() { s.sparkle(282, 112, 7, o{}) })
+	s.part("sc-twinkle sc-d1", func() { s.sparkle(48, 112, 5, o{}) })
+	s.part("sc-drift", func() { s.circ(150, 44, 3.5, o{Fill: t.seal, SW: 2.5}) })
+}
+
+// ups: a letter with a crack and a plaster; something failed and it can be mended.
+func ups(s *scene) {
+	t := s.t
+	s.shadow(160, 212, 100, 8)
+	s.part("sc-shiver", func() {
+		s.g("rotate(-4 160 140)", func() {
+			envelope(s, 76, 88, 168, 112, true, "")
+			s.ln(pl(196, 90, 188, 112, 202, 132, 190, 156, 200, 198), o{SW: 4, Amp: .5})
+			s.g("rotate(-24 194 146)", func() {
+				s.poly(pl(166, 136, 222, 136, 222, 157, 166, 157), o{Fill: t.crown, SW: 4, Amp: .6, Step: 9})
+				s.ln0(pl(184, 138, 184, 155), o{SW: 2.5, Amp: .2})
+				s.ln0(pl(204, 138, 204, 155), o{SW: 2.5, Amp: .2})
+				s.circ(191, 146.5, 1.6, o{Fill: t.ink, Stroke: "none"})
+				s.circ(197, 146.5, 1.6, o{Fill: t.ink, Stroke: "none"})
+			})
+			s.circ(126, 164, 3, o{Fill: t.ink, Stroke: "none"})
+			s.circ(152, 163, 3, o{Fill: t.ink, Stroke: "none"})
+			s.ln0(pl(131, 179, 139, 174, 147, 178), o{SW: 3.5, Amp: .3})
+		})
+	})
+	for i, v := range [][4]float64{{108, 66, 100, 50}, {146, 58, 146, 40}, {184, 62, 192, 46}} {
+		s.part(fmt.Sprintf("sc-signal sc-d%d", i), func() { s.ln0(pl(v[0], v[1], v[2], v[3]), o{SW: 4.5, Amp: .3}) })
+	}
+	s.part("sc-twinkle", func() { s.star(272, 84, 10, 4.5, o{}) })
+	s.part("sc-drift sc-d2", func() { s.circ(48, 110, 4, o{Fill: t.seal, SW: 2.5}) })
+	s.part("sc-twinkle sc-d3", func() { s.sparkle(48, 176, 6, o{}) })
+}
+
+// sorteo: the names jump inside a crown, about to be drawn.
+func sorteo(s *scene) {
+	t := s.t
+	s.shadow(160, 216, 92, 8)
+	for i, v := range [][3]float64{{116, 92, -16}, {204, 90, 15}, {160, 70, 3}} {
+		s.part(fmt.Sprintf("sc-jump sc-d%d", i), func() {
+			s.g(fmt.Sprintf("translate(%s %s) rotate(%s)", fl(v[0]), fl(v[1]), fl(v[2])), func() {
+				s.poly(pl(-22, -30, 22, -30, 22, 44, -22, 44), o{Fill: t.paper, SW: 4, Amp: .8})
+				s.circ(0, -13, 7, o{Fill: []string{t.seal, t.crown, t.soft}[i], SW: 3})
+				s.ln0(pl(-11, 6, 11, 6), o{SW: 3.5, Amp: .3})
+				s.ln0(pl(-7, 16, 7, 16), o{SW: 3.5, Amp: .3})
+			})
+		})
+	}
+	s.part("sc-rock", func() {
+		s.poly(pl(88, 206, 78, 118, 116, 152, 160, 108, 204, 152, 242, 118, 232, 206), o{Fill: t.crown, Amp: .8})
+		s.ln(pl(92, 186, 228, 186), o{SW: 4})
+		for _, v := range [][2]float64{{78, 112}, {160, 101}, {242, 112}} {
+			s.circ(v[0], v[1], 7, o{Fill: t.seal, SW: 3.5})
+		}
+		for _, x := range []float64{122, 160, 198} {
+			s.circ(x, 197, 3.5, o{Fill: t.seal, SW: 2.5})
+		}
+	})
+	s.part("sc-twinkle", func() { s.star(46, 84, 11, 5, o{}) })
+	s.part("sc-twinkle sc-d2", func() { s.star(278, 78, 9, 4, o{}) })
+	s.part("sc-twinkle sc-d1", func() { s.sparkle(68, 46, 6, o{}) })
+	s.part("sc-twinkle sc-d3", func() { s.sparkle(252, 40, 7, o{}) })
+	s.part("sc-drift", func() { s.circ(40, 160, 3.5, o{Fill: t.seal, SW: 2.5}) })
+	s.part("sc-drift sc-d2", func() { s.circ(284, 152, 3.5, o{Fill: t.crown, SW: 2.5}) })
+}
+
+// cargando: the letter comes out of its envelope and goes back, for as long as it takes.
+func cargando(s *scene) {
+	t := s.t
+	s.shadow(160, 206, 76, 7)
+	s.poly(pl(92, 120, 160, 74, 228, 120), o{Fill: t.crown})
+	s.part("sc-peek", func() {
+		s.poly(pl(108, 180, 108, 88, 212, 88, 212, 180), o{Fill: t.paper, Amp: 1.2})
+		s.star(160, 110, 12, 5.5, o{})
+	})
+	s.poly(pl(92, 120, 160, 164, 228, 120, 228, 198, 92, 198), o{Fill: t.paper})
+	s.ln(pl(94, 196, 138, 152), o{SW: 4})
+	s.ln(pl(226, 196, 182, 152), o{SW: 4})
+	for i, x := range []float64{136, 160, 184} {
+		s.part(fmt.Sprintf("sc-dot sc-d%d", i), func() { s.circ(x, 226, 5, o{Fill: []string{t.seal, t.crown, t.ink}[i], SW: 3}) })
+	}
+}
+
+// scenes are the animated drawings the app inlines (web/src/components/Scene.astro). One file serves
+// both themes: the ink is currentColor and the paper --sc-paper.
+var scenes = []struct {
+	name string
+	fn   func(*scene)
+}{
+	{"buzon", buzon}, {"enviado", enviado}, {"ups", ups}, {"sorteo", sorteo}, {"cargando", cargando},
+}
+
+var twoDecimals = regexp.MustCompile(`(\d+\.\d)\d+`)
+
+func liveScene(name string, fn func(*scene)) string {
+	s := newScene(name, theme{"currentColor", "var(--sc-paper)", hand.Crown, hand.Seal, "currentColor", .12}, 5)
+	s.live = true
+	fn(s)
+	return twoDecimals.ReplaceAllString(strings.Join(s.out, ""), "$1") + "\n"
 }
 
 func illustration(i int, t theme) string {
@@ -531,7 +712,12 @@ func sheet(root string) {
 
 func main() {
 	root := flag.String("out", "brand", "brand folder")
+	live := flag.String("scenes", filepath.Join("web", "src", "scenes"), "folder of the animated scenes")
 	flag.Parse()
+	must(os.MkdirAll(*live, 0o755))
+	for _, sc := range append(illu, scenes...) {
+		write(filepath.Join(*live, sc.name+".svg"), liveScene(sc.name, sc.fn))
+	}
 	for _, d := range []string{"illustrations", "patterns", "stickers"} {
 		must(os.MkdirAll(filepath.Join(*root, d), 0o755))
 	}

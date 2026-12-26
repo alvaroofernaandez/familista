@@ -2,10 +2,12 @@
 import Auth from '../../layouts/Auth.astro';
 import Alert from '../../components/Alert.astro';
 import CardHead from '../../components/CardHead.astro';
+import Scene from '../../components/Scene.astro';
 ---
 
 <Auth title="Revisa tu correo · Familista" wallpaper="acceso">
-  <CardHead title="Revisa tu correo" icon="recibida">
+  <CardHead title="Revisa tu correo">
+    <Scene slot="scene" name="buzon" size="sm" />
     Te hemos enviado un enlace a <strong id="address">tu correo</strong>. Ábrelo y entrarás sin contraseña.
   </CardHead>
   <Alert id="error" />

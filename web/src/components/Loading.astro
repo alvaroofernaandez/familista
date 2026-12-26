@@ -3,6 +3,8 @@
 // coming, built from the same boxes as the real thing so nothing moves when it arrives. It waits a
 // moment before showing (.loading in components.css): a fast answer never flashes grey bars.
 // Scripts hide it with `#<id>.hidden = true`.
+import Scene from './Scene.astro';
+
 interface Props {
   id?: string;
   /** What is loading, read aloud by screen readers. */
@@ -77,4 +79,5 @@ const people = shape === 'rows' ? 4 : 3;
       </div>
     )}
   </div>
+  <p class="loading__slow" aria-hidden="true"><Scene name="cargando" size="sm" />Está tardando un poco más de lo normal…</p>
 </div>

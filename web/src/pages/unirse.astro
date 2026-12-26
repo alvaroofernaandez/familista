@@ -5,6 +5,7 @@
 import Auth from '../layouts/Auth.astro';
 import Alert from '../components/Alert.astro';
 import Loading from '../components/Loading.astro';
+import Scene from '../components/Scene.astro';
 ---
 
 <Auth
@@ -36,8 +37,7 @@ import Loading from '../components/Loading.astro';
   </div>
 
   <div class="empty" id="expired" hidden>
-    <img class="empty__art ill-light" src="/img/invitacion-caducada.svg" alt="" width="320" height="240" />
-    <img class="empty__art ill-dark" src="/img/invitacion-caducada-dark.svg" alt="" width="320" height="240" />
+    <Scene name="invitacion-caducada" />
     <h1 class="empty__title">La invitación ha caducado</h1>
     <p class="empty__text">Pide una nueva a la familia.</p>
     <a class="btn btn--secondary" href="/inicio">Ir al inicio</a>

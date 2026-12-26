@@ -38,3 +38,7 @@ Use for rewards, onboarding and emails; one or two at a time, optionally rotated
 ## Regenerate
 
 `go run ./brand/tools/cmd/illustrations` writes every SVG and the sheet (needs `rsvg-convert`). Seeds derive from file names; to add a scene, write a function over `*scene` in `brand/tools/cmd/illustrations/main.go`, register it in `illu`, `stick` or add a pattern item, and review the sheet.
+
+## Animated scenes
+
+The same command writes `web/src/scenes/*.svg`: the six illustrations plus `buzon` (check your mail), `enviado` (sent), `ups` (something failed), `sorteo` (the draw) and `cargando` (a long wait). One file serves both themes (ink is `currentColor`, paper `--sc-paper`). `s.part("sc-…", …)` groups what moves; the classes and their motion live in `web/static/css/components.css`, section "Animated scenes", and every scene rests in a finished drawing without motion. The app inlines them with `web/src/components/Scene.astro`.

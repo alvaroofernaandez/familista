@@ -16,6 +16,7 @@
 //   toasts #toasts is the shared region; use showToast() from scripts/toast.ts.
 //   [data-signout]  any element with it signs out (POST /api/auth/signout, then /).
 import Base from './Base.astro';
+import Scene from '../components/Scene.astro';
 import { wallpaperStyle, type Wallpaper } from '../lib/wallpapers';
 
 interface Props {
@@ -93,6 +94,7 @@ const items = [
       ))}
     </nav>
   </div>
+  <template id="scene-ups"><Scene name="ups" /></template>
 </Base>
 
 <script>

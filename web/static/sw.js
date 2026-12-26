@@ -21,7 +21,6 @@ const SHELLS = [
 ];
 const CORE = [
   '/icons/sprite.svg', '/img/horizontal.svg', '/img/horizontal-reversed.svg',
-  '/img/sin-conexion.svg', '/img/sin-conexion-dark.svg',
   '/fonts/AtkinsonHyperlegibleNext.woff2', '/fonts/SchibstedGrotesk.woff2',
   '/favicon.svg', '/icon-192.png', '/site.webmanifest',
 ];

@@ -68,10 +68,34 @@ export function showAlert(region: HTMLElement | null, text: string, retry?: () =
   if (!region) return;
   region.replaceChildren();
   region.hidden = text === '';
-  if (text) {
-    showToast(text, { kind: 'error', region, action: retry && { label: 'Intentar otra vez', run: retry } });
-    region.scrollIntoView({ block: 'nearest' });
-  }
+  if (!text) return;
+  const scene = document.querySelector<HTMLTemplateElement>('#scene-ups');
+  if (retry && scene) region.append(failure(text, scene, retry));
+  else showToast(text, { kind: 'error', region });
+  region.scrollIntoView({ block: 'nearest' });
+}
+
+/** A screen that could not load has nothing else to show: the drawing, what happened and the way out. */
+function failure(text: string, scene: HTMLTemplateElement, retry: () => void): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'card';
+  const body = document.createElement('div');
+  body.className = 'empty';
+  box.setAttribute('role', 'alert');
+  const say = document.createElement('p');
+  say.className = 'empty__title';
+  say.textContent = text;
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'btn';
+  again.textContent = 'Intentar otra vez';
+  again.addEventListener('click', () => {
+    busy(again, 'Un momento…');
+    retry();
+  });
+  body.append(scene.content.cloneNode(true), say, again);
+  box.append(body);
+  return box;
 }
 
 /** An answer faster than this changes nothing on the button: a label that flashes reads as a glitch. */

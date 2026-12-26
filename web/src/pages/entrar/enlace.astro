@@ -1,15 +1,16 @@
 ---
 import Auth from '../../layouts/Auth.astro';
+import Scene from '../../components/Scene.astro';
 ---
 
 <Auth title="Entrando · Familista" wallpaper="acceso">
-  <div id="wait" class="stack">
-    <h1 class="title-screen">Entrando…</h1>
-    <p class="text-muted">Un momento, estamos abriendo tu cuenta.</p>
+  <div id="wait" class="empty" role="status">
+    <Scene name="cargando" />
+    <h1 class="empty__title">Entrando…</h1>
+    <p class="empty__text">Un momento, estamos abriendo tu cuenta.</p>
   </div>
   <div id="failed" class="empty" hidden>
-    <img class="empty__art ill-light" src="/img/invitacion-caducada.svg" alt="" width="320" height="240" />
-    <img class="empty__art ill-dark" src="/img/invitacion-caducada-dark.svg" alt="" width="320" height="240" />
+    <Scene name="invitacion-caducada" />
     <h1 class="empty__title">Este enlace ya no vale</h1>
     <p class="empty__text" id="reason">Caduca a los 15 minutos y solo sirve una vez. Pide uno nuevo y entra en un momento.</p>
     <a class="btn" href="/entrar">Pedir un enlace nuevo</a>
