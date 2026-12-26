@@ -1,0 +1,186 @@
+{
+  "title": "Rediseño de cards",
+  "lang": "es",
+  "slides": [
+    {
+      "layout": "cover",
+      "eyebrow": "Familista · Rediseño de cards",
+      "title": "Cada card dice lo importante de un vistazo",
+      "lede": "Quién, cuándo y qué falta por hacer, sin leer tres líneas ni esquivar botones.",
+      "note": "Segunda pasada de diseño, pedida el 26 de diciembre de 2026. Lo terminado y verificado va directo a producción."
+    },
+    {
+      "layout": "cards",
+      "eyebrow": "El problema",
+      "title": "Hoy las cards tienen los datos, pero no los ordenan",
+      "items": [
+        {
+          "title": "Todo pesa igual",
+          "text": "Una carta vacía y una llena se ven idénticas, y cuesta encontrar qué viene antes.",
+          "tone": "warn"
+        },
+        {
+          "title": "Botones por todas partes",
+          "text": "Cada deseo propio lleva cuatro botones fijos; cada ocasión, dos.",
+          "tone": "warn"
+        },
+        {
+          "title": "Datos guardados que no se ven",
+          "text": "La foto y la tienda de cada deseo ya están guardadas y la carta no las enseña.",
+          "tone": "warn"
+        }
+      ]
+    },
+    {
+      "layout": "steps",
+      "eyebrow": "La idea",
+      "title": "Todas las cards siguen el mismo orden",
+      "items": [
+        {
+          "title": "Una imagen",
+          "text": "La cara, la hoja del calendario o la foto de la tienda."
+        },
+        {
+          "title": "El nombre",
+          "text": "Lo más grande, sin nada que lo apriete."
+        },
+        {
+          "title": "Un dato",
+          "text": "Una sola línea: faltan 10 días, 4 deseos, 29,90 €."
+        },
+        {
+          "title": "Una acción",
+          "text": "La principal a la vista; el resto, en «Más opciones»."
+        }
+      ]
+    },
+    {
+      "layout": "compare",
+      "eyebrow": "Antes y después",
+      "title": "La persona deja de ser una lista de etiquetas",
+      "items": [
+        {
+          "title": "Hoy",
+          "text": "Avatar, nombre y una tabla de datos, igual para todos.",
+          "tone": "muted"
+        },
+        {
+          "title": "Después",
+          "text": "Cabecera con su color, cuenta atrás del cumpleaños, tallas en fichas y gustos en dos bloques.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "timeline",
+      "eyebrow": "Un ejemplo",
+      "title": "Bea mira qué regalar en menos de un minuto",
+      "items": [
+        {
+          "title": "Inicio",
+          "text": "La card de la familia Ruiz ya dice «Reyes Magos, faltan 11 días».",
+          "tag": "0:00"
+        },
+        {
+          "title": "Ocasión",
+          "text": "Ve qué cartas tienen deseos y cuáles siguen vacías.",
+          "tag": "0:10"
+        },
+        {
+          "title": "Carta",
+          "text": "Foto, tienda y precio juntos, y el botón de reservar al lado.",
+          "tag": "0:20"
+        },
+        {
+          "title": "Perfil",
+          "text": "Comprueba la talla sin tener que preguntarla.",
+          "tag": "0:45"
+        }
+      ]
+    },
+    {
+      "layout": "checklist",
+      "eyebrow": "Lo que no cambia",
+      "title": "El secreto y la accesibilidad se quedan como están",
+      "items": [
+        {
+          "title": "Las reservas siguen en secreto",
+          "text": "Quien escribe la carta no ve ninguna pista.",
+          "tone": "good"
+        },
+        {
+          "title": "El dibujo a mano se mantiene",
+          "text": "Mismos colores, sombras y fondos.",
+          "tone": "good"
+        },
+        {
+          "title": "Todo se puede usar sin animaciones y con teclado",
+          "text": "Botones de 44 px como mínimo.",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "layout": "table",
+      "eyebrow": "Decisiones",
+      "title": "Qué hemos decidido y qué hemos descartado",
+      "columns": [
+        "Decidimos",
+        "Porque",
+        "En lugar de"
+      ],
+      "rows": [
+        [
+          "Un botón «Más opciones»",
+          "Deja sitio al nombre",
+          "Deslizar la card: no se descubre"
+        ],
+        [
+          "Un modo «Ordenar»",
+          "Mover varios deseos sin reabrir el menú",
+          "Flechas siempre visibles"
+        ],
+        [
+          "La próxima ocasión llega con la familia",
+          "Una petición menos",
+          "Pedirla aparte"
+        ],
+        [
+          "Recortar la letra de los títulos",
+          "Pesa 140 KB",
+          "Cambiar de tipografía"
+        ]
+      ]
+    },
+    {
+      "layout": "steps",
+      "eyebrow": "El camino",
+      "title": "Primero la velocidad y las piezas, después cada pantalla",
+      "items": [
+        {
+          "title": "Velocidad y piezas comunes",
+          "text": "T1 y T2: la base de todo lo demás.",
+          "tone": "good"
+        },
+        {
+          "title": "Familia y ocasiones",
+          "text": "T3 y T4."
+        },
+        {
+          "title": "Cartas y perfil",
+          "text": "T5 y T6."
+        },
+        {
+          "title": "Formularios, repaso y producción",
+          "text": "T7, T8 y T9."
+        }
+      ]
+    },
+    {
+      "layout": "closing",
+      "eyebrow": "Siguiente paso",
+      "title": "Empezamos por la velocidad y las piezas comunes",
+      "lede": "La mejora de tiempos es un objetivo: se medirá con el mismo móvil lento que la referencia (primer dibujo en 2,0–2,1 s)."
+    }
+  ]
+}
