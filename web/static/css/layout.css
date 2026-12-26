@@ -283,8 +283,7 @@ body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right,
 
 /* ---------- From page to page ----------
    The browser cross-fades two pages of the site; the bars are named, so they stay still while the screen changes,
-   and the mark slides to the new tab. nav.js adds the direction. Never longer than 240 ms: taps wait for it. */
-@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+   and the mark slides to the new tab. nav.js adds the direction; the opt-in is in the head of the layouts. Never longer than 240 ms: taps wait for it. */
 .brandbar { view-transition-name: brandbar; }
 .app-head > .topbar { view-transition-name: topbar; }
 .app-shell > .sidebar { view-transition-name: sidebar; }

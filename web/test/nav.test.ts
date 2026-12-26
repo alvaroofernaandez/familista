@@ -18,7 +18,7 @@ function typesFor(from: string | null, to: string): string[] {
     document: { addEventListener() {} },
   };
   vm.runInNewContext(source, Object.assign(context, { window: context }));
-  listeners.pagereveal({ viewTransition: { types } });
+  listeners.pagereveal({ viewTransition: { types, ready: Promise.resolve() } });
   return [...types];
 }
 
@@ -28,6 +28,8 @@ test('going into a screen moves forward, coming out moves back', () => {
   assert.deepEqual(typesFor('/carta?perfil=1', '/carta/deseo?perfil=1'), ['forward']);
   assert.deepEqual(typesFor('/familia/personas?id=1', '/familia?id=1'), ['back']);
   assert.deepEqual(typesFor('/familia/', '/inicio'), ['back']);
+  assert.deepEqual(typesFor('/carta?perfil=1', '/perfil?perfil=1'), ['forward']);
+  assert.deepEqual(typesFor('/perfil?perfil=5', '/familia/personas?id=1'), ['back']);
 });
 
 test('tabs and screens of the same level only cross-fade', () => {

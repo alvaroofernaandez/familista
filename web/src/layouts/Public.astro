@@ -60,6 +60,8 @@ const links = [
     <meta name="apple-mobile-web-app-title" content="Familista" />
     <script is:inline src={versioned('/js/preferences.js')}></script>
     <script is:inline src={versioned('/js/nav.js')}></script>
+    {/* Inline: a stylesheet that comes through the service worker is too late, and the browser skips the transition. */}
+    <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
     <link rel="stylesheet" href={versioned('/css/tokens.css')} />
     <link rel="stylesheet" href={versioned('/css/components.css')} />
     <link rel="stylesheet" href={versioned('/css/layout.css')} />
