@@ -51,3 +51,9 @@ export function setTitle(text: string, tab = text): void {
   document.title = `${tab} · Familista`;
   remember(`title:${location.pathname}${location.search}`, text);
 }
+
+/** The line under the title. Remembered like the title. */
+export function setSub(text: string): void {
+  document.querySelector<HTMLElement>('#topbar-sub')!.textContent = text;
+  remember(`sub:${location.pathname}${location.search}`, text);
+}

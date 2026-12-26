@@ -76,7 +76,8 @@ import Scene from '../../components/Scene.astro';
 
 <script>
   import { showAlert, type Result } from '../../scripts/api';
-  import { load as fetchAndPaint, setTitle, warm } from '../../scripts/load';
+  import { load as fetchAndPaint, setSub, setTitle, warm } from '../../scripts/load';
+  import { recall } from '../../lib/recuerdo';
   import { avatar, el, longDate, message, stars, type Ocasion } from '../../scripts/familias';
   import { countdownBadge, dateLeaf } from '../../scripts/piezas';
   import { leaf } from '../../lib/cuenta';
@@ -199,7 +200,9 @@ import Scene from '../../components/Scene.astro';
     setTitle(o.nombre);
     $('#name').textContent = o.nombre;
     head(o);
-    $('#kind-text').textContent = o.tipo === 'cumple' ? 'Cumpleaños' : o.tipo === 'amigo' ? 'Amigo invisible' : 'Para todos';
+    const kind = o.tipo === 'cumple' ? 'Cumpleaños' : o.tipo === 'amigo' ? 'Amigo invisible' : 'Para todos';
+    $('#kind-text').textContent = kind;
+    setSub(recall<string>(`title:/familia?id=${familia}`) ?? kind);
     if (o.tipo === 'amigo') {
       if (!room) startAmigo(o);
       room = true;

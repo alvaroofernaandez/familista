@@ -67,7 +67,8 @@ import Scene from '../../components/Scene.astro';
 
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
-  import { load as fetchAndPaint } from '../../scripts/load';
+  import { load as fetchAndPaint, setSub } from '../../scripts/load';
+  import { recall } from '../../lib/recuerdo';
   import { personasPaths } from '../../lib/adelanto';
   import { showToast } from '../../scripts/toast';
   import { moreMenu, type MenuItem } from '../../scripts/piezas';
@@ -88,6 +89,7 @@ import Scene from '../../components/Scene.astro';
   const params = new URLSearchParams(location.search);
   const id = Number(params.get('id'));
   if (id > 0) document.querySelector<HTMLAnchorElement>('#topbar-back')!.href = `/familia?id=${id}`;
+  setSub(recall<string>(`title:/familia?id=${id}`) ?? '');
   const base = `/api/familias/${id}`;
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const alert = $('#error');
@@ -130,6 +132,7 @@ import Scene from '../../components/Scene.astro';
     if (!r.ok) return fail(r.code, r.status);
     family = r.data;
     $('#loading').hidden = true;
+    setSub(family.nombre);
     document.title = `Personas · ${family.nombre} · Familista`;
     $<HTMLAnchorElement>('#invite').href = `/familia/invitar?id=${id}`;
     $<HTMLAnchorElement>('#invite').hidden = false;

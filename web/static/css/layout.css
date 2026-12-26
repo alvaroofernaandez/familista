@@ -124,8 +124,9 @@
    whose content fits never scrolls (cards are opaque, the art shows around them); from 48rem the offset stays,
    capped by the viewport height as --top-safe. clip, not hidden: sticky keeps working. */
 html, body { overflow-x: clip; }
-/* The height of the header before App.astro measures it: logo row (34px logo) and title row. */
-.app-shell { --head-h: calc(34px + 2 * var(--space-3) + var(--border-width-thick) + env(safe-area-inset-top, 0px) + var(--tap) + var(--space-4) + var(--border-width-base)); }
+/* The height of the header before App.astro measures it: logo row and title row, or only the second one on a computer. */
+.app-shell { --brand-h: calc(var(--tap) + var(--border-width-thick)); --title-h: calc(3.75rem + var(--border-width-base)); --head-h: calc(var(--brand-h) + env(safe-area-inset-top, 0px) + var(--title-h)); }
+@media (min-width: 48rem) { .app-shell { --title-h: calc(4.5rem + var(--border-width-base)); --head-h: calc(var(--title-h) + var(--border-width-thick)); } }
 .app-shell.wallpaper, .wp-page.wallpaper { position: relative; isolation: isolate; background-image: none; overflow-x: clip; }
 .app-shell.wallpaper::before, .wp-page.wallpaper::before {
   content: ""; position: fixed; inset: var(--head-h, 0px) 0 0; z-index: -1; overflow: clip; pointer-events: none;
@@ -134,7 +135,7 @@ html, body { overflow-x: clip; }
 @media (forced-colors: active) { .app-shell.wallpaper::before, .wp-page.wallpaper::before { background-image: none; } }
 @media print { .app-shell.wallpaper::before, .wp-page.wallpaper::before { display: none; } }
 .wallpaper, .wp-page { --top-safe: var(--space-4); }
-@media (min-width: 48rem) { .wallpaper, .wp-page { --top-safe: min(var(--top, var(--space-8)), 12dvh); } }
+@media (min-width: 48rem) { .wallpaper, .wp-page { --top-safe: min(var(--top, var(--space-8)), 7dvh); } }
 
 /* Standalone screens on a wallpaper (sign-in, invitation, 404, landing, legal): the card sits in the safe zone. */
 .wp-page { min-height: 100dvh; display: flex; flex-direction: column; }
@@ -160,32 +161,56 @@ html, body { overflow-x: clip; }
 .skip-link { position: absolute; inset-inline-start: var(--space-2); inset-block-start: var(--space-2); z-index: calc(var(--z-nav) + 1); transform: translateY(-200%); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); border: var(--border-width-base) solid var(--border); }
 .skip-link:focus { transform: none; }
 
-/* Both header rows stay pinned to the top while the screen scrolls. */
+/* Both header rows stay pinned to the top while the screen scrolls. Phones: the logo row and the title row. */
 .app-head { position: sticky; inset-block-start: 0; z-index: var(--z-sticky); }
-.app-head > .topbar { position: relative; background: var(--surface); border-block-end: var(--border-width-base) solid var(--border-strong); box-shadow: var(--shadow-md); }
-.app-head > .topbar .topbar__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: 1.375rem; color: var(--ink); }
-/* Scrolling down tucks the logo row away and leaves the title, with the wallpaper following it. Only where the
-   browser can tie the wallpaper to the scroll; elsewhere the header stays whole. The strip covers the notch. */
+.app-head > .topbar { position: relative; min-height: var(--title-h); padding-block: var(--space-1); background: var(--surface); border-block-end: var(--border-width-base) solid var(--border-strong); box-shadow: var(--shadow-md); }
+.topbar__text { flex: 1 1 auto; min-width: 0; padding-inline-start: var(--space-1); }
+.topbar__text:first-child { padding-inline-start: var(--space-2); }
+.app-head .topbar__title { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--heading-tracking); font-size: 1.3125rem; line-height: 1.25; color: var(--ink); }
+/* One line, always there: an empty one keeps its place, so the header never changes height. */
+.topbar__sub { min-height: 1.4em; font-size: var(--fs-small); line-height: 1.4; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Whoever asked for large text reads the whole title instead of its beginning. */
+:is([data-text-size="l"], [data-text-size="xl"]) .app-head .topbar__title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
+/* First row: the light logo on the deep ink band of the sign-in, with a crown-gold ribbon below, on every theme. */
+.brandbar { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: var(--brand-h); background: radial-gradient(120% 140% at 50% 0%, var(--tinta-800), var(--tinta-950) 70%); color: var(--ink-inverse); border-block-end: var(--border-width-thick) solid var(--corona-400); }
+.brandbar__logo { display: flex; align-items: center; min-height: var(--tap); }
+.brandbar__logo img { height: 27px; width: auto; margin: 0; }
+.brandbar__me { position: absolute; inset-inline-end: var(--space-2); inset-block-end: 0; display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: var(--radius-full); text-decoration: none; }
+.brandbar__me .avatar { box-shadow: 0 0 0 2px var(--tinta-950), 0 0 0 4px var(--corona-300); transition: transform var(--dur-base) var(--ease-pop); }
+@media (hover: hover) { .brandbar__me:hover .avatar { transform: scale(1.08); } }
+.brandbar__me:active .avatar { transform: scale(0.92); }
+.brandbar__me:focus-visible { outline: var(--border-width-thick) solid var(--corona-300); outline-offset: -2px; }
+
+/* The header rests on the page and lifts off it once something passes underneath. */
 @supports (animation-timeline: scroll()) {
-  .app-shell { --brand-h: calc(34px + 2 * var(--space-3) + var(--border-width-thick)); }
-  .app-head:has(> .topbar) { inset-block-start: calc(-1 * var(--brand-h)); }
-  .app-head::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--tinta-950); }
-  .app-shell.wallpaper:has(.app-head > .topbar)::before { inset-block-end: calc(-1 * var(--brand-h)); animation: follow-head linear both; animation-timeline: scroll(root); animation-range: 0 var(--brand-h); }
+  .app-head > .topbar { animation: head-lift linear both; animation-timeline: scroll(root); animation-range: 0 5rem; }
+}
+@keyframes head-lift { from { box-shadow: 0 0 0 transparent; border-color: var(--border); } }
+@media (max-width: 47.99rem) {
+  /* Scrolling down tucks the logo row away and leaves the title, with the wallpaper following it. Only where the
+     browser can tie the wallpaper to the scroll; elsewhere the header stays whole. The strip covers the notch. */
+  @supports (animation-timeline: scroll()) {
+    .app-head:has(> .topbar) { inset-block-start: calc(-1 * var(--brand-h)); }
+    .app-head::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--tinta-950); }
+    .app-shell.wallpaper:has(.app-head > .topbar)::before { inset-block-end: calc(-1 * var(--brand-h)); animation: follow-head linear both; animation-timeline: scroll(root); animation-range: 0 var(--brand-h); }
+  }
 }
 @keyframes follow-head { to { translate: 0 calc(-1 * var(--brand-h)); } }
-/* First header row: the light logo on the deep ink band of the sign-in, with a crown-gold ribbon below, on every theme. */
-.brandbar { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; padding: var(--space-3); background: radial-gradient(120% 140% at 50% 0%, var(--tinta-800), var(--tinta-950) 70%); color: var(--ink-inverse); border-block-end: var(--border-width-thick) solid var(--corona-400); }
-.brandbar__me .avatar { box-shadow: 0 0 0 2px var(--tinta-950), 0 0 0 4px var(--corona-300); }
-.brandbar__me:focus-visible { outline: var(--border-width-thick) solid var(--corona-300); outline-offset: 2px; }
-/* Second row: the screen title in the display face, lifted off the wallpaper with the brand offset shadow. */
-.brandbar__logo { display: flex; }
-.brandbar__me { text-decoration: none; position: absolute; inset-inline-end: var(--space-2); inset-block: 0; display: grid; place-items: center; min-width: var(--tap); border-radius: var(--radius-full); }
-.brandbar__logo img { height: 34px; width: auto; margin: 0; }
-
-/* Phones: long titles wrap to two lines. */
-@media (max-width: 30rem) {
-  .topbar__title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+/* A computer: one row. The logo is in the sidebar, the title lines up with the column below it and the own face closes the row. */
+@media (min-width: 48rem) {
+  .app-head { border-block-start: var(--border-width-thick) solid var(--corona-400); }
+  .app-head > .topbar { --edge: max(var(--space-8), calc((100% - 56rem) / 2 + var(--space-8))); padding-inline: var(--edge); padding-inline-end: max(var(--edge), 5rem); }
+  .topbar__text, .topbar__text:first-child { padding-inline-start: 0; }
+  #topbar-back { margin-inline-start: calc(-1 * var(--space-3)); }
+  .app-head .topbar__title { font-size: 1.625rem; }
+  .brandbar { position: absolute; z-index: 1; inset-block: 0; inset-inline-end: var(--space-4); min-height: 0; padding: 0; border: 0; background: none; }
+  .brandbar__logo { display: none; }
+  .brandbar__me { position: static; }
+  .brandbar__me .avatar { --av: 40px; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--corona-400); }
+  .brandbar__me:focus-visible { outline-color: var(--accent-ring); }
 }
+@media (max-width: 47.99rem) { .brandbar { padding-block-start: env(safe-area-inset-top, 0px); } }
 
 /* Sign-in: deep ink ground with the night art in every theme, so the card contrasts; logo above, centred. */
 :root { --wp-acceso-brand: url("/wallpapers/acceso-dark-desktop.svg"); }
@@ -279,7 +304,6 @@ html, body { overflow-x: clip; }
 
 /* viewport-fit=cover: keep content out of the notch and rounded corners. */
 body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
-.brandbar { padding-block-start: calc(var(--space-3) + env(safe-area-inset-top, 0px)); }
 
 /* ---------- From page to page ----------
    The browser cross-fades two pages of the site; the bars are named, so they stay still while the screen changes,

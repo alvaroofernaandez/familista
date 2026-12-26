@@ -63,7 +63,8 @@ import Scene from '../../components/Scene.astro';
 
 <script>
   import { api, busy, showAlert, type Result } from '../../scripts/api';
-  import { load as fetchAndPaint } from '../../scripts/load';
+  import { load as fetchAndPaint, setSub } from '../../scripts/load';
+  import { recall } from '../../lib/recuerdo';
   import { showToast } from '../../scripts/toast';
   import { confirmAction, message, type Detalle } from '../../scripts/familias';
   import { moreMenu } from '../../scripts/piezas';
@@ -125,12 +126,14 @@ import Scene from '../../components/Scene.astro';
   async function load() {
     if (!Number.isInteger(id) || id <= 0) return showMissing();
     document.querySelector('#topbar-back')?.setAttribute('href', `/familia/personas?id=${id}`);
+    setSub(recall<string>(`title:/familia?id=${id}`) ?? '');
     return fetchAndPaint<[Detalle]>([base], paint);
   }
 
   function paint(r: Result<Detalle>) {
     if (!r.ok) return fail(r.code, r.status);
     family = r.data;
+    setSub(family.nombre);
     $('#loading').hidden = true;
     $('#page').hidden = false;
     render();

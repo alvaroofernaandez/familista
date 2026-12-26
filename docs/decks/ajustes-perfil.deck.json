@@ -1,0 +1,149 @@
+{
+ "title": "Ajustes, perfil, familia y cartas",
+ "lang": "es",
+ "slides": [
+  {
+   "layout": "cover",
+   "eyebrow": "Familista · Ajustes, perfil y cartas",
+   "title": "Cada ajuste se ve antes de elegirlo y tu perfil se parece a ti",
+   "lede": "Rediseño de Ajustes, Mi perfil, Familia, las cartas y los dos headers, con los mismos tamaños en toda la app.",
+   "note": "Petición del 26 de diciembre. Lo terminado y verificado va directo a producción."
+  },
+  {
+   "layout": "cards",
+   "eyebrow": "El problema",
+   "title": "Funciona, pero no se explica solo",
+   "items": [
+    {
+     "title": "Mucho header",
+     "text": "137 píxeles del móvil antes del contenido. En el ordenador, el logo sale dos veces.",
+     "tone": "warn"
+    },
+    {
+     "title": "Ajustes a ciegas",
+     "text": "Controles sin muestra, y borrar la cuenta junto a los interruptores.",
+     "tone": "warn"
+    },
+    {
+     "title": "El perfil es un formulario",
+     "text": "No ves lo que ve tu familia, y el botón de guardar queda lejos.",
+     "tone": "warn"
+    }
+   ]
+  },
+  {
+   "layout": "compare",
+   "eyebrow": "La idea",
+   "title": "Primero se ve, después se toca",
+   "items": [
+    {
+     "tag": "hoy",
+     "title": "Se rellena un formulario",
+     "text": "Palabras sin muestra, tres círculos con iniciales y un botón de guardar lejano.",
+     "tone": "muted"
+    },
+    {
+     "tag": "después",
+     "title": "Se toca lo que se ve",
+     "text": "Tu perfil como lo ve tu familia, temas y letras dibujados, y todas las caras con su nombre.",
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "layout": "steps",
+   "eyebrow": "Cómo funciona",
+   "title": "Cambiar algo de tu perfil cuesta tres toques",
+   "items": [
+    {
+     "title": "Tocas un bloque",
+     "text": "Por ejemplo, tus tallas."
+    },
+    {
+     "title": "Se abre su hoja",
+     "text": "Solo con esos campos."
+    },
+    {
+     "title": "Guardas",
+     "text": "La hoja se cierra y el bloque ya ha cambiado."
+    }
+   ]
+  },
+  {
+   "layout": "cards",
+   "eyebrow": "Las cartas y los tamaños",
+   "title": "Todo mide lo mismo, tenga mucho o poco dentro",
+   "items": [
+    {
+     "title": "Cards iguales",
+     "text": "Las de una misma cuadrícula comparten altura.",
+     "tone": "good"
+    },
+    {
+     "title": "Títulos de dos líneas",
+     "text": "Si son más largos, se leen enteros al abrir.",
+     "tone": "good"
+    },
+    {
+     "title": "Estado y botón, en su sitio",
+     "text": "Siempre en el mismo lugar de la card.",
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "layout": "checklist",
+   "eyebrow": "Lo que se mantiene",
+   "title": "Más bonito sin dejar a nadie fuera",
+   "items": [
+    {
+     "title": "Reducir movimiento apaga las animaciones",
+     "text": "También si lo pide el dispositivo.",
+     "tone": "good"
+    },
+    {
+     "title": "Letra muy grande y contraste alto",
+     "text": "Se revisan en cada pantalla nueva.",
+     "tone": "good"
+    },
+    {
+     "title": "Los mismos datos",
+     "text": "No cambia lo que se guarda ni quién lo ve.",
+     "tone": "good"
+    }
+   ]
+  },
+  {
+   "layout": "table",
+   "eyebrow": "Decisiones",
+   "title": "Qué se decide y qué se descarta",
+   "columns": [
+    "Decidimos",
+    "Porque",
+    "En vez de"
+   ],
+   "rows": [
+    [
+     "Llevar la cuenta a su subpágina",
+     "Borrarla no es un ajuste más",
+     "Dejarlo todo junto"
+    ],
+    [
+     "Editar el perfil por bloques",
+     "Se guarda en el momento",
+     "Un formulario con un solo botón"
+    ],
+    [
+     "Un solo header en el ordenador",
+     "El logo ya está en el menú",
+     "Repetir las dos filas"
+    ]
+   ]
+  },
+  {
+   "layout": "closing",
+   "title": "Siguiente paso: los dos headers",
+   "lede": "Después, Ajustes, Mi perfil, Familia, las cartas, las comprobaciones y producción."
+  }
+ ]
+}

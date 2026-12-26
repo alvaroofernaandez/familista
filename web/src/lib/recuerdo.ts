@@ -1,5 +1,5 @@
 // What this tab remembers so a screen seen before paints at once: the own avatar ("yo"), titles
-// ("title:<address>") and answers of the API ("data:<paths>"). It lives in sessionStorage, never in the
+// ("title:<address>", "sub:<address>") and answers of the API ("data:<paths>"). It lives in sessionStorage, never in the
 // service worker cache, and belongs to one person: a new sign-in in any tab of the browser voids it.
 const PREFIX = 'familista.ver.';
 /** Changes with every sign-in or sign-out; what was remembered under another value is ignored. */

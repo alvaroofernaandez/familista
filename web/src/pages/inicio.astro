@@ -21,13 +21,22 @@ import Scene from '../components/Scene.astro';
 
 <script>
   import { showAlert, type Result } from '../scripts/api';
-  import { load as fetchAndPaint, warm } from '../scripts/load';
+  import { load as fetchAndPaint, setSub, warm } from '../scripts/load';
   import { avatar, badge, drawnCover, el, familyHue, icon, message, people, PENDING_INVITE_KEY, type Familia } from '../scripts/familias';
   import { dateLeaf } from '../scripts/piezas';
   import { countdown } from '../lib/cuenta';
+  import { recall } from '../lib/recuerdo';
   import { afterInicio } from '../lib/adelanto';
 
   const alert = document.querySelector<HTMLElement>('#error');
+
+  // The shell knows who this is, now or a moment later.
+  const greet = () => {
+    const yo = recall<{ nombre: string }>('yo');
+    if (yo) setSub(`Hola, ${yo.nombre.trim().split(/\s+/)[0]}`);
+  };
+  document.addEventListener('familista:yo', greet);
+  greet();
 
   /** One family: the whole card is a single link. */
   function familyCard(f: Familia): HTMLAnchorElement {

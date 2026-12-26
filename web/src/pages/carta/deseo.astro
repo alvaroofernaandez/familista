@@ -51,6 +51,7 @@ import Loading from '../../components/Loading.astro';
   import { api, showAlert } from '../../scripts/api';
   import { message } from '../../scripts/familias';
   import { normalizeLink } from '../../lib/enlace';
+  import { recall } from '../../lib/recuerdo';
   import { euros, eurosField, parseEuros, TOAST_KEY, type Carta, type Deseo } from '../../scripts/cartas';
 
   const params = new URLSearchParams(location.search);
@@ -70,6 +71,7 @@ import Loading from '../../components/Loading.astro';
   if (!Number.isInteger(perfil) || perfil <= 0 || !Number.isInteger(ocasionId) || ocasionId <= 0) location.replace('/inicio');
 
   document.querySelector<HTMLAnchorElement>('#topbar-back')!.href = back;
+  $('#topbar-sub').textContent = recall<string>(`title:${back}`) ?? 'Para la carta';
   if (deseoId) {
     $('#topbar-title').textContent = 'Editar deseo';
     document.title = 'Editar deseo · Familista';
