@@ -5,10 +5,12 @@ import App from './App.astro';
 interface Props {
   title: string;
   heading?: string;
+  sub?: string;
+  back?: string;
 }
-const { title, heading = 'Ajustes' } = Astro.props;
+const { title, heading = 'Ajustes', sub, back } = Astro.props;
 ---
 
-<App title={title} current="ajustes" heading={heading} wallpaper="ajustes">
+<App title={title} current="ajustes" heading={heading} sub={sub} back={back} wallpaper="ajustes">
   <slot />
 </App>

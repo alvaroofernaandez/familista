@@ -372,11 +372,11 @@ legend.field__label { padding: 0; }
 .segmented input:focus-visible + span { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
 
 /* Accent swatches (settings). */
-.swatches { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-.swatch { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); font-size: var(--fs-xs); font-weight: var(--weight-semibold); min-width: var(--tap); cursor: pointer; }
-.swatch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.swatch { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding-block: var(--space-1); font-size: var(--fs-small); font-weight: var(--weight-semibold); text-align: center; cursor: pointer; }
+.swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .swatch__dot {
-  width: 40px; height: 40px; border-radius: var(--radius-full); border: var(--border-width-base) solid var(--border-strong); background: var(--swatch); display: grid; place-items: center; color: var(--swatch-fg);
+  width: 48px; height: 48px; border-radius: var(--radius-full); border: var(--border-width-base) solid var(--border-strong); background: var(--swatch); display: grid; place-items: center; color: var(--swatch-fg);
   outline: var(--focus-ring-width) solid transparent; outline-offset: 7px;
   transition: transform var(--dur-base) var(--ease-pop), box-shadow var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out), outline-offset var(--dur-base) var(--ease-pop);
 }
@@ -525,6 +525,9 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .tile--next .tile__link { padding-block: var(--space-4); }
 .tile--next .tile__title { font-size: var(--fs-h3); line-height: var(--leading-snug); }
 .tile--next :is(.tile__title, .tile__sub) { color: var(--h-ink); }
+/* A person, in their colour. */
+.tile--person { border-color: var(--h-star, var(--border)); background: var(--h-bg, var(--card-bg)); }
+.tile--person :is(.tile__title, .tile__sub) { color: var(--h-ink, inherit); }
 .tile--mine { grid-column: 1 / -1; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-fg); }
 .tile--mine :is(.tile__sub, .tile__count, .tile__count b) { color: var(--accent-soft-fg); }
 /* Nothing in it yet, or already over: there, but asking for less attention. */
@@ -618,12 +621,67 @@ a.row-item::after { content: ""; flex: none; width: 9px; height: 9px; margin-inl
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-4) var(--space-3); }
 .field__label > .icon { width: 20px; height: 20px; margin-inline-end: var(--space-1); vertical-align: -4px; color: var(--accent-text); }
 
+/* A choice as a sample of what it does: every sample of a row is the same size (components/Look.astro). */
+.looks { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: var(--space-2); }
+.looks--2 { --n: 2; }
+.looks--4 { --n: 4; }
+@media (min-width: 48rem) { .looks--screens .look__art { height: 6rem; } }
+.look { position: relative; display: grid; cursor: pointer; }
+.look input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.look__face {
+  display: grid; grid-template-rows: auto 1fr; gap: var(--space-1); padding: var(--space-1) var(--space-1) var(--space-2);
+  border: var(--border-width-base) solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+  text-align: center; font-size: var(--fs-small); font-weight: var(--weight-semibold); line-height: 1.2;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-pop);
+}
+.look__label { align-self: center; }
+.looks--4 .look__label { font-size: var(--fs-xs); }
+.look__art { display: grid; place-items: center; height: 3.75rem; overflow: hidden; border-radius: calc(var(--radius-lg) - 6px); background: var(--surface-sunken); }
+.look__aa { line-height: 1; font-weight: var(--weight-bold); transition: transform var(--dur-base) var(--ease-pop); }
+/* Fixed sizes: these letters compare, they do not follow the choice. */
+.look__aa--s { font-size: 16px; } .look__aa--m { font-size: 22px; } .look__aa--l { font-size: 29px; } .look__aa--xl { font-size: 37px; }
+.look__aa--default, .look__aa--plain { font-family: var(--font-schibsted); font-size: 1.75rem; }
+.look__aa--easy { font-family: var(--font-atkinson); font-size: 1.75rem; }
+.look__aa--hand { font-family: var(--font-gluten); font-size: 1.75rem; }
+.look__tick { position: absolute; inset: -6px -6px auto auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-full); background: var(--accent); color: var(--accent-fg); opacity: 0; transform: scale(0.4); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-base) var(--ease-pop); pointer-events: none; }
+.look__tick .icon { width: 16px; height: 16px; }
+@media (hover: hover) { .look:hover .look__face { border-color: var(--accent); } }
+.look input:checked ~ .look__face { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-fg); }
+.look input:checked ~ .look__face .look__aa { transform: scale(1.1); }
+.look input:checked ~ .look__tick { opacity: 1; transform: none; }
+.look input:active ~ .look__face { transform: scale(0.96); }
+.look input:focus-visible ~ .look__face { outline: var(--focus-ring-width) solid var(--accent-ring); outline-offset: var(--focus-ring-offset); }
+@media (forced-colors: active) { .look input:checked ~ .look__face { border-color: Highlight; outline: 2px solid Highlight; } }
+/* The small drawn screens. A sample keeps its own light whatever the theme around it. */
+.screen { width: 100%; height: 100%; }
+.screen__light { --s-bg: var(--arena-100); --s-card: var(--arena-50); --s-line: var(--arena-300); --s-ink: var(--tinta-900); }
+.screen__dark { --s-bg: var(--tinta-950); --s-card: var(--tinta-900); --s-line: var(--tinta-800); --s-ink: var(--arena-100); }
+.screen__own { --s-card: var(--surface); --s-line: var(--border-strong); --s-ink: var(--ink-muted); }
+.screen__bg { fill: var(--s-bg); }
+.screen__bar { fill: var(--tinta-800); }
+.screen__card { fill: var(--s-card); stroke: var(--s-line); }
+.screen__ink { fill: var(--s-ink); }
+.screen__soft { fill: var(--s-ink); opacity: 0.45; }
+.screen__face { fill: var(--accent); transition: fill var(--dur-base); }
+/* A switch as a row: what it is about, its words and the switch itself. */
+.switch--row { padding-block-start: var(--space-3); border-block-start: var(--border-width-hairline) solid var(--border); }
+.switch--row > .icon { flex: none; color: var(--accent-text); }
+.switch--row > .check__text { flex: 1 1 auto; min-width: 0; font-weight: var(--weight-semibold); }
+.switch--row small { font-weight: var(--weight-regular); }
+.menu__item--go::after { content: ""; flex: none; width: 9px; height: 9px; margin-inline-end: var(--space-2); border: solid var(--ink-muted); border-width: 2px 2px 0 0; border-radius: 2px; transform: rotate(45deg); transition: transform var(--dur-base) var(--ease-out); }
+@media (hover: hover) { .menu__item--go:hover::after { transform: translateX(3px) rotate(45deg); } }
+.card--danger { border-color: var(--danger-border); }
+.card--danger .card__title { display: flex; align-items: center; gap: var(--space-2); color: var(--danger-fg); }
+.actions-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-2); }
 /* Settings side by side when there is room. */
+.settings > .card { container-type: inline-size; justify-content: space-between; gap: var(--space-4); }
+.settings > .card--menu { justify-content: flex-start; gap: var(--space-1); }
+@container (max-width: 17rem) { .looks--4 { --n: 2; } :is(.look__label, .looks--4 .look__label, .swatch) { font-size: var(--fs-xs); } }
 .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--stack-gap); }
 .card--menu__head { padding: var(--space-3) var(--space-3) var(--space-1); }
 .card--menu__head p { overflow-wrap: anywhere; }
 .menu__item .check__text { flex: 1 1 auto; min-width: 0; }
-.menu__item small { font-weight: var(--weight-regular, 400); }
+.menu__item small { font-weight: var(--weight-regular, 400); overflow-wrap: anywhere; }
 /* Something out of the way until it is asked for. */
 .drawer > summary { list-style: none; }
 .drawer > summary::-webkit-details-marker { display: none; }

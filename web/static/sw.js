@@ -17,7 +17,7 @@ const CACHE = 'familista-' + VERSION;
 const OFFLINE = '/sin-conexion';
 const SHELLS = [
   '/', '/entrar', '/inicio', '/familia', '/familia/personas', '/familia/ocasion', '/familia/invitar', '/carta', '/carta/deseo',
-  '/perfil', '/sugerencias', '/ajustes', OFFLINE,
+  '/perfil', '/sugerencias', '/ajustes', '/ajustes/cuenta', OFFLINE,
 ];
 const CORE = [
   '/img/horizontal.svg', '/img/horizontal-reversed.svg',

@@ -29,7 +29,7 @@ presentation of every carta, own and other people's, and consistency in the whol
 ## Tasks
 
 - [x] T1 The two headers, phone and computer.
-- [ ] T2 Ajustes and `/ajustes/cuenta`, with their controls.
+- [x] T2 Ajustes and `/ajustes/cuenta`, with their controls.
 - [ ] T3 Mi perfil: the page the family sees, edited block by block.
 - [ ] T4 Familia and Inicio.
 - [ ] T5 Cartas, own and other people's: header, wish card, detail.

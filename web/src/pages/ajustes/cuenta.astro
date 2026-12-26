@@ -1,0 +1,75 @@
+---
+import Ajustes from '../../layouts/Ajustes.astro';
+import Confirm from '../../components/Confirm.astro';
+import Icon from '../../components/Icon.astro';
+---
+
+<Ajustes title="Tu cuenta · Familista" heading="Tu cuenta" back="/ajustes">
+  <section class="card" aria-labelledby="session-title">
+    <h2 class="card__title" id="session-title">Sesión</h2>
+    <p class="text-small text-muted">Si has entrado en un móvil u ordenador que no es tuyo, cierra la sesión en todas partes.</p>
+    <div class="actions-row">
+      <button class="btn btn--secondary" type="button" data-signout><Icon name="salir" /> Salir de Familista</button>
+      <button class="btn btn--ghost" type="button" id="signout-all">Cerrar sesión en todas partes</button>
+    </div>
+  </section>
+
+  <section class="card card--danger" aria-labelledby="delete-title">
+    <h2 class="card__title" id="delete-title"><Icon name="peligro" /> Borrar mi cuenta</h2>
+    <p class="text-small">Se borra tu cuenta y todo lo que guarda, y no se puede deshacer. Te escribiremos un último correo para despedirnos.</p>
+    <div class="field">
+      <label class="field__label" for="delete-confirm">Para confirmar, escribe BORRAR</label>
+      <input class="input" id="delete-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+    </div>
+    <button class="btn btn--danger btn--block" type="button" id="delete" disabled>Borrar para siempre</button>
+  </section>
+  <Confirm />
+</Ajustes>
+
+<script>
+  import { api, busy, message } from '../../scripts/api';
+  import { confirmAction } from '../../scripts/familias';
+  import { setSub } from '../../scripts/load';
+  import { forget } from '../../scripts/preferences';
+  import { showToast } from '../../scripts/toast';
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const fail = (code: string) => showToast(message(code), { kind: 'error' });
+
+  api<{ email: string }>('GET', '/api/me').then((r) => {
+    if (r.status === 401) return location.replace('/entrar');
+    if (!r.ok) return fail(r.code);
+    setSub(r.data.email);
+  });
+
+  // Sign out of every device ("Salir" is the shell's [data-signout]).
+  const all = $<HTMLButtonElement>('#signout-all');
+  all.addEventListener('click', async () => {
+    const ok = await confirmAction('¿Cerrar sesión en todos?', 'Saldrás de Familista en el móvil, el ordenador y cualquier otro sitio donde hayas entrado.', 'Cerrar sesión', 'salir');
+    if (!ok) return;
+    const done = busy(all, 'Cerrando en todos…');
+    const r = await api('POST', '/api/auth/signout-all');
+    if (r.ok || r.status === 401) return location.replace('/entrar');
+    done();
+    fail(r.code);
+  });
+
+  // Delete account: the button wakes up only when BORRAR is typed.
+  const confirm = $<HTMLInputElement>('#delete-confirm');
+  const del = $<HTMLButtonElement>('#delete');
+  const typed = () => confirm.value.trim().toLowerCase() === 'borrar';
+  confirm.addEventListener('input', () => {
+    del.disabled = !typed();
+  });
+  del.addEventListener('click', async () => {
+    if (!typed()) return;
+    const done = busy(del, 'Borrando…');
+    const r = await api('DELETE', '/api/me', { confirm: confirm.value });
+    if (r.ok || r.status === 401) {
+      forget();
+      return location.replace('/');
+    }
+    done();
+    fail(r.code);
+  });
+</script>

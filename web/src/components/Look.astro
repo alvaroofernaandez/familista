@@ -1,0 +1,19 @@
+---
+// One choice shown as a sample of what it does (settings): a radio with a drawing (default slot) and its name.
+import Icon from './Icon.astro';
+interface Props {
+  pref: string;
+  value: string;
+  label: string;
+}
+const { pref, value, label } = Astro.props;
+---
+
+<label class="look">
+  <input type="radio" name={pref} value={value} data-pref={pref} />
+  <span class="look__face">
+    <span class="look__art" aria-hidden="true"><slot /></span>
+    <span class="look__label">{label}</span>
+  </span>
+  <span class="look__tick" aria-hidden="true"><Icon name="exito" /></span>
+</label>

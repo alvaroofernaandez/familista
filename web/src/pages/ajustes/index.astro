@@ -1,104 +1,152 @@
 ---
 import Ajustes from '../../layouts/Ajustes.astro';
-import Confirm from '../../components/Confirm.astro';
 import Icon from '../../components/Icon.astro';
+import Look from '../../components/Look.astro';
 
-type Choice = [value: string, label: string];
-const accents: Choice[] = [
-  ['tinta', 'Tinta'],
-  ['lacre', 'Lacre'],
-  ['acebo', 'Acebo'],
-  ['ciruela', 'Ciruela'],
-];
-const radios = (key: string, choices: Choice[]) => choices.map(([value, label]) => ({ key, value, label }));
-const theme = radios('theme', [['system', 'Del móvil'], ['light', 'Claro'], ['dark', 'Oscuro']]);
-const sizes = radios('textSize', [['s', 'Pequeño'], ['m', 'Normal'], ['l', 'Grande'], ['xl', 'Muy grande']]);
-const fonts = radios('font', [['default', 'Habitual'], ['easy', 'Fácil de leer']]);
-const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Compacto']]);
+const accents = [['tinta', 'Tinta'], ['lacre', 'Lacre'], ['acebo', 'Acebo'], ['ciruela', 'Ciruela']];
+const themes = [['system', 'Del móvil'], ['light', 'Claro'], ['dark', 'Oscuro']];
+const sizes = [['s', 'Pequeño'], ['m', 'Normal'], ['l', 'Grande'], ['xl', 'Enorme']];
+const rows = { comfortable: [6, 25], compact: [5, 18, 31] };
 ---
 
-<Ajustes title="Ajustes · Familista">
-  <div class="tile tile--mine">
-    <a class="tile__link" href="/perfil">
-      <span class="tile__icon"><Icon name="persona" /></span>
-      <span class="tile__body"><span class="tile__title">Tu perfil</span><span class="tile__sub">Tu foto, tu color, tus tallas y lo que te gusta</span></span>
+<Ajustes title="Ajustes · Familista" sub="Se guarda al momento">
+  <p class="sr-only" id="saved" role="status"></p>
+  <div class="tile tile--person" id="own">
+    <a class="tile__link" href="/perfil" data-title="Mi perfil">
+      <span id="own-face"><span class="avatar avatar--lg" aria-hidden="true"></span></span>
+      <span class="tile__body"><span class="tile__title" id="own-name">Mi perfil</span><span class="tile__sub">Tu foto, tu color, tus tallas y lo que te gusta</span></span>
     </a>
   </div>
-  <div class="settings">
-  <div class="card">
-    <h2 class="card__title">Tema</h2>
-    <div class="segmented" role="radiogroup" aria-label="Tema">
-      {theme.map((r) => <label><input type="radio" name={r.key} value={r.value} data-pref={r.key} /><span>{r.label}</span></label>)}
-    </div>
-    <label class="switch"><span class="check__text">Contraste alto<small>Bordes y textos más marcados</small></span><input type="checkbox" role="switch" data-switch="contrast" data-on="more" data-off="system" /></label>
-  </div>
-  <div class="card">
-    <h2 class="card__title">Color</h2>
-    <div class="swatches" role="radiogroup" aria-label="Color">
-      {accents.map(([value, label]) => (
-        <label class="swatch" data-for={value}><input type="radio" name="accent" value={value} data-pref="accent" /><span class="swatch__dot"><Icon name="exito" /></span>{label}</label>
-      ))}
-    </div>
-  </div>
-  <div class="card">
-    <h2 class="card__title">Letra</h2>
-    <div class="field"><span class="field__label">Tamaño del texto</span>
-      <div class="segmented" role="radiogroup" aria-label="Tamaño del texto">
-        {sizes.map((r) => <label><input type="radio" name={r.key} value={r.value} data-pref={r.key} /><span>{r.label}</span></label>)}
-      </div>
-    </div>
-    <div class="field"><span class="field__label">Tipo de letra</span>
-      <div class="segmented" role="radiogroup" aria-label="Tipo de letra">
-        {fonts.map((r) => <label><input type="radio" name={r.key} value={r.value} data-pref={r.key} /><span>{r.label}</span></label>)}
-      </div>
-    </div>
-    <label class="switch"><span>Títulos a mano</span><input type="checkbox" role="switch" data-switch="headings" data-on="handwritten" data-off="plain" /></label>
-  </div>
-  <div class="card">
-    <h2 class="card__title">Espacio y movimiento</h2>
-    <div class="segmented" role="radiogroup" aria-label="Espacio">
-      {density.map((r) => <label><input type="radio" name={r.key} value={r.value} data-pref={r.key} /><span>{r.label}</span></label>)}
-    </div>
-    <label class="switch"><span class="check__text">Reducir movimiento<small>Sin animaciones</small></span><input type="checkbox" role="switch" data-switch="motion" data-on="reduce" data-off="system" /></label>
-  </div>
-  </div>
 
-  <div class="card card--menu">
-    <div class="card--menu__head">
-      <h2 class="card__title">Tu cuenta</h2>
-      <p class="text-small text-muted" id="who" hidden>Has entrado como <strong id="address"></strong></p>
-    </div>
-    <button class="menu__item" type="button" data-signout><Icon name="salir" /> Salir de Familista</button>
-    <button class="menu__item" type="button" id="signout-all"><Icon name="cerrar" /> <span class="check__text">Cerrar sesión en todas partes<small>En el móvil, el ordenador y cualquier otro sitio</small></span></button>
-    <details class="drawer">
-      <summary class="menu__item menu__item--danger"><Icon name="borrar" /> Borrar mi cuenta</summary>
-      <div class="drawer__body">
-        <p class="text-small text-muted">Se borra tu cuenta y todo lo que guarda, y no se puede deshacer. Te escribiremos un último correo para despedirnos.</p>
-        <div class="field">
-          <label class="field__label" for="delete-confirm">Para confirmar, escribe BORRAR</label>
-          <input class="input" id="delete-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+  <div class="settings">
+    <section class="card" aria-labelledby="look-title">
+      <h2 class="card__title" id="look-title">Aspecto</h2>
+      <div class="field">
+        <span class="field__label" id="theme-label">Tema</span>
+        <div class="looks looks--screens" role="radiogroup" aria-labelledby="theme-label">
+          {themes.map(([value, label]) => (
+            <Look pref="theme" value={value} label={label}>
+              <svg class="screen" viewBox="0 0 72 46" preserveAspectRatio="xMidYMid slice">
+                {(value === 'system' ? ['light', 'dark'] : [value]).map((tone, i) => (
+                  <g class={`screen__${tone}`} clip-path={i ? 'polygon(62% 0, 100% 0, 100% 100%, 38% 100%)' : undefined}>
+                    <rect class="screen__bg" width="72" height="46" />
+                    <rect class="screen__bar" width="72" height="9" />
+                    <rect class="screen__card" x="8" y="15" width="56" height="25" rx="4" />
+                    <circle class="screen__face" cx="18" cy="25" r="5" />
+                    <rect class="screen__ink" x="27" y="21" width="28" height="3.5" rx="1.75" />
+                    <rect class="screen__soft" x="27" y="27" width="19" height="3" rx="1.5" />
+                    <rect class="screen__face" x="40" y="33" width="18" height="4" rx="2" />
+                  </g>
+                ))}
+              </svg>
+            </Look>
+          ))}
         </div>
-        <button class="btn btn--danger btn--block" type="button" id="delete" disabled>Borrar para siempre</button>
       </div>
-    </details>
+      <div class="field">
+        <span class="field__label" id="accent-label">Color</span>
+        <div class="swatches" role="radiogroup" aria-labelledby="accent-label">
+          {accents.map(([value, label]) => (
+            <label class="swatch" data-for={value}><input type="radio" name="accent" value={value} data-pref="accent" /><span class="swatch__dot"><Icon name="exito" /></span>{label}</label>
+          ))}
+        </div>
+      </div>
+      <label class="switch switch--row">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-ojo"></use></svg>
+        <span class="check__text">Contraste alto<small>Bordes y textos más marcados</small></span>
+        <input type="checkbox" role="switch" data-switch="contrast" data-on="more" data-off="system" />
+      </label>
+    </section>
+
+    <section class="card" aria-labelledby="type-title">
+      <h2 class="card__title" id="type-title">Letra</h2>
+      <div class="field">
+        <span class="field__label" id="size-label">Tamaño</span>
+        <div class="looks looks--4" role="radiogroup" aria-labelledby="size-label">
+          {sizes.map(([value, label]) => <Look pref="textSize" value={value} label={label}><span class={`look__aa look__aa--${value}`}>A</span></Look>)}
+        </div>
+      </div>
+      <div class="field">
+        <span class="field__label" id="font-label">Tipo de letra</span>
+        <div class="looks looks--2" role="radiogroup" aria-labelledby="font-label">
+          <Look pref="font" value="default" label="Habitual"><span class="look__aa look__aa--default">Aa</span></Look>
+          <Look pref="font" value="easy" label="Fácil de leer"><span class="look__aa look__aa--easy">Aa</span></Look>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field__label" id="headings-label">Títulos</span>
+        <div class="looks looks--2" role="radiogroup" aria-labelledby="headings-label">
+          <Look pref="headings" value="handwritten" label="A mano"><span class="look__aa look__aa--hand">Aa</span></Look>
+          <Look pref="headings" value="plain" label="Sencillos"><span class="look__aa look__aa--plain">Aa</span></Look>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="space-title">
+      <h2 class="card__title" id="space-title">Espacio y movimiento</h2>
+      <div class="looks looks--2" role="radiogroup" aria-label="Espacio">
+        {(['comfortable', 'compact'] as const).map((value) => (
+          <Look pref="density" value={value} label={value === 'compact' ? 'Compacto' : 'Cómodo'}>
+            <svg class="screen" viewBox="0 0 72 46">
+              <g class="screen__own">
+                {rows[value].map((y) => {
+                  const h = value === 'compact' ? 10 : 15;
+                  return (
+                    <g>
+                      <rect class="screen__card" x="8" y={y} width="56" height={h} rx="3" />
+                      <circle class="screen__face" cx="17" cy={y + h / 2} r={h / 4} />
+                      <rect class="screen__ink" x="25" y={y + h / 2 - 1.5} width="28" height="3" rx="1.5" />
+                    </g>
+                  );
+                })}
+              </g>
+            </svg>
+          </Look>
+        ))}
+      </div>
+      <label class="switch switch--row">
+        <svg class="icon" width="24" height="24" aria-hidden="true"><use href="/icons/sprite.svg#i-sorpresa"></use></svg>
+        <span class="check__text">Reducir movimiento<small>Sin animaciones</small></span>
+        <input type="checkbox" role="switch" data-switch="motion" data-on="reduce" data-off="system" />
+      </label>
+    </section>
+
+    <section class="card card--menu" aria-labelledby="account-title">
+      <div class="card--menu__head"><h2 class="card__title" id="account-title">Cuenta</h2></div>
+      <a class="menu__item menu__item--go" href="/ajustes/cuenta"><Icon name="persona" /> <span class="check__text">Tu cuenta<small id="address">Sesión y borrar la cuenta</small></span></a>
+      <a class="menu__item menu__item--go" href="/privacidad"><Icon name="ojo" /> <span class="check__text">Privacidad<small>Qué guardamos y para qué</small></span></a>
+      <button class="menu__item" type="button" data-signout><Icon name="salir" /> <span class="check__text">Salir de Familista<small>Solo en este dispositivo</small></span></button>
+    </section>
   </div>
-  <Confirm />
 </Ajustes>
 
 <script>
-  import { api, busy, message } from '../../scripts/api';
-  import { confirmAction } from '../../scripts/familias';
-  import { forget, kept, show, sync, type Preferences } from '../../scripts/preferences';
+  import { api, message } from '../../scripts/api';
+  import { avatar, type Perfil } from '../../scripts/familias';
+  import { reducedMotion } from '../../scripts/flip';
+  import { personHue } from '../../scripts/piezas';
+  import { kept, show, sync, type Preferences } from '../../scripts/preferences';
   import { showToast } from '../../scripts/toast';
+  import { recall } from '../../lib/recuerdo';
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   const fail = (code: string) => showToast(message(code), { kind: 'error' });
+
+  // Who this is: the shell knows, now or a moment later.
+  const paintOwn = () => {
+    const yo = recall<Perfil>('yo');
+    if (!yo) return;
+    $('#own').dataset.hue = personHue(yo.id, yo.color);
+    $('#own-name').textContent = yo.nombre;
+    $('#own-face').replaceChildren(avatar(yo.nombre, yo.id, false, 'lg', yo));
+  };
+  document.addEventListener('familista:yo', paintOwn);
+  paintOwn();
 
   api<{ email: string }>('GET', '/api/me').then((r) => {
     if (r.status === 401) return location.replace('/entrar');
     if (!r.ok) return fail(r.code);
     $('#address').textContent = r.data.email;
-    $('#who').hidden = false;
   });
 
   function fill(p: Partial<Preferences>) {
@@ -110,11 +158,37 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
     }
   }
 
+  /** A new look fades in over the old one instead of blinking. */
+  function dress(change: Partial<Preferences>) {
+    if (!document.startViewTransition || reducedMotion() || !('theme' in change || 'accent' in change || 'contrast' in change)) return show(change);
+    const root = document.documentElement;
+    root.dataset.dressing = '';
+    const fade = document.startViewTransition(() => show(change));
+    fade.ready.catch(() => {});
+    fade.finished.finally(() => delete root.dataset.dressing);
+  }
+
+  // The line under the title says it is saved, for a moment.
+  const line = $('#topbar-sub');
+  const usual = line.textContent!;
+  let resting = 0;
+  function saved() {
+    clearTimeout(resting);
+    line.textContent = 'Guardado';
+    line.dataset.saved = '';
+    $('#saved').textContent = 'Guardado';
+    resting = window.setTimeout(() => {
+      line.textContent = usual;
+      delete line.dataset.saved;
+      $('#saved').textContent = '';
+    }, 2000);
+  }
+
   async function save(change: Partial<Preferences>) {
-    show(change); // optimistic: the page changes at once
+    dress(change); // optimistic: the page changes at once
     const r = await api<Preferences>('PUT', '/api/me/preferences', change);
     if (r.status === 401) return location.replace('/entrar');
-    if (r.ok) return show(r.data);
+    if (r.ok) return saved();
     fail(r.code);
     const current = await sync(); // go back to what is really saved
     if (current) fill(current);
@@ -133,35 +207,4 @@ const density = radios('density', [['comfortable', 'Cómodo'], ['compact', 'Comp
       save({ [input.dataset.switch!]: input.checked ? input.dataset.on! : input.dataset.off! }),
     );
   }
-
-  // Sign out of every device ("Salir" is the shell's [data-signout]).
-  const all = $<HTMLButtonElement>('#signout-all');
-  all.addEventListener('click', async () => {
-    const ok = await confirmAction('¿Cerrar sesión en todos?', 'Saldrás de Familista en el móvil, el ordenador y cualquier otro sitio donde hayas entrado.', 'Cerrar sesión', 'salir');
-    if (!ok) return;
-    const done = busy(all, 'Cerrando en todos…');
-    const r = await api('POST', '/api/auth/signout-all');
-    if (r.ok || r.status === 401) return location.replace('/entrar');
-    done();
-    fail(r.code);
-  });
-
-  // Delete account: the button wakes up only when BORRAR is typed.
-  const confirm = $<HTMLInputElement>('#delete-confirm');
-  const del = $<HTMLButtonElement>('#delete');
-  const typed = () => confirm.value.trim().toLowerCase() === 'borrar';
-  confirm.addEventListener('input', () => {
-    del.disabled = !typed();
-  });
-  del.addEventListener('click', async () => {
-    if (!typed()) return;
-    const done = busy(del, 'Borrando…');
-    const r = await api('DELETE', '/api/me', { confirm: confirm.value });
-    if (r.ok || r.status === 401) {
-      forget();
-      return location.replace('/');
-    }
-    done();
-    fail(r.code);
-  });
 </script>

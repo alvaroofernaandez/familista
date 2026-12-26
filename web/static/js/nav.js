@@ -3,7 +3,7 @@
 // first paint, too early for a module. Browsers without it just change page.
 (function () {
   var DEPTH = {
-    '/inicio': 1, '/sugerencias': 1, '/ajustes': 1, '/ajustes/sesion': 2,
+    '/inicio': 1, '/sugerencias': 1, '/ajustes': 1, '/ajustes/cuenta': 2,
     '/familia': 2, '/familia/nueva': 2, '/familia/personas': 3, '/familia/ocasion': 3, '/familia/invitar': 4,
     '/carta': 4, '/carta/deseo': 5, '/perfil': 5,
   };
