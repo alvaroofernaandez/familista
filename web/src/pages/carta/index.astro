@@ -112,7 +112,9 @@ import Scene from '../../components/Scene.astro';
   import { api, busy, showAlert, type Result } from '../../scripts/api';
   import { avatar, confirmAction, el, icon, message, badge } from '../../scripts/familias';
   import { setTitle } from '../../scripts/load';
-  import { recall } from '../../lib/recuerdo';
+  import { recall, remember } from '../../lib/recuerdo';
+  import { inOrder, moved, serial } from '../../lib/carta-lista';
+  import { flip } from '../../scripts/flip';
   import '../../scripts/sheet';
   import { showToast } from '../../scripts/toast';
   import { euros, loadOccasions, TOAST_KEY, type Carta, type Deseo, type Reservas } from '../../scripts/cartas';
@@ -122,6 +124,7 @@ import Scene from '../../components/Scene.astro';
   const params = new URLSearchParams(location.search);
   const perfil = Number(params.get('perfil'));
   let ocasion = Number(params.get('ocasion'));
+  const cartaKey = () => `data:${base()}/carta`;
   const base = () => `/api/ocasiones/${ocasion}/perfiles/${perfil}`;
   let occasions: CartaOccasion[] = [];
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -131,6 +134,9 @@ import Scene from '../../components/Scene.astro';
   let propia = recall<{ id: number }>('yo')?.id === perfil;
   if (propia) hideClose();
   let reservas: Reservas = new Map();
+  // The order the server last confirmed: what a refused move goes back to.
+  let confirmed: number[] = [];
+  const send = serial();
   let filter: 'todos' | 'libres' | 'mias' = 'todos';
 
   function hideClose() {
@@ -158,14 +164,14 @@ import Scene from '../../components/Scene.astro';
     showAlert(alert, message(code));
   }
 
-  // A mutating action failed: a vanished wish refreshes the list, anything else shows beside the page.
+  // A mutating action failed: a vanished wish refreshes the list, anything else says so where the person is looking.
   async function actionFail(code: string, status: number) {
     if (status === 401) return location.replace('/entrar');
     if (status === 404) {
       showToast('Eso ya no existe; hemos actualizado la lista.', { kind: 'error' });
       return load();
     }
-    showAlert(alert, message(code));
+    showToast(message(code), { kind: 'error' });
   }
 
   let occasionsLoad: Promise<CartaOccasion[]> | null = null;
@@ -196,6 +202,16 @@ import Scene from '../../components/Scene.astro';
       fetched = await pickOccasion();
       if (!fetched) return location.replace('/inicio');
     }
+    // The own carta seen before in this tab is there at once. Somebody else's never is: who reserved what is not remembered.
+    const kept = carta ? null : recall<Carta>(cartaKey());
+    if (kept?.perfil.editable) {
+      document.documentElement.setAttribute('data-instant', '');
+      $('#loading').hidden = true;
+      carta = kept;
+      confirmed = kept.deseos.map((d) => d.id);
+      render();
+      dress();
+    }
     // The reservas ride along; they are dropped below when the carta turns out to be editable.
     const [r, ps, rr] = await Promise.all([
       fetched ?? api<Carta>('GET', base() + '/carta'),
@@ -204,7 +220,11 @@ import Scene from '../../components/Scene.astro';
     ]);
     $('#loading').hidden = true;
     if (!r.ok) return fail(r.code, r.status);
+    const same = kept !== null && JSON.stringify(kept) === JSON.stringify(r.data);
     carta = r.data;
+    confirmed = carta.deseos.map((d) => d.id);
+    keep();
+    const was = propia;
     propia = ps.ok && ps.data.perfiles.some((p) => p.id === perfil && p.propio);
     reservas = new Map();
     // Only people who do not own or manage the carta ever ask for reservations.
@@ -213,9 +233,13 @@ import Scene from '../../components/Scene.astro';
     }
     only();
     showAlert(alert, '');
-    render();
+    if (!same || was !== propia) render();
     dress();
     linkBack();
+  }
+
+  function keep() {
+    if (carta.perfil.editable) remember(cartaKey(), carta);
   }
 
   // The wallpaper follows the occasion this carta belongs to.
@@ -254,7 +278,12 @@ import Scene from '../../components/Scene.astro';
     paint();
   }
 
-  function paint() {
+  /** Paints the list; with a wish, its card shows that it has just changed. */
+  function paint(fresh?: number) {
+    flip($('#wishes'), () => draw(fresh));
+  }
+
+  function draw(fresh?: number) {
     const { editable } = carta.perfil;
     const name = carta.perfil.nombre;
     const list = $('#wishes');
@@ -265,6 +294,7 @@ import Scene from '../../components/Scene.astro';
       return filter === 'libres' ? mine === undefined : mine === true;
     });
     shown.forEach((d) => list.append(wish(d)));
+    list.querySelector(`[data-key="${fresh}"]`)?.setAttribute('data-fresh', '');
     list.hidden = shown.length === 0;
     const none = carta.deseos.length === 0;
     $('#empty').hidden = !none;
@@ -280,6 +310,7 @@ import Scene from '../../components/Scene.astro';
     const editable = carta.perfil.editable;
     const mine = editable ? undefined : reservas.get(d.id);
     const article = el('article', d.ilusion ? 'wish wish--priority' : 'wish');
+    article.dataset.key = String(d.id);
     if (!editable) article.dataset.reservation = mine === undefined ? 'free' : mine ? 'mine' : 'other';
 
     const head = el('div', 'wish__head');
@@ -301,7 +332,7 @@ import Scene from '../../components/Scene.astro';
       del.type = 'button';
       del.setAttribute('aria-label', 'Quitar deseo');
       del.append(icon('borrar'));
-      del.addEventListener('click', () => remove(d, del));
+      del.addEventListener('click', () => remove(d));
       const index = carta.deseos.indexOf(d);
       const up = el('button', 'btn btn--ghost btn--icon');
       up.type = 'button';
@@ -309,14 +340,14 @@ import Scene from '../../components/Scene.astro';
       up.dataset.move = `${d.id}:-1`;
       up.disabled = index === 0;
       up.append(icon('subir'));
-      up.addEventListener('click', () => move(index, -1, up));
+      up.addEventListener('click', () => move(d, -1));
       const down = el('button', 'btn btn--ghost btn--icon');
       down.type = 'button';
       down.setAttribute('aria-label', `Bajar ${d.titulo}`);
       down.dataset.move = `${d.id}:1`;
       down.disabled = index === carta.deseos.length - 1;
       down.append(icon('bajar'));
-      down.addEventListener('click', () => move(index, 1, down));
+      down.addEventListener('click', () => move(d, 1));
       tools.append(up, down, edit, del);
     }
     article.append(head);
@@ -344,13 +375,13 @@ import Scene from '../../components/Scene.astro';
       const b = el('button', 'btn btn--secondary');
       b.type = 'button';
       b.append(icon('reservar'), ' Reservar');
-      b.addEventListener('click', () => reserve(d, b));
+      b.addEventListener('click', () => reserve(d));
       box.append(b);
     } else if (mine) {
       box.append(badge('Reservado por ti', 'reservado', 'success'));
       const b = el('button', 'btn btn--ghost', 'Cancelar reserva');
       b.type = 'button';
-      b.addEventListener('click', () => release(d, b));
+      b.addEventListener('click', () => release(d));
       box.append(b);
     } else {
       box.append(badge('Reservado por otra persona', 'reservado'));
@@ -358,63 +389,89 @@ import Scene from '../../components/Scene.astro';
     return box;
   }
 
-  async function reserve(d: Deseo, b: HTMLButtonElement) {
-    b.disabled = true;
-    b.setAttribute('aria-busy', 'true');
-    const r = await api('POST', `/api/deseos/${d.id}/reserva`);
-    if (!r.ok && r.status !== 409) {
-      b.disabled = false;
-      b.removeAttribute('aria-busy');
-      return actionFail(r.code, r.status);
+  // Every change shows at once and is undone if the server refuses it.
+
+  /** The control that was tapped is gone after painting: its card, or what replaced it, keeps the focus. */
+  function refocus(...targets: string[]) {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    for (const t of targets) {
+      const next = document.querySelector<HTMLElement>(t);
+      if (next && !next.hidden && !(next as HTMLButtonElement).disabled) return next.focus({ preventScroll: true });
     }
-    await load();
-    if (r.ok) showToast('Reservado. Nadie de la carta lo sabrá, solo tú.', { kind: 'success' });
-    else showToast('Alguien acaba de reservarlo.', { kind: 'info' });
   }
 
-  async function release(d: Deseo, b: HTMLButtonElement) {
+  function setReserva(d: Deseo, mine: boolean | undefined) {
+    if (mine === undefined) reservas.delete(d.id);
+    else reservas.set(d.id, mine);
+    paint(d.id);
+    refocus(`[data-key="${d.id}"] .wish__reservation button`, '[data-filter][aria-pressed="true"]');
+  }
+
+  async function reserve(d: Deseo) {
+    setReserva(d, true);
+    const r = await send(() => api('POST', `/api/deseos/${d.id}/reserva`));
+    if (r.ok) return showToast('Reservado. Nadie de la carta lo sabrá, solo tú.', { kind: 'success' });
+    if (r.status === 409) {
+      setReserva(d, false);
+      return showToast('Alguien acaba de reservarlo.', { kind: 'info' });
+    }
+    setReserva(d, undefined);
+    actionFail(r.code, r.status);
+  }
+
+  async function release(d: Deseo) {
     const pending = confirmAction('¿Cancelar tu reserva?', 'El deseo quedará libre para el resto de la familia.', 'Cancelar reserva', 'reservado');
-    const keep = document.querySelector<HTMLButtonElement>('#confirm [value="cancel"]')!;
-    keep.textContent = 'Mantener reserva';
+    const keepIt = document.querySelector<HTMLButtonElement>('#confirm [value="cancel"]')!;
+    keepIt.textContent = 'Mantener reserva';
     const ok = await pending;
-    keep.textContent = 'Cancelar';
+    keepIt.textContent = 'Cancelar';
     if (!ok) return;
-    const done = busy(b, 'Cancelando…');
-    const r = await api('DELETE', `/api/deseos/${d.id}/reserva`);
-    done();
-    if (!r.ok && r.status !== 404) return actionFail(r.code, r.status);
-    await load();
-    showToast('Reserva cancelada.', { kind: 'info', icon: 'exito' });
+    setReserva(d, undefined);
+    const r = await send(() => api('DELETE', `/api/deseos/${d.id}/reserva`));
+    if (r.ok || r.status === 404) return showToast('Reserva cancelada.', { kind: 'info', icon: 'exito' });
+    setReserva(d, true);
+    actionFail(r.code, r.status);
   }
 
-  async function move(index: number, by: number, b: HTMLButtonElement) {
-    const ids = carta.deseos.map((d) => d.id);
-    const [moved] = ids.splice(index, 1);
-    ids.splice(index + by, 0, moved);
-    b.disabled = true;
-    const r = await api('PUT', `${base()}/deseos/orden`, { ids });
-    if (!r.ok) {
-      b.disabled = false;
-      return actionFail(r.code, r.status);
-    }
-    await load();
+  let lastMove = 0;
+  async function move(d: Deseo, by: -1 | 1) {
+    const mine = ++lastMove;
+    carta.deseos = moved(carta.deseos, d.id, by);
+    const ids = carta.deseos.map((w) => w.id);
+    paint(d.id);
     // Keep focus on the same control so keyboard users can keep moving the wish.
-    document.querySelector<HTMLButtonElement>(`[data-move="${b.dataset.move}"]:not([disabled])`)?.focus();
+    refocus(`[data-move="${d.id}:${by}"]`, `[data-move="${d.id}:${-by}"]`);
+    // Quick taps: only the order they end in goes to the server.
+    const r = await send(async () => (mine === lastMove ? api('PUT', `${base()}/deseos/orden`, { ids }) : null));
+    if (!r) return;
+    if (r.ok) {
+      confirmed = ids;
+      return keep();
+    }
+    if (mine === lastMove) {
+      carta.deseos = inOrder(carta.deseos, confirmed);
+      paint();
+    }
+    actionFail(r.code, r.status);
   }
 
-  async function remove(d: Deseo, b: HTMLButtonElement) {
+  async function remove(d: Deseo) {
     const ok = await confirmAction('¿Quitar este deseo?', 'Dejará de aparecer en tu carta.', 'Quitar deseo');
     if (!ok) return;
-    b.disabled = true;
-    b.setAttribute('aria-busy', 'true');
-    const r = await api('DELETE', `/api/deseos/${d.id}`);
-    if (!r.ok) {
-      b.disabled = false;
-      b.removeAttribute('aria-busy');
-      return actionFail(r.code, r.status);
+    const at = carta.deseos.findIndex((w) => w.id === d.id);
+    carta.deseos = carta.deseos.filter((w) => w.id !== d.id);
+    paint();
+    refocus(`[data-key="${carta.deseos[Math.min(at, carta.deseos.length - 1)]?.id}"] a`, '#empty-add', '#add-link');
+    const r = await send(() => api('DELETE', `/api/deseos/${d.id}`));
+    if (r.ok) {
+      keep();
+      return showToast('Deseo quitado.', { kind: 'success' });
     }
-    await load();
-    showToast('Deseo quitado.', { kind: 'success' });
+    if (r.status !== 404) {
+      carta.deseos.splice(at, 0, d);
+      paint();
+    }
+    actionFail(r.code, r.status);
   }
 
   document.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((chip) =>

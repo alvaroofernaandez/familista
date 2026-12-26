@@ -1,5 +1,4 @@
 import { api } from './api';
-import { euros } from '../lib/euros';
 import type { CartaOccasion } from '../lib/cartas-ocasion';
 
 // Types and helpers of the carta page. User content reaches the page through

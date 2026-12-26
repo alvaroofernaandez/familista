@@ -3,11 +3,9 @@
 // plays it when the server says `sorteo`; "Volver a ver" plays it again.
 // Reduced motion (the OS setting or the app's own) skips the shuffle.
 import { avatar } from './familias';
+import { reducedMotion } from './flip';
 import { shufflePlan } from '../lib/reveal';
 import type { Estado, Resultado } from './amigo';
-
-const reducedMotion = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute('data-motion') === 'reduce';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(`#reveal ${sel}`)!;
 

@@ -490,6 +490,14 @@
   padding: var(--card-pad); border-radius: var(--card-radius);
   background: var(--surface); border: var(--border-width-base) solid var(--border); color: var(--ink);
 }
+#wishes { position: relative; }
+.wish[data-fresh] { position: relative; z-index: 1; }
+@keyframes gift-hop { 0%, 100% { transform: none; } 30% { transform: translateY(-9px) rotate(-8deg) scale(1.08); } 58% { transform: scale(1.1, 0.9); } 78% { transform: translateY(-3px) rotate(4deg); } }
+/* A wish that has just changed hands says so: its gift hops and the badge pops in. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .wish[data-fresh] .wish__thumb .icon { animation: gift-hop 560ms var(--ease-in-out); }
+  html:not([data-motion="reduce"]) .wish[data-fresh] .badge { animation: tag-in var(--dur-slow) var(--ease-pop); }
+}
 .wish__head { display: flex; gap: var(--space-3); align-items: flex-start; }
 .wish__thumb {
   flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: var(--radius-md);
