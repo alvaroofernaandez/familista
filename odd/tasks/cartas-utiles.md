@@ -34,4 +34,4 @@ profile, and faster. Seventh round, from looking at the 17 screens at 390 and 12
 - [x] T5 Speed: measure before and after, the opening of a carta from a profile included.
   Slow phone, median of 3: a carta opened without its occasion 1.72 s → 1.39 s; occasion and profile unchanged (1.2 s).
 - [x] T6 Brand reference; check phone, computer, dark, high contrast, very large text, 320 px, WebKit and Firefox.
-- [ ] T7 Prod.
+- [x] T7 Prod. sha-5a799ad live since 2026-12-26T22:21:35Z, health ok 200, public checks ok. Loop stopped by the owner after this round.
