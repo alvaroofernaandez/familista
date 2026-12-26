@@ -24,9 +24,9 @@ and the brand reference already draws three states of the link card (read, readi
 
 ## Tasks
 
-- [ ] T1 Server: read a link ahead, its price, its limit, and saving without asking twice. RED first.
-- [ ] T2 Form: the three states of the link card, fields filled in, each error on its field.
-- [ ] T3 "Guardar y añadir otro".
-- [ ] T4 The five open dependency alerts (`domutils`, `css-what`, build only), if the build stays the same.
-- [ ] T5 Brand reference; check phone, computer, dark, very large text, 320 px, WebKit and Firefox.
+- [x] T1 Server: read a link ahead, its price, its limit, and saving without asking twice. RED first.
+- [x] T2 Form: the three states of the link card, fields filled in, each error on its field.
+- [x] T3 "Guardar y añadir otro".
+- [x] T4 The five open dependency alerts (`domutils`, `css-what`, build only), if the build stays the same.
+- [x] T5 Brand reference; check phone, computer, dark, very large text, 320 px, WebKit and Firefox.
 - [ ] T6 Prod.
