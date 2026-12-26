@@ -29,4 +29,4 @@ and the brand reference already draws three states of the link card (read, readi
 - [x] T3 "Guardar y añadir otro".
 - [x] T4 The five open dependency alerts (`domutils`, `css-what`, build only), if the build stays the same.
 - [x] T5 Brand reference; check phone, computer, dark, very large text, 320 px, WebKit and Firefox.
-- [ ] T6 Prod.
+- [x] T6 Prod: `sha-18b2a3c`, 2026-12-26. Health 200, public sign-in page 200, link reader refuses signed-out requests (401).
