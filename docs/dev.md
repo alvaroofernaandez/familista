@@ -26,6 +26,10 @@ Copy `.env.example` for reference; the binary reads the process environment only
 | `MAIL_FROM` | `Familista <hola@alvarofernandez.dev>` | Sender |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google sign-in (hidden if unset) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty (Cloudflare test keys in dev) | Turnstile; required in production |
+| `ADMIN_ADDR` | empty (no listener) | Read-only admin API, loopback only (see `admin-api.md`) |
+| `METRICS_TOKEN` | empty | Token of the admin API, at least 32 characters; required with `ADMIN_ADDR` |
+| `PRUEBAS` | `false` | Test sign-in and test family members; preprod only, never in production |
+| `PROXIMAMENTE` | `false` | Coming-soon page: no API and no sign-in |
 
 Without `DEV=1` the server refuses to start unless `PUBLIC_URL` (https), `RESEND_API_KEY` and both Turnstile keys are set.
 
